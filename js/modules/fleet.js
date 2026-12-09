@@ -87,13 +87,23 @@
     // Forget vessels not heard from for 6 hours (the public fleet can see many vessels in a day).
     Object.keys(st.peers).forEach(function (k) { if (Date.now() - st.peers[k].at > 6 * 3600 * 1000) delete st.peers[k]; });
     var p = me(), c = cfg();
-    p.k = 'live'; if (c.ns != null) p.ns = c.ns;
-    if (c.share && st.fix && Date.now() - (st.fix.timestamp || 0) < 5 * 60 * 1000) {
+    p.k = 'live'; if (c.ns != null) p.ns = c.ns; p.sh = !!c.share;
+    /* A phone that does not move (a moored boat, a parked car) often gets no new GPS fixes, so the last one is
+       sent for up to 30 minutes (its time goes with it), and a fresh one is asked for when it is older than a minute.
+       Before 2.6.3 it was dropped after 5 minutes and others saw "position hidden". */
+    if (c.share && (!st.fix || Date.now() - (st.fix.timestamp || 0) > 60 * 1000)) refreshFix();
+    if (c.share && st.fix && Date.now() - (st.fix.timestamp || 0) < 30 * 60 * 1000) {
       var cs = cogSog();
       p.pos = { lat: Math.round(st.fix.lat * 1e5) / 1e5, lon: Math.round(st.fix.lon * 1e5) / 1e5, cog: cs.cog, sog: cs.sog, t: st.fix.timestamp, acc: st.fix.accuracy != null ? Math.round(st.fix.accuracy) : null };
     }
     st.lastSent = Date.now(); st.posSent = !!p.pos;
     st.client.sendLive(p).catch(function () {});
+  }
+  var refreshing = false;
+  function refreshFix() {
+    if (refreshing || !MEIKO.gps || !MEIKO.gps.getPosition) return;
+    refreshing = true;
+    MEIKO.gps.getPosition({ enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 }).then(function (f) { refreshing = false; onFix(f); }, function () { refreshing = false; });
   }
   function ensureGps() {
     if (!MEIKO.gps) return;
@@ -298,7 +308,7 @@
         if (p.me || blocked(p.from)) return;
         if (p.k === 'bye') { if (st.peers[p.from]) { st.peers[p.from].left = true; st.peers[p.from].at = p.at; } emit('peers'); return; }
         var old = st.peers[p.from] || {};
-        st.peers[p.from] = { id: p.from, name: p.name, callsign: p.callsign, cc: p.cc || '', lang: p.lang || '', vessel: p.vessel, ns: p.ns, pos: p.pos || (old.pos && Date.now() - old.pos.seen < 2 * 3600 * 1000 ? old.pos : null), at: Math.max(p.at, old.at || 0), left: false };
+        st.peers[p.from] = { id: p.from, name: p.name, callsign: p.callsign, cc: p.cc || '', lang: p.lang || '', vessel: p.vessel, ns: p.ns, pos: p.pos || (p.sh !== false && old.pos && Date.now() - old.pos.seen < 2 * 3600 * 1000 ? old.pos : null), sh: p.sh, at: Math.max(p.at, old.at || 0), left: false };
         if (p.pos) st.peers[p.from].pos.seen = p.at;
         emit('peers');
       },
@@ -662,7 +672,7 @@
         if (p.pos && st.fix) { var g = C.geo.greatCircle(st.fix.lat, st.fix.lon, p.pos.lat, p.pos.lon); dist = ui.num(g.distanceNM, g.distanceNM < 10 ? 2 : 1) + ' NM · ' + ui.bearing(g.initialBearing) + ' T'; }
         return '<div class="fleet-peer' + (online(p) ? '' : ' off') + '"><button type="button" class="fp-btn" data-peer="' + esc(p.id) + '">' +
           '<span class="dot ' + (online(p) ? 'ok' : '') + '"></span><span class="fp-main"><b><span translate="no">' + flagOf(p) + esc(p.name) + '</span> ' + nsBadge(p) + (p.callsign ? ' <small translate="no">' + esc(p.callsign) + '</small>' : '') + (langOf(p) ? ' <small class="fp-lang" translate="no">' + esc(langOf(p)) + '</small>' : '') + '</b>' +
-          '<small>' + (p.pos ? dirSpd(p.pos) + (dist ? ' · ' + dist : '') : 'Position not shared') + '</small></span>' +
+          '<small>' + (p.pos ? dirSpd(p.pos) + (dist ? ' · ' + dist : '') : p.sh === true ? 'Waiting for their GPS…' : 'Position not shared') + '</small></span>' +
           '<small class="fp-seen">' + (p.left ? 'left · ' : '') + (online(p) ? 'online' : ago(p.at)) + '<br><span class="fp-id">ID ' + C.fleet.shortId(p.id) + '</span></small></button>' +
           '<button type="button" class="btn btn-ghost btn-sm fp-dm" data-dm="' + esc(p.id) + '" aria-label="Chat">' + icon('i-chat') + 'Chat' + (st.unread[p.id] ? ' <span class="badge-n">' + st.unread[p.id] + '</span>' : '') + '</button></div>';
       }

@@ -146,7 +146,11 @@
     out.vessel = v && VESSEL_TYPES.indexOf(v.type) >= 0 ? { type: v.type, h: colour(v.h), s: colour(v.s), a: colour(v.a) }
       : v && v.type === 'animal' && ANIMALS.indexOf(v.e) >= 0 ? { type: 'animal', e: v.e, h: colour(v.h) } : null;
     if (k === 'chat') { out.text = str(p.text, 500); out.att = sanitizeAtt(p.att); if (!out.text && !out.att) return null; }
-    if (k === 'live') { var ns = num(p.ns, 0, 99); out.ns = ns != null && ns % 1 === 0 && navStatus(ns) ? ns : null; }
+    if (k === 'live') {
+      var ns = num(p.ns, 0, 99); out.ns = ns != null && ns % 1 === 0 && navStatus(ns) ? ns : null;
+      // sh: the sender's "share my position" switch (2.6.3+). true + no pos = waiting for GPS, false = hidden on purpose.
+      out.sh = p.sh === true ? true : p.sh === false ? false : null;
+    }
     if (k === 'live' && p.pos && typeof p.pos === 'object') {
       var lat = num(p.pos.lat, -90, 90), lon = num(p.pos.lon, -180, 180);
       if (lat != null && lon != null) out.pos = { lat: lat, lon: lon, cog: num(p.pos.cog, 0, 360), sog: num(p.pos.sog, 0, 99), t: num(p.pos.t, 0, 1e13), acc: num(p.pos.acc, 0, 1e6) };

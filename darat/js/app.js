@@ -624,8 +624,18 @@
   function sendLive() {
     if (!client) return;
     var p = meInfo(); p.k = 'live'; var ns = fcfg().ns; if (typeof ns === 'number' && NS_ID[ns]) p.ns = ns;
-    if (fcfg().share && me.pos && Date.now() - me.pos.t < 120000) p.pos = { lat: Math.round(me.pos.lat * 1e5) / 1e5, lon: Math.round(me.pos.lon * 1e5) / 1e5, cog: me.pos.hdg != null ? me.pos.hdg : null, sog: me.pos.spd != null ? Math.round(me.pos.spd / 1.852 * 10) / 10 : null, t: me.pos.t, acc: me.pos.acc };
+    var share = !!fcfg().share; p.sh = share;
+    /* Standing still often means no new GPS fixes: send the last one for up to 30 minutes and ask for a fresh one
+       when it is older than a minute (before 2.6.3 a parked user vanished after 2 minutes). */
+    if (!me.pos || (share && Date.now() - me.pos.t > 60000)) refreshPos();
+    if (share && me.pos && Date.now() - me.pos.t < 30 * 60000) p.pos = { lat: Math.round(me.pos.lat * 1e5) / 1e5, lon: Math.round(me.pos.lon * 1e5) / 1e5, cog: me.pos.hdg != null ? me.pos.hdg : null, sog: me.pos.spd != null ? Math.round(me.pos.spd / 1.852 * 10) / 10 : null, t: me.pos.t, acc: me.pos.acc };
     client.sendLive(p).catch(function () {});
+  }
+  var refreshingPos = false;
+  function refreshPos() {
+    if (refreshingPos || !('geolocation' in navigator)) return;
+    refreshingPos = true;
+    navigator.geolocation.getCurrentPosition(function (pos) { refreshingPos = false; onPos(pos); }, function () { refreshingPos = false; }, { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 });
   }
   function sendBye() { if (client) client.sendLive({ k: 'bye', name: myName() }).catch(function () {}); }
   setInterval(sendLive, CFG.liveEveryMs);
@@ -652,7 +662,9 @@
       pos.hdg = mv > 5 ? Math.round(G.bearing(old.pos, pos)) : old.pos.hdg;
       if (pos.spd == null && mv > 5 && p.at > old.at) pos.spd = +(mv / ((p.at - old.at) / 1000) * 3.6).toFixed(1);
     }
-    peers[p.from] = { name: p.name, av: AV.normalize(p.vessel), pos: pos, at: p.at, ns: p.ns };
+    // No position in this message but the person still shares (waiting for GPS): keep the last one for 30 minutes.
+    if (!pos && p.sh !== false && old && old.pos && p.at - old.posAt < 30 * 60000) pos = old.pos;
+    peers[p.from] = { name: p.name, av: AV.normalize(p.vessel), pos: pos, posAt: pos === (old && old.pos) ? old.posAt : p.at, at: p.at, ns: p.ns, sh: p.sh };
     renderPeers();
   }
   var markers = {};
@@ -704,7 +716,7 @@
       return (pb.pos ? 1 : 0) - (pa.pos ? 1 : 0) || pb.at - pa.at;
     });
     var html = ks.map(function (k) {
-      var p = peers[k], d = me.pos && p.pos ? G.fmtDist(G.dist(me.pos, p.pos)) : (p.pos ? '' : 'posisi disembunyikan');
+      var p = peers[k], d = me.pos && p.pos ? G.fmtDist(G.dist(me.pos, p.pos)) : (p.pos ? '' : p.sh === true ? 'menunggu GPS' : 'posisi disembunyikan');
       return '<li data-k="' + k + '">' + avHTML(p.av) + '<div><div class="nm">' + esc(p.name) + '</div><div class="meta"><span class="dot"></span>' + G.ago(p.at) + (nsText(p.ns) ? ' · ' + esc(nsText(p.ns)) : '') + '</div></div><div class="r">' + esc(d) + '</div></li>';
     }).join('');
     openSheet('<h2>Orang online (' + ks.length + ')</h2><div class="sub">Semua pengguna CUMIE yang sedang online, di darat dan di laut.</div>' +
@@ -717,7 +729,7 @@
     if (!p) { toast('Orang ini sudah offline.'); return; }
     personOpen = k;
     var online = peers[k] && Date.now() - p.at < PEER_TTL;
-    var d = me.pos && p.pos ? G.fmtDist(G.dist(me.pos, p.pos)) + ' dari Anda' : p.pos ? '' : 'Posisi disembunyikan';
+    var d = me.pos && p.pos ? G.fmtDist(G.dist(me.pos, p.pos)) + ' dari Anda' : p.pos ? '' : p.sh === true ? 'Menunggu GPS orang ini' : 'Posisi disembunyikan';
     openSheet('<div class="row" style="align-items:center">' + avHTML(p.av, 'lg') + '<div><h2>' + esc(p.name) + '</h2><div class="sub" style="margin:0"><span class="dot' + (online ? '' : ' off') + '"></span>' + (online ? 'Online · ' + G.ago(p.at) : 'Offline') + ' · ID ' + esc(FL.shortId(k)) + '</div></div></div>' +
       '<div class="sub">' + (nsText(p.ns) ? '<b>' + esc(nsText(p.ns)) + '</b> · ' : '') + esc(d) + (p.pos && p.pos.spd ? ' · ' + Math.round(p.pos.spd) + ' km/j' : '') + '</div>' +
       '<div class="row"><button class="btn primary" id="psChat">💬 Chat</button>' + (p.pos ? '<button class="btn" id="psShow">📍 Lihat</button><button class="btn" id="psRoute">🧭 Rute ke sini</button>' : '') + '</div>' +

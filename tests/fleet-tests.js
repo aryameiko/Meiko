@@ -85,6 +85,11 @@ module.exports = function run(test) {
     assert.strictEqual(fleet.sanitize({ k: 'evil' }), null);
     assert.strictEqual(fleet.sanitize({ k: 'chat', text: '   ' }), null);
     assert.strictEqual(fleet.sanitize({ k: 'chat', text: 'y'.repeat(900) }).text.length, 500);
+    // share flag (2.6.3): only real booleans pass; old senders give null
+    assert.strictEqual(fleet.sanitize({ k: 'live', sh: true }).sh, true);
+    assert.strictEqual(fleet.sanitize({ k: 'live', sh: false }).sh, false);
+    assert.strictEqual(fleet.sanitize({ k: 'live', sh: 'yes' }).sh, null);
+    assert.strictEqual(fleet.sanitize({ k: 'live' }).sh, null);
   });
   t('Fleet: country flag and language travel with the vessel; bad values are dropped', function () {
     var p = fleet.sanitize({ k: 'live', name: 'A', cc: 'ID', lang: 'id' });
