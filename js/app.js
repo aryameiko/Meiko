@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  MEIKO.VERSION = '2.3.1';
+  MEIKO.VERSION = '2.3.2';
   var ui = MEIKO.ui, F = MEIKO.features, icon = ui.icon, C = window.MeikoCore;
   var view = ui.$('#view'), cleanup = null, clockTimer = null, deferredInstall = null;
 
@@ -19,7 +19,7 @@
   function buildSidebar() {
     var html = '<a class="brand" href="#/"><svg class="logo"><use href="#logo"/></svg><span class="wordmark"><b translate="no">CUMIE</b><small>' + ui.esc(MEIKO.t('tagline')) + '</small></span></a>';
     html += '<div class="nav-group" data-group="home"><a href="#/" data-nav="home">' + icon('i-home') + MEIKO.t('nav.home') + '</a></div>';
-    html += '<div class="nav-group" data-group="darat"><a href="darat/" data-nav="darat">' + icon('i-route') + 'CUMIE Darat</a></div>';
+    html += '<div class="nav-group" data-group="darat"><a href="darat/" data-nav="darat">' + icon('i-car') + 'CUMIE Darat</a></div>';
     html += '<div class="nav-group" data-group="laut"><a href="#/laut" data-nav="laut">' + icon('i-anchor') + 'CUMIE Laut</a></div>';
     seaCats().forEach(function (c) {
       var tools = F.inCategory(c.id);
@@ -34,7 +34,7 @@
     ui.$('#sidebar').innerHTML = html;
   }
   function buildBottomNav() {
-    var items = [['#/', 'i-home', MEIKO.t('nav.home'), 'home'], ['#/laut', 'i-anchor', 'Sea', 'laut'], ['#/t/ibadah', 'i-kaaba', 'Prayer', 'prayer'], ['#/t/fleet', 'i-chat', 'Chat', 'chat'], ['#/t/settings', 'i-settings', MEIKO.t('nav.settings'), 'settings']];
+    var items = [['#/', 'i-home', MEIKO.t('nav.home'), 'home'], ['darat/', 'i-car', 'Land', 'darat'], ['#/laut', 'i-anchor', 'Sea', 'laut'], ['#/t/ibadah', 'i-kaaba', 'Prayer', 'prayer'], ['#/t/fleet', 'i-chat', 'Chat', 'chat'], ['#/t/settings', 'i-settings', MEIKO.t('nav.settings'), 'settings']];
     ui.$('#bottomNav').innerHTML = items.map(function (i) { return '<a href="' + i[0] + '" data-bn="' + i[3] + '">' + icon(i[1]) + '<span>' + i[2] + '</span></a>'; }).join('');
   }
   function setActive(route) {
@@ -111,7 +111,7 @@
       '<div class="cumie-grid">' + big.map(function (b) {
         return '<a class="cumie-choice ' + b[1] + '" href="' + b[0] + '"><span class="cc-ico" aria-hidden="true">' + b[2] + '</span><b>' + ui.esc(b[3]) + '</b><small>' + ui.esc(b[4]) + '</small>' + (b[1] === 'home-chat' ? '<span class="cc-badge" data-chat-n hidden></span>' : '') + '</a>';
       }).join('') + '</div>' +
-      '<div class="cumie-links"><a href="#/t/account">' + icon('i-pin') + 'Account</a><a href="#/t/vessel">' + icon('i-anchor') + 'My Avatar</a><a href="#/t/settings">' + icon('i-globe') + 'Language &amp; settings</a></div>';
+      '<div class="cumie-links"><a href="#/t/account">' + icon('i-pin') + 'Account</a><a href="#/t/vessel">' + icon('i-user') + 'My Avatar</a><a href="#/t/settings">' + icon('i-globe') + 'Language &amp; settings</a></div>';
     if (MEIKO.fleet && MEIKO.fleet.state) {
       var st = MEIKO.fleet.state, n = Object.keys(st.unread || {}).reduce(function (s, k) { return s + (st.unread[k] || 0); }, 0), b = ui.$('[data-chat-n]', view);
       if (b && n) { b.hidden = false; b.textContent = n > 99 ? '99+' : n; }

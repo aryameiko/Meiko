@@ -1596,3 +1596,4 @@
 1594|Jalan kaki|Berjalan kaki|Naglalakad|Đang đi bộ|เดินอยู่|步行中
 1595|Status|Status|Status|Trạng thái|สถานะ|状态
 1596|Pengguna CUMIE|Pengguna CUMIE|Gumagamit ng CUMIE|Người dùng CUMIE|ผู้ใช้ CUMIE|CUMIE 用户
+1597|Darat|Darat|Lupa|Đất liền|บนบก|陆地

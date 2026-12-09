@@ -91,7 +91,7 @@
 
   /* ---------- Editor page ---------- */
   MEIKO.features.register({
-    id: 'vessel', cat: 'settings', icon: 'i-anchor', title: 'My Avatar',
+    id: 'vessel', cat: 'settings', icon: 'i-user', title: 'My Avatar',
     desc: 'Your avatar on both maps and in Chat: a vessel or a sea animal',
     keywords: 'avatar kapal vessel boat ship nama kapal my ship profile perahu sailboat pinisi ferry cargo tanker tug hewan laut animal cumi squid ikan',
     lead: 'Choose a vessel or a sea animal. Other CUMIE users see it on the land and sea maps and in Chat. A vessel turns to your course on the map.',
