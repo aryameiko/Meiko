@@ -4,7 +4,7 @@
  * cache-first with a background refresh ("stale-while-revalidate") for same-origin GET requests.
  * Bump CACHE_VERSION whenever any file changes so clients pick up the new version.
  */
-var CACHE_VERSION = 'meiko-v2.3.0'; // the 'meiko-' prefix is kept so old caches are cleaned up
+var CACHE_VERSION = 'meiko-v2.3.1'; // the 'meiko-' prefix is kept so old caches are cleaned up
 var ASSETS = [
   './', 'index.html', 'js/theme-boot.js', 'manifest.json', 'css/style.css',
   'assets/icons/logo.webp', 'assets/icons/favicon-64.png', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/icon-maskable-512.png', 'assets/icons/apple-touch-icon.png', 'assets/icons/apple-touch-icon-152.png', 'assets/icons/apple-touch-icon-167.png', 'assets/bg-compass.svg',
@@ -83,11 +83,13 @@ self.addEventListener('fetch', function (event) {
     event.respondWith(fetch(req).then(function (res) {
       if (shell && res.ok && res.type === 'basic' && !res.redirected) { var copy = res.clone(); caches.open(CACHE_VERSION).then(function (c) { c.put('index.html', copy); }); }
       return res;
-    }).catch(function () { return caches.match(shell ? 'index.html' : req, { ignoreSearch: true }).then(function (r) { return r || caches.match('index.html'); }); }));
+    }).catch(function () { return caches.open(CACHE_VERSION).then(function (c) { return c.match(shell ? 'index.html' : req, { ignoreSearch: true }).then(function (r) { return r || c.match('index.html'); }); }); }));
     return;
   }
 
-  event.respondWith(caches.match(req, { ignoreSearch: true }).then(function (cached) {
+  // Look only in this release's own cache: caches.match() searches every cache of the site, including
+  // CUMIE Darat's 'cd-*' cache, whose older copy of a shared file (js/core/fleet.js) could win (bug in 2.3.0).
+  event.respondWith(caches.open(CACHE_VERSION).then(function (c) { return c.match(req, { ignoreSearch: true }); }).then(function (cached) {
     var network = fetch(req).then(function (res) {
       if (res && res.ok && res.type === 'basic') { var copy = res.clone(); caches.open(CACHE_VERSION).then(function (c) { c.put(req, copy); }); }
       return res;

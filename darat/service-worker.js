@@ -1,6 +1,6 @@
 /* CUMIE Darat service worker (scope darat/): network first, cached page as offline fallback. Map tiles, search and routes
  * always come from the network. The CUMIE start page has its own service worker (../service-worker.js, caches 'meiko-*'). */
-var CACHE_VERSION = 'cd-v2.3.0';
+var CACHE_VERSION = 'cd-v2.3.1';
 var SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/account.js', 'js/core/geo.js', 'js/core/drive.js',
   'vendor/maplibre/maplibre-gl-csp.js', 'vendor/maplibre/maplibre-gl-csp-worker.js', 'vendor/maplibre/maplibre-gl.css',
   '../js/vendor/nostr-crypto.js', '../js/core/fleet.js', '../js/core/avatar.js', '../assets/icons/favicon-64.png', '../assets/icons/logo.webp', '../assets/icons/apple-touch-icon.png'];
@@ -14,12 +14,12 @@ self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).catch(function () { return caches.match('index.html'); }));
+    e.respondWith(fetch(e.request).catch(function () { return caches.open(CACHE_VERSION).then(function (c) { return c.match('index.html'); }); }));
     return;
   }
   // Network first, so a new release never mixes with old cached files; the cache is only the offline fallback.
   e.respondWith(fetch(e.request).then(function (r) {
     if (r && r.ok && r.type === 'basic') { var copy = r.clone(); caches.open(CACHE_VERSION).then(function (c) { c.put(e.request, copy); }); }
     return r;
-  }).catch(function () { return caches.match(e.request, { ignoreSearch: true }); }));
+  }).catch(function () { return caches.open(CACHE_VERSION).then(function (c) { return c.match(e.request, { ignoreSearch: true }); }); }));
 });

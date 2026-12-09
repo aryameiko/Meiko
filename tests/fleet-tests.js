@@ -236,6 +236,10 @@ module.exports = function run(test) {
     assert.strictEqual(fleet.sanitize({ k: 'live', ns: 15 }).ns, null);
     assert.strictEqual(fleet.sanitize({ k: 'live', ns: '1' }).ns, null);
     assert.strictEqual(fleet.navStatus(1).label, 'At anchor');
+    assert.strictEqual(fleet.sanitize({ k: 'live', ns: 20 }).ns, 20); // land: driving
+    assert.strictEqual(fleet.sanitize({ k: 'live', ns: 26 }).ns, 26);
+    assert.strictEqual(fleet.sanitize({ k: 'live', ns: 27 }).ns, null);
+    assert.strictEqual(fleet.NAV_STATUS.filter(function (x) { return x.land; }).length, 7);
     var relay = new MockRelay(), a = client(relay, 'MEIKO-STAT-0009'), b = client(relay, 'MEIKO-STAT-0009');
     return Promise.all([a.start(), b.start()]).then(function () { return wait(20); })
       .then(function () { return a.sendLive({ name: 'A', ns: 7 }); }).then(function () { return wait(40); })
