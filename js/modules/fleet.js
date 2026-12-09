@@ -21,9 +21,9 @@
   /** In the public fleet (everyone), not a private group. */
   function isPublic() { return !!PUB && st.code === PUB; }
   function loadPub(force) {
-    if (!MEIKO.auth || !MEIKO.auth.fleetKey) return Promise.reject(new Error('The public fleet needs a CUMIE account.'));
+    if (!MEIKO.auth || !MEIKO.auth.fleetKey) return Promise.reject(new Error('The public network needs a CUMIE account.'));
     return MEIKO.auth.fleetKey(force).then(function (k) {
-      var c = C.fleet.normCode(k); if (!C.fleet.codeOk(c)) throw new Error('The public fleet key is not valid. Please tell the app owner.');
+      var c = C.fleet.normCode(k); if (!C.fleet.codeOk(c)) throw new Error('The public network key is not valid. Please tell the app owner.');
       PUB = c; pubErr = ''; pubCheck = Date.now(); return c;
     });
   }
@@ -56,7 +56,7 @@
     var v = MEIKO.vessel && MEIKO.vessel.get(), c = cfg();
     var pr = MEIKO.auth && MEIKO.auth.profile && MEIKO.auth.profile();
     var cc = pr && pr.country && pr.country !== 'ZZ' ? pr.country : '', lang = (pr && pr.country === 'ZZ') ? '' : ((pr && pr.lang) || (MEIKO.i18n && MEIKO.i18n.lang()) || '');
-    return { name: (c.name || (MEIKO.auth && MEIKO.auth.nickname()) || (v && v.name) || 'Unnamed vessel').slice(0, 40), callsign: v && v.callsign ? v.callsign.slice(0, 16) : '', cc: cc, lang: lang, v: v ? (v.type === 'animal' ? { type: 'animal', e: v.e, h: v.h } : { type: v.type, h: v.h, s: v.s, a: v.a }) : null };
+    return { name: (c.name || (MEIKO.auth && MEIKO.auth.nickname()) || (v && v.name) || 'CUMIE user').slice(0, 40), callsign: v && v.callsign ? v.callsign.slice(0, 16) : '', cc: cc, lang: lang, v: v ? (v.type === 'animal' ? { type: 'animal', e: v.e, h: v.h } : { type: v.type, h: v.h, s: v.s, a: v.a }) : null };
   }
   /** Flag and spoken language a vessel chose at sign-up (sent with its presence), so others know how to talk to it. */
   function flagOf(x) { var cc = x && (x.cc || (st.peers[x.from] && st.peers[x.from].cc)); return cc && MEIKO.region ? MEIKO.region.flag(cc) + ' ' : ''; }
@@ -134,7 +134,7 @@
     t.push({ id: m.id, me: !!m.me, from: m.from, name: m.name, text: m.text, att: m.att || null, at: m.at });
     t.sort(function (a, b) { return a.at - b.at; }); if (t.length > 100) st.dm[m.peer] = t.slice(-100);
     if (!m.me && m.name) st.dmName[m.peer] = m.name;
-    var viewing = st.view === m.peer && document.querySelector('[data-fleet-page]');
+    var viewing = st.view === m.peer && st.chatOpen && document.querySelector('[data-fleet-page]');
     if (!m.me && !viewing) st.unread[m.peer] = (st.unread[m.peer] || 0) + 1;
     saveDM(); return true;
   }
@@ -391,14 +391,14 @@
     if (st.noticing || document.querySelector('.sheet-backdrop')) return;
     st.noticing = true;
     setShare(true);
-    ui.sheet({ title: 'Your vessel is visible on the map', html:
-      '<p>All CUMIE vessels that are online now see each other automatically on the Map and in Chat, without a group code.</p>' +
-      '<p>Other users see your position, course (COG), speed (SOG), nickname and vessel avatar, updated every 30 seconds while CUMIE is open. Your email is never shown.</p>' +
+    ui.sheet({ title: 'Your position is visible on the map', html:
+      '<p>All CUMIE users who are online see each other automatically on the land and sea maps and in Chat, without a group code.</p>' +
+      '<p>Other users see your position, direction, speed, nickname, status and avatar, updated every 30 seconds while CUMIE is open. Your email is never shown.</p>' +
       '<p class="small muted">You can hide your position at any time in Chat → Share my position. Private chats are end-to-end encrypted. See the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>' +
       '<div class="actions"><button class="btn btn-primary" data-ok>' + icon('i-check') + 'Got it</button><button class="btn btn-ghost" data-hide>Hide my position</button></div>',
       onMount: function (body, close) {
         ui.$('[data-ok]', body).addEventListener('click', function () { close(); });
-        ui.$('[data-hide]', body).addEventListener('click', function () { close(); setShare(false); ui.toast('Your position is hidden. You still see the other vessels.'); });
+        ui.$('[data-hide]', body).addEventListener('click', function () { close(); setShare(false); ui.toast('Your position is hidden. You still see the other users.'); });
       },
       onClose: function () { st.noticing = false; saveCfg({ shareAsked: true }); } });
   }
@@ -429,6 +429,12 @@
   }
   function vesselOf(p) { return p.vessel && MEIKO.vessel ? MEIKO.vessel.normalize(p.vessel) : null; }
   function online(p) { return !p.left && Date.now() - p.at < ONLINE_MS; }
+  function nsOptions() {
+    function opt(x) { return '<option value="' + x.code + '">' + x.icon + '  ' + esc(x.label) + '</option>'; }
+    var all = C.fleet.NAV_STATUS;
+    return '<optgroup label="On land">' + all.filter(function (x) { return x.land; }).map(opt).join('') + '</optgroup>' +
+      '<optgroup label="At sea">' + all.filter(function (x) { return !x.land; }).map(opt).join('') + '</optgroup>';
+  }
   function nsBadge(p) { var x = p.ns != null && C.fleet.navStatus(p.ns); return x ? '<span class="ns-badge ns-' + x.code + '">' + x.icon + ' ' + esc(x.short) + '</span>' : ''; }
   /** Markers for the other vessels on a CUMIE map controller (Fleet page or the main Map). Tap → onTap(id). */
   function markerLayer(fm, onTap) {
@@ -442,7 +448,7 @@
         var sz = v && MEIKO.vessel.markerSize(v, hdg);
         var icon = v ? L.divIcon({ className: 'mk vsl-mk' + (online(p) ? '' : ' stale'), html: MEIKO.vessel.markerHTML(v, hdg), iconSize: sz.size, iconAnchor: sz.anchor })
           : L.divIcon({ className: 'mk pm-dot fleet-dot' + (online(p) ? '' : ' stale'), iconSize: [16, 16], iconAnchor: [8, 8] });
-        var tip = '<b translate="no">' + flagOf(p) + esc(p.name) + '</b> ' + nsBadge(p) + ' · ' + (online(p) ? 'online' : ago(p.pos.seen || p.at)) + '<br>COG ' + deg(p.pos.cog) + ' · SOG ' + kn(p.pos.sog);
+        var tip = '<b translate="no">' + flagOf(p) + esc(p.name) + '</b> ' + nsBadge(p) + ' · ' + (online(p) ? 'online' : ago(p.pos.seen || p.at)) + '<br>' + dirSpd(p.pos);
         var ll = [p.pos.lat, p.pos.lon]; pts.push(ll);
         if (!markers[p.id]) added = markers[p.id] = L.marker(ll, { icon: icon, keyboard: false, title: p.name }).bindTooltip(tip, { permanent: true, direction: 'top', offset: [0, -10], className: 'pm-label fleet-label', interactive: true })
           .on('click', (function (pid) { return function (e) { L.DomEvent.stop(e); onTap(pid); }; })(p.id)).addTo(fm.map);
@@ -459,7 +465,7 @@
     var p = st.peers[id] || (/^[0-9a-f]{64}$/.test(id) ? { id: id, name: peerName(id), at: 0, left: true } : null); if (!p) return;
     var v = vesselOf(p), rows = [];
     var nsx = p.ns != null && C.fleet.navStatus(p.ns);
-    rows.push(['Nav status', nsx ? '<span class="ns-badge ns-' + nsx.code + '">' + nsx.icon + ' ' + esc(nsx.label) + '</span>' : 'Not set']);
+    rows.push(['Status', nsx ? '<span class="ns-badge ns-' + nsx.code + '">' + nsx.icon + ' ' + esc(nsx.label) + '</span>' : 'Not set']);
     rows.push(['Online', online(p) ? '<span class="dot ok"></span> online' : p.at ? (p.left ? 'left · ' : 'last seen ') + ago(p.at) : 'not seen yet']);
     if (p.cc) rows.push(['Country', '<span translate="no">' + flagOf(p) + esc(MEIKO.region.name(p.cc)) + '</span>']);
     if (langOf(p)) rows.push(['Speaks', '<span translate="no">' + esc(langOf(p)) + '</span>']);
@@ -468,7 +474,7 @@
     if (p.callsign) rows.push(['Call sign', esc(p.callsign)]);
     if (p.pos) {
       rows.push(['Position', esc(ui.coord(p.pos.lat, 'lat')) + '<br>' + esc(ui.coord(p.pos.lon, 'lon'))]);
-      rows.push(['COG / SOG', deg(p.pos.cog) + ' · ' + kn(p.pos.sog)]);
+      rows.push(['Direction / speed', (p.pos.cog == null ? '—' : ui.bearing(p.pos.cog)) + ' · ' + spd(p.pos.sog)]);
       var mf = st.fix || (MEIKO.gps && MEIKO.gps.last && MEIKO.gps.last());
       if (mf && isFinite(mf.lat)) { var g = C.geo.greatCircle(mf.lat, mf.lon, p.pos.lat, p.pos.lon); rows.push(['From you', ui.num(g.distanceNM, g.distanceNM < 10 ? 2 : 1) + ' NM · ' + ui.bearing(g.initialBearing) + ' T']); }
       rows.push(['Position time', ago(p.pos.t || p.pos.seen || p.at)]);
@@ -477,7 +483,7 @@
       '<div class="actions"><button class="btn btn-primary" data-chatnow>' + icon('i-chat') + 'Chat' + (st.unread[id] ? ' <span class="badge-n">' + st.unread[id] + '</span>' : '') + '</button>' +
       (p.pos && opts.onMap ? '<button class="btn btn-ghost" data-mapnow>' + icon('i-map') + 'Show on map</button>' : '') + '</div>' +
       '<div class="actions fs-mod"><button class="btn btn-ghost btn-sm" data-block>' + icon('i-x') + 'Block</button><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + reportURL(id, p.name) + '">' + icon('i-info') + 'Report</a></div>' +
-      '<small class="muted">Block hides this vessel and its messages on this phone. Report opens a form for the CUMIE team (needs a GitHub account); include the ID.</small></div>',
+      '<small class="muted">Block hides this person and their messages on this phone. Report opens a form for the CUMIE team (needs a GitHub account); include the ID.</small></div>',
       onMount: function (body, close) {
         ui.$('[data-block]', body).addEventListener('click', function () { close(); setBlocked(id, true); ui.toast(p.name + ' blocked'); });
         ui.$('[data-chatnow]', body).addEventListener('click', function () { close(); opts.onChat(id); });
@@ -505,7 +511,7 @@
     function paint() {
       lay.paint(false);
       var n = peersSorted().filter(function (p) { return p.pos && online(p); }).length;
-      if (btn) { btn.hidden = !n; btn.innerHTML = icon('i-chat') + n + ' vessel' + (n === 1 ? '' : 's') + ' online'; btn.title = 'Show the other CUMIE vessels online'; }
+      if (btn) { btn.hidden = !n; btn.innerHTML = icon('i-chat') + n + ' online'; btn.title = 'Show the other CUMIE users online'; }
     }
     paint();
     var off = MEIKO.fleet.subscribe(function (w) { if (w === 'peers' || w === 'all') paint(); });
@@ -514,6 +520,17 @@
   }
   function kn(v) { return v == null ? '—' : ui.num(v, 1) + ' kn'; }
   function deg(v) { return v == null ? '—' : ui.bearing(v) + ' T'; }
+  /** Speed in the unit chosen in Settings (network speeds are knots). */
+  function spd(v) {
+    if (v == null) return '—';
+    var u = MEIKO.settings && MEIKO.settings.get('speedUnit') || 'kn';
+    if (u === 'kmh') return ui.num(v * 1.852, 0) + ' km/h';
+    if (u === 'ms') return ui.num(v * 0.514444, 1) + ' m/s';
+    if (u === 'mph') return ui.num(v * 1.150779, 0) + ' mph';
+    return ui.num(v, 1) + ' kn';
+  }
+  /** "Direction 123° · Speed 40 km/h" with each label in its own node so it is translated. */
+  function dirSpd(pos) { return '<span>Direction</span> ' + (pos.cog == null ? '—' : ui.bearing(pos.cog)) + ' · <span>Speed</span> ' + spd(pos.sog); }
 
   MEIKO.features.register({
     id: 'fleet', cat: 'chat', order: 4, icon: 'i-chat', title: 'Chat',
@@ -525,9 +542,9 @@
       if (handover && typeof handover.to === 'string' && /^[0-9a-f]{64}$/.test(handover.to)) { st.view = handover.to; st.focusChat = true; }
       else if (handover && handover.to === 'group') st.view = 'group';
       var setup = '<div class="card card-pad form-gap" data-setup>' +
-        '<div data-pubjoin-box><p class="small">You are not in the public fleet. Join it to see all CUMIE vessels that are online.</p><p class="small" data-puberr hidden></p><div class="actions"><button type="button" class="btn btn-primary" data-pubjoin>' + icon('i-check') + 'Join the public fleet</button></div></div>' +
+        '<div data-pubjoin-box><p class="small">You are not in the public network. Join it to see all CUMIE users who are online.</p><p class="small" data-puberr hidden></p><div class="actions"><button type="button" class="btn btn-primary" data-pubjoin>' + icon('i-check') + 'Join the public network</button></div></div>' +
         '<div class="card-title" data-setup-title>' + icon('i-lock') + 'Private group (optional)</div>' +
-        '<p class="small muted">Only vessels that enter the same code see each other there; you leave the public fleet while you are in a group.</p>' +
+        '<p class="small muted">Only people who enter the same code see each other there; you leave the public network while you are in a group.</p>' +
         '<label class="field"><span>Your name on the map</span><input data-name maxlength="40" placeholder="' + esc(me().name) + '" value="' + esc(c.name || '') + '"></label>' +
         '<label class="field"><span>Group code</span><input data-code autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="e.g. CUMIE-7KQP-29XD" value="' + esc(c.code || '') + '"><small class="hint">Everyone who uses the same code is in the same group. Treat it like a password.</small></label>' +
         '<div class="actions"><button type="button" class="btn btn-primary" data-join>' + icon('i-check') + 'Join group</button><button type="button" class="btn btn-ghost" data-new>' + icon('i-plus') + 'New code</button></div>' +
@@ -535,33 +552,70 @@
       var live = '<div class="card card-pad form-gap fleet-live" data-live hidden>' +
         '<div class="fleet-head"><div><div class="label" data-codelabel>Group</div><b class="fleet-code" data-codeview></b></div><button type="button" class="btn btn-ghost btn-sm" data-share-code>' + icon('i-copy') + 'Share code</button></div>' +
         '<div class="fleet-status" data-status></div>' +
+        '<div data-convs-slot></div>' +
         '<label class="fleet-switch"><input type="checkbox" data-share> <span><b>Share my position</b><small data-share-hint></small></span></label>' +
-        '<label class="field"><span>My status</span><select data-ns><option value="">— not set —</option>' + C.fleet.NAV_STATUS.map(function (x) { return '<option value="' + x.code + '">' + x.icon + '  ' + esc(x.label) + '</option>'; }).join('') + '</select><small class="hint">Shown next to your vessel, like AIS.</small></label>' +
+        '<label class="field"><span>My status</span><select data-ns><option value="">— not set —</option>' + nsOptions() + '</select><small class="hint">Shown next to your avatar on the maps.</small></label>' +
         '<div data-ns-suggest></div>' +
         '<div class="port-map-wrap"><div class="map-box port-map fleet-map" data-fmap></div></div>' +
         '<div data-peers></div>' +
-        '<div class="fleet-chat"><div class="label">Chat</div><div class="chat-tabs" data-tabs role="tablist"></div><div data-dmhead></div><div class="chat-list" data-chat aria-live="polite"></div>' +
+        '<div class="fleet-chat"><div class="label">Chat</div><div class="conv-list" data-convs></div></div>' +
+        '<div class="actions"><button type="button" class="btn btn-ghost" data-leave>' + icon('i-x') + '<span data-leave-label>Leave group</span></button></div></div>';
+      view.innerHTML = ui.pageHead(this) + '<div data-fleet-page class="fleet-page">' + live + setup +
+        ui.notice('warn', '<b>Not a safety system.</b> Chat needs internet on both sides and uses free public relays that can be slow or down. In an emergency call 112 on land, or use VHF (Ch 16 / DSC) and AIS at sea.') +
+        ui.help('How it works and privacy', '<p><b>Public network.</b> Everyone signed in to CUMIE joins it automatically, so people who are online see each other without a code, on land and at sea. Anyone using CUMIE can see the nickname, avatar, status and (only if you share it) position of the people in it. Your position is shared by default; switch <b>Share my position</b> off to hide it. <b>General Group</b> is one chat room for everyone, no code: join it under Chat. It is not private and not moderated; tap a name to <b>Block</b> or <b>Report</b> someone.</p>' +
+          '<p>CUMIE has no server of its own. Messages travel through free public <b>Nostr relays</b>, encrypted, so the relays see only scrambled data. In a <b>private group</b> the key is made from the group code: anyone who knows the code can read the group, so share it only with people you trust. The public network\'s key is given only to signed-in CUMIE accounts (it is not in the app\'s code), so people without a CUMIE account cannot read positions or General Group. Anyone who creates a CUMIE account can.</p>' +
+          '<p>Your position is sent only while <b>Share my position</b> is on, every 30 seconds, and only while CUMIE is open. Phones pause web apps in the background, so others may see you as offline. <b>Private chat</b>: tap a person on the map or in the list, then <b>Chat</b>. No extra code is needed. It is encrypted a second time with a key only your device and theirs can compute, so nobody else, including other CUMIE users, can read it. For very sensitive information you can optionally compare the number under <i>Verify</i> by VHF or phone. Relays and group members can still see <i>that</i> you sent a private message and when, but not to whom or what it says. Anyone who gets hold of an unlocked phone can read its messages.</p><p>Positions are not stored by the relays; recent chat (up to 2 days) is, so people who join later can read it. The last 100 messages are also kept on this device.</p><p><b>Photos and files</b> (the paperclip) are encrypted like messages (private ones end-to-end) and sent in small parts of 16 KB, because public relays refuse large messages. Photos are compressed to about 300 KB; other files can be up to 512 KB. A 300 KB photo takes about 20 parts and roughly 6–10 seconds; keep CUMIE open until it says sent. Some relays limit how fast you may send, so a large file can arrive incomplete. Received files are kept in this browser\'s storage for 3 days.</p>' +
+          '<p>People show as online if they sent something in the last 3 minutes; otherwise you see when they were last seen.</p>' +
+          '<p><button type="button" class="btn btn-ghost btn-sm" data-unblock>Unblock everyone</button></p>' +
+          '<label class="field"><span>Relays (advanced)</span><textarea data-relays rows="3" placeholder="' + esc(C.fleet.DEFAULT_RELAYS.join('\n')) + '">' + esc(c.relays || '') + '</textarea><small class="hint">Leave empty for the defaults. One wss:// address per line. Everyone in a group needs at least one relay in common.</small></label>') + '</div>';
+
+      var old = document.querySelector('.chat-full'); if (old) old.remove();
+      var chatEl = document.createElement('div');
+      chatEl.className = 'chat-full'; chatEl.hidden = true; chatEl.setAttribute('role', 'dialog'); chatEl.setAttribute('aria-modal', 'true');
+      chatEl.innerHTML = '<div class="chat-top"><button type="button" class="icon-btn" data-chatclose aria-label="Close chat">' + icon('i-back') + '</button>' +
+        '<span class="ct-av" data-chatav></span><div class="ct-title"><b data-chattitle></b><small data-chatsub></small></div></div>' +
+        '<div class="chat-body"><div data-dmhead></div><div class="chat-list" data-chat aria-live="polite"></div></div>' +
         '<div class="send-prog small muted" data-sendprog hidden></div>' +
         '<form class="chat-form" data-chatform><button type="button" class="btn btn-ghost att-btn" data-attach aria-label="Send a photo or file">' + icon('i-clip') + '</button>' +
         '<input type="file" accept="image/*" capture="environment" data-pick="camera" hidden><input type="file" accept="image/*" data-pick="gallery" hidden><input type="file" accept="video/*" capture="environment" data-pick="vcam" hidden><input type="file" accept="video/*" data-pick="vgallery" hidden><input type="file" data-pick="file" hidden>' +
-        '<input class="input" data-msg maxlength="500" placeholder="Type a message" autocomplete="off" enterkeyhint="send"><button class="btn btn-primary" type="submit">Send</button></form></div>' +
-        '<div class="actions"><button type="button" class="btn btn-ghost" data-leave>' + icon('i-x') + '<span data-leave-label>Leave group</span></button></div></div>';
-      view.innerHTML = ui.pageHead(this) + '<div data-fleet-page class="fleet-page">' + live + setup +
-        ui.notice('warn', '<b>Not a safety system.</b> Chat needs internet on both sides and uses free public relays that can be slow or down. For distress and collision avoidance use VHF (Ch 16 / DSC) and AIS.') +
-        ui.help('How it works and privacy', '<p><b>Public fleet.</b> Everyone signed in to CUMIE joins it automatically, so vessels that are online see each other without a code. Anyone using CUMIE can see the nickname, vessel and (only if you share it) position of the vessels in it. Your position is shared by default; switch <b>Share my position</b> off to hide it. <b>General Group</b> is one chat room for everyone, no code: join it under Chat. It is not private and not moderated; tap a name to <b>Block</b> or <b>Report</b> a vessel.</p>' +
-          '<p>CUMIE has no server of its own. Messages travel through free public <b>Nostr relays</b>, encrypted, so the relays see only scrambled data. In a <b>private group</b> the key is made from the group code: anyone who knows the code can read the group, so share it only with people you trust. The public fleet\'s key is given only to signed-in CUMIE accounts (it is not in the app\'s code), so people without a CUMIE account cannot read positions or General Group. Anyone who creates a CUMIE account can.</p>' +
-          '<p>Your position is sent only while <b>Share my position</b> is on, every 30 seconds, and only while CUMIE is open. Phones pause web apps in the background, so others may see you as offline. <b>Private chat</b>: tap a vessel on the map or in the list, then <b>Chat</b>. No extra code is needed. It is encrypted a second time with a key only your device and theirs can compute, so nobody else, including other vessels in the fleet, can read it. For very sensitive information you can optionally compare the number under <i>Verify</i> by VHF or phone. Relays and group members can still see <i>that</i> you sent a private message and when, but not to whom or what it says. Anyone who gets hold of an unlocked phone can read its messages.</p><p>Positions are not stored by the relays; recent chat (up to 2 days) is, so people who join later can read it. The last 100 messages are also kept on this device.</p><p><b>Photos and files</b> (the paperclip) are encrypted like messages (private ones end-to-end) and sent in small parts of 16 KB, because public relays refuse large messages. Photos are compressed to about 300 KB; other files can be up to 512 KB. A 300 KB photo takes about 20 parts and roughly 6–10 seconds; keep CUMIE open until it says sent. Some relays limit how fast you may send, so a large file can arrive incomplete. Received files are kept in this browser\'s storage for 3 days.</p>' +
-          '<p>Vessels show as online if they sent something in the last 3 minutes; otherwise you see when they were last seen.</p>' +
-          '<p><button type="button" class="btn btn-ghost btn-sm" data-unblock>Unblock all vessels</button></p>' +
-          '<label class="field"><span>Relays (advanced)</span><textarea data-relays rows="3" placeholder="' + esc(C.fleet.DEFAULT_RELAYS.join('\n')) + '">' + esc(c.relays || '') + '</textarea><small class="hint">Leave empty for the defaults. One wss:// address per line. Everyone in a group needs at least one relay in common.</small></label>') + '</div>';
-
-      var $ = function (s) { return ui.$(s, view); };
+        '<input class="input" data-msg maxlength="500" placeholder="Type a message" autocomplete="off" enterkeyhint="send"><button class="btn btn-primary" type="submit">Send</button></form>';
+      document.body.appendChild(chatEl);
+      var $ = function (s) { return ui.$(s, view) || ui.$(s, chatEl); };
+      /* Keep the window above the on-screen keyboard (iOS shrinks only the visual viewport). */
+      function fitVV() {
+        var vv = window.visualViewport; if (!vv || chatEl.hidden) return;
+        chatEl.style.height = vv.height + 'px'; chatEl.style.top = vv.offsetTop + 'px';
+        var box = $('[data-chat]'); if (box && box.dataset.stick) box.scrollTop = box.scrollHeight;
+      }
+      if (window.visualViewport) { window.visualViewport.addEventListener('resize', fitVV); window.visualViewport.addEventListener('scroll', fitVV); }
+      function showChat(on) {
+        st.chatOpen = !!on; chatEl.hidden = !on; document.body.classList.toggle('chat-open', !!on);
+        if (on) { fitVV(); } else { chatEl.style.height = ''; chatEl.style.top = ''; paintConvs(); }
+      }
+      function openChat(id) {
+        st.view = id;
+        if (!st.chatOpen) { try { history.pushState({ cumieChat: 1 }, ''); } catch (e) {} }
+        showChat(true); paintChat();
+        var box = $('[data-chat]'); box.scrollTop = box.scrollHeight; box.dataset.stick = '1';
+        if (id !== 'group' || groupOn()) setTimeout(function () { var m = $('[data-msg]'); if (m && !('ontouchstart' in window)) m.focus({ preventScroll: true }); }, 50);
+      }
+      function closeChat() { if (!st.chatOpen) return; if (history.state && history.state.cumieChat) history.back(); else showChat(false); }
+      function onPop() { if (st.chatOpen) showChat(false); if (!page.isConnected) cleanup(); }
+      window.addEventListener('popstate', onPop);
+      window.addEventListener('hashchange', onPop);
+      function cleanup() {
+        window.removeEventListener('popstate', onPop); window.removeEventListener('hashchange', onPop);
+        if (window.visualViewport) { window.visualViewport.removeEventListener('resize', fitVV); window.visualViewport.removeEventListener('scroll', fitVV); }
+        st.chatOpen = false; document.body.classList.remove('chat-open'); chatEl.remove();
+      }
+      chatEl.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeChat(); });
       var fm = null, lay = null;
       function alive() { return document.body.contains(view) && $('[data-fleet-page]'); }
       /* #view stays the same element when the user leaves and comes back, so a click listener added on an
        * earlier visit must ignore clicks once its own page is gone (otherwise one tap opens two sheets). */
       var page = $('[data-fleet-page]');
-      function onClick(fn) { view.addEventListener('click', function (e) { if (page.isConnected) fn(e); }); }
+      (function () { var slot = $('[data-convs-slot]'), fc = ui.$('.fleet-chat', view); if (slot && fc) slot.replaceWith(fc); })();
+      function onClick(fn) { [view, chatEl].forEach(function (el) { el.addEventListener('click', function (e) { if (page.isConnected) fn(e); }); }); }
       function paintMode() {
         var joined = !!st.client;
         var pub = isPublic();
@@ -570,10 +624,10 @@
         var pe = $('[data-puberr]'); pe.hidden = !pubErr || joined; pe.textContent = pubErr;
         $('[data-offline-note]').innerHTML = navigator.onLine === false ? ui.notice('warn', 'You are offline. Chat needs an internet connection.', 'i-wifi-off') : '';
         if (joined) {
-          $('[data-codelabel]').textContent = pub ? 'Fleet' : 'Private group';
-          $('[data-codeview]').textContent = pub ? 'All CUMIE vessels online' : st.code;
+          $('[data-codelabel]').textContent = pub ? 'Public network' : 'Private group';
+          $('[data-codeview]').textContent = pub ? 'All CUMIE users online' : st.code;
           $('[data-share-code]').hidden = pub;
-          $('[data-leave-label]').textContent = pub ? 'Go offline (leave the public fleet)' : cfg().publicOff ? 'Leave group' : 'Leave group (back to the public fleet)';
+          $('[data-leave-label]').textContent = pub ? 'Go offline (leave the public network)' : cfg().publicOff ? 'Leave group' : 'Leave group (back to the public network)';
           initMap();
         }
         paintStatus(); paintPeers(); paintChat();
@@ -581,45 +635,56 @@
       function paintStatus() {
         if (!st.client) return;
         var s = st.status, n = peersSorted().filter(online).length, sh = cfg().share;
-        $('[data-status]').innerHTML = '<span class="dot ' + (s.connected ? 'ok' : 'bad') + '"></span>' +
+        $('[data-status]').innerHTML = '<span class="dot ' + (s.connected ? 'ok' : 'bad') + '"></span><span>' +
           (st.joining ? 'Connecting…' : s.connected ? 'Connected (' + s.connected + '/' + s.relays + ' relays)' : navigator.onLine === false ? 'Offline: waiting for internet' : 'Connecting to relays…') +
-          ' · ' + n + ' other vessel' + (n === 1 ? '' : 's') + ' online' + (!s.connected && !st.joining && navigator.onLine !== false && st.since && Date.now() - st.since > 20000 ? '<br><small>No relay answers. Some mobile networks or Wi-Fi block them; try another network.</small>' : '');
+          ' · ' + n + ' <span>other users online</span></span>' + (!s.connected && !st.joining && navigator.onLine !== false && st.since && Date.now() - st.since > 20000 ? '<br><small>No relay answers. Some mobile networks or Wi-Fi block them; try another network.</small>' : '');
         $('[data-share]').checked = sh;
         var nsSel = $('[data-ns]'), cns = cfg().ns; if (document.activeElement !== nsSel) nsSel.value = cns == null ? '' : String(cns);
-        var sug = '', cs = st.fix && sh ? cogSog() : null;
+        var sug = '', cs = st.fix && sh && cns != null && cns < 20 ? cogSog() : null; // AIS suggestions only for people using a sea status
         if (cs) {
           var still = cs.sog != null ? cs.sog < 0.5 && st.slowSince && Date.now() - st.slowSince > 5 * 60 * 1000 : st.lastMove && Date.now() - st.lastMove > 5 * 60 * 1000;
           if (still && (cns == null || cns === 0 || cns === 8)) sug = '<div class="ns-sug">You have not moved for a while. Set status to <button type="button" class="chip" data-setns="1">⚓ At anchor</button> <button type="button" class="chip" data-setns="5">⛓ Moored</button></div>';
-          else if (cs.sog != null && cs.sog > 2 && (cns === 1 || cns === 5 || cns === 6)) sug = '<div class="ns-sug">You are moving (' + kn(cs.sog) + '). Set status to <button type="button" class="chip" data-setns="0">▶ Under way</button> <button type="button" class="chip" data-setns="8">⛵ Sailing</button></div>';
+          else if (cs.sog != null && cs.sog > 2 && (cns === 1 || cns === 5 || cns === 6)) sug = '<div class="ns-sug">You are moving (' + spd(cs.sog) + '). Set status to <button type="button" class="chip" data-setns="0">▶ Under way</button> <button type="button" class="chip" data-setns="8">⛵ Sailing</button></div>';
         }
         $('[data-ns-suggest]').innerHTML = sug;
         var who = isPublic() ? 'All CUMIE users online' : 'Others in this group';
-        $('[data-share-hint]').textContent = sh ? (st.fix ? 'On. ' + who + ' see your position, COG and SOG.' : 'On. Waiting for a GPS fix…') : 'Off. Others see your name only, not where you are. Your vessel is not on their map.';
+        $('[data-share-hint]').textContent = sh ? (st.fix ? 'On. ' + who + ' see your position, direction and speed.' : 'On. Waiting for a GPS fix…') : 'Off. Others see your name only, not where you are. You are not on their map.';
       }
       function peerRow(p) {
         var dist = '';
         if (p.pos && st.fix) { var g = C.geo.greatCircle(st.fix.lat, st.fix.lon, p.pos.lat, p.pos.lon); dist = ui.num(g.distanceNM, g.distanceNM < 10 ? 2 : 1) + ' NM · ' + ui.bearing(g.initialBearing) + ' T'; }
         return '<div class="fleet-peer' + (online(p) ? '' : ' off') + '"><button type="button" class="fp-btn" data-peer="' + esc(p.id) + '">' +
           '<span class="dot ' + (online(p) ? 'ok' : '') + '"></span><span class="fp-main"><b><span translate="no">' + flagOf(p) + esc(p.name) + '</span> ' + nsBadge(p) + (p.callsign ? ' <small translate="no">' + esc(p.callsign) + '</small>' : '') + (langOf(p) ? ' <small class="fp-lang" translate="no">' + esc(langOf(p)) + '</small>' : '') + '</b>' +
-          '<small>' + (p.pos ? 'COG ' + deg(p.pos.cog) + ' · SOG ' + kn(p.pos.sog) + (dist ? ' · ' + dist : '') : 'Position not shared') + '</small></span>' +
+          '<small>' + (p.pos ? dirSpd(p.pos) + (dist ? ' · ' + dist : '') : 'Position not shared') + '</small></span>' +
           '<small class="fp-seen">' + (p.left ? 'left · ' : '') + (online(p) ? 'online' : ago(p.at)) + '<br><span class="fp-id">ID ' + C.fleet.shortId(p.id) + '</span></small></button>' +
-          '<button type="button" class="btn btn-ghost btn-sm fp-dm" data-dm="' + esc(p.id) + '" aria-label="Chat with ' + esc(p.name) + '">' + icon('i-chat') + 'Chat' + (st.unread[p.id] ? ' <span class="badge-n">' + st.unread[p.id] + '</span>' : '') + '</button></div>';
+          '<button type="button" class="btn btn-ghost btn-sm fp-dm" data-dm="' + esc(p.id) + '" aria-label="Chat">' + icon('i-chat') + 'Chat' + (st.unread[p.id] ? ' <span class="badge-n">' + st.unread[p.id] + '</span>' : '') + '</button></div>';
       }
       function paintPeers() {
         if (!st.client) return;
         var list = peersSorted();
-        $('[data-peers]').innerHTML = list.length ? '<div class="label">' + (isPublic() ? 'Vessels' : 'Vessels in this group') + '</div><div class="fleet-peers">' + list.map(peerRow).join('') + '</div>' :
-          '<p class="small muted">' + (isPublic() ? 'No other vessels online right now. A vessel appears here as soon as someone else opens CUMIE; it is on the map when they share their position.' : 'No other vessels yet. Share the group code; they appear here as soon as they join.') + '</p>';
+        $('[data-peers]').innerHTML = list.length ? '<div class="label">' + (isPublic() ? 'People online' : 'People in this group') + '</div><div class="fleet-peers">' + list.map(peerRow).join('') + '</div>' :
+          '<p class="small muted">' + (isPublic() ? 'No one else is online right now. People appear here as soon as someone else opens CUMIE; they are on the map when they share their position.' : 'No one else yet. Share the group code; people appear here as soon as they join.') + '</p>';
         paintMarkers();
       }
-      function paintTabs() {
-        var ids = Object.keys(st.dm).filter(function (k) { return st.dm[k].length; });
-        if (st.view !== 'group' && ids.indexOf(st.view) < 0) ids.push(st.view);
-        ids.sort(function (a, b) { var la = st.dm[a] && st.dm[a].length ? st.dm[a][st.dm[a].length - 1].at : Date.now(), lb = st.dm[b] && st.dm[b].length ? st.dm[b][st.dm[b].length - 1].at : Date.now(); return lb - la; });
-        ids = ids.filter(function (id) { return !blocked(id); });
-        $('[data-tabs]').innerHTML = '<button type="button" role="tab" class="chat-tab' + (st.view === 'group' ? ' on' : '') + '" data-tab="group">' + (isPublic() ? 'General Group' : 'Group') + '</button>' + ids.map(function (id) {
-          return '<button type="button" role="tab" class="chat-tab' + (st.view === id ? ' on' : '') + '" data-tab="' + esc(id) + '">' + icon('i-lock') + esc(peerName(id)) + (st.unread[id] ? ' <span class="badge-n">' + st.unread[id] + '</span>' : '') + '</button>';
-        }).join('');
+      function lastOf(list) { return list && list.length ? list[list.length - 1] : null; }
+      function preview(m) { return !m ? '' : (m.me ? 'You: ' : '') + (m.text || (m.att ? '📎 ' + (m.att.name || 'file') : '')); }
+      function convRow(id, title, sub, last, n, avHTML) {
+        return '<button type="button" class="conv' + (n ? ' unread' : '') + '" data-open="' + esc(id) + '"><span class="conv-av">' + avHTML + '</span>' +
+          '<span class="conv-main"><b>' + title + '</b><small' + (last ? ' translate="no"' : '') + '>' + (last ? esc(preview(last)) : sub) + '</small></span>' +
+          '<span class="conv-side">' + (last ? '<small>' + esc(ui.time(last.at)) + '</small>' : '') + (n ? '<span class="badge-n">' + n + '</span>' : '') + '</span></button>';
+      }
+      function paintConvs() {
+        var el = $('[data-convs]'); if (!el) return;
+        var ids = Object.keys(st.dm).filter(function (k) { return st.dm[k].length && !blocked(k); });
+        ids.sort(function (x, y) { return lastOf(st.dm[y]).at - lastOf(st.dm[x]).at; });
+        var gl = groupOn() ? lastOf(st.chat.filter(function (m) { return !blocked(m.from); })) : null;
+        var html = convRow('group', isPublic() ? 'General Group' : 'Group', groupOn() ? 'No messages yet.' : 'Tap to join', gl, 0, icon('i-chat')) +
+          ids.map(function (id) {
+            var p = st.peers[id], v = p && vesselOf(p);
+            var av = v && v.type === 'animal' ? '<span class="conv-emoji" style="background:' + esc(v.h || '#1A3863') + '">' + esc(v.e || '🐟') + '</span>' : icon('i-lock');
+            return convRow(id, '<span translate="no">' + flagOf(p || {}) + esc(peerName(id)) + '</span>', '', lastOf(st.dm[id]), st.unread[id] || 0, av);
+          }).join('');
+        el.innerHTML = html + (ids.length ? '' : '<p class="small muted conv-hint">Start a private chat: tap Chat next to a person above.</p>');
       }
       function attHTML(m) {
         var a = m.att; if (!a || !m.from) return '';
@@ -633,7 +698,7 @@
         return '<div class="msg' + (m.me ? ' me' : '') + '"><div class="msg-meta">' + (m.me ? 'You' : (m.from ? '<button type="button" class="msg-who" translate="no" data-who="' + esc(m.from) + '">' + flagOf(m) + esc(m.name) + '</button>' : esc(m.name)) + (showName && m.from ? ' · ID ' + C.fleet.shortId(m.from) : '')) + ' · ' + esc(ui.time(m.at)) + (Date.now() - m.at > 86400000 ? ' · ' + esc(ui.date(m.at)) : '') + '</div>' + attHTML(m) + (m.text ? '<div class="msg-text" translate="no">' + esc(m.text) + '</div>' : '') + '</div>';
       }
       function hydrate() {
-        ui.$$('[data-att]', view).forEach(function (el) {
+        ui.$$('[data-att]', chatEl).forEach(function (el) {
           if (el.dataset.ready) return;
           MEIKO.fleet.fileURL(el.dataset.att).then(function (f) {
             if (!f) { var p = st.prog[el.dataset.att]; el.querySelector('.att-state').textContent = p != null ? 'Receiving… ' + Math.round(p * 100) + '%' : 'Waiting for the file… (needs the sender or a relay that kept it)'; return; }
@@ -648,30 +713,35 @@
       }
       function paintChat() {
         if (!st.client) return;
-        paintTabs();
+        paintConvs();
         var box = $('[data-chat]'), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40, list, dm = st.view !== 'group';
         if (dm) {
-          if (st.unread[st.view]) { delete st.unread[st.view]; saveDM(); paintTabs(); paintPeers(); }
+          if (st.chatOpen && st.unread[st.view]) { delete st.unread[st.view]; saveDM(); paintConvs(); paintPeers(); }
           var myPub = st.client.pubkey, code = C.fleet.safetyCode(window.MeikoNostrCrypto, myPub, st.view);
-          $('[data-dmhead]').innerHTML = '<div class="dm-head">' + icon('i-lock') + '<div><b>Chat with ' + esc(peerName(st.view)) + '</b>' +
-            '<small>Private: only you and ' + esc(peerName(st.view)) + ' can read it.</small>' +
-            '<details><summary>Verify (optional)</summary><small>For very sensitive information you can check that you are talking to the right device: both phones show the same number <b class="sc">' + code + '</b> (ID ' + C.fleet.shortId(st.view) + '). Compare it by VHF or phone.</small></details></div></div>';
+          $('[data-chattitle]').setAttribute('translate', 'no'); $('[data-chattitle]').innerHTML = flagOf(st.peers[st.view] || {}) + esc(peerName(st.view));
+          $('[data-chatsub]').textContent = 'Private · end-to-end encrypted';
+          $('[data-dmhead]').innerHTML = '<details class="dm-verify"><summary>' + icon('i-lock') + '<span>Verify (optional)</span></summary><small>For very sensitive information you can check that you are talking to the right device: both phones show the same number <b class="sc">' + code + '</b> (ID ' + C.fleet.shortId(st.view) + '). Compare it by VHF or phone.</small></details>';
           list = st.dm[st.view] || [];
-          $('[data-msg]').placeholder = 'Private message to ' + peerName(st.view);
+          $('[data-msg]').placeholder = 'Private message';
+          var pv = st.peers[st.view] && vesselOf(st.peers[st.view]);
+          $('[data-chatav]').innerHTML = pv && pv.type === 'animal' ? '<span class="conv-emoji" style="background:' + esc(pv.h || '#1A3863') + '">' + esc(pv.e || '🐟') + '</span>' : icon('i-lock');
         } else {
           list = st.chat.filter(function (m) { return !blocked(m.from); });
+          $('[data-chattitle]').removeAttribute('translate'); $('[data-chattitle]').textContent = isPublic() ? 'General Group' : 'Group';
+          $('[data-chatsub]').textContent = isPublic() ? 'Everyone online can read it' : st.code;
+          $('[data-chatav]').innerHTML = icon('i-chat');
           $('[data-msg]').placeholder = isPublic() ? 'Message to everyone in General Group' : 'Message to the whole group';
-          $('[data-dmhead]').innerHTML = isPublic() && cfg().general ? '<div class="dm-head gen-head">' + icon('i-chat') + '<div><b>General Group</b><small>Open to every CUMIE user, no code. Not private and not moderated: be polite, and tap a name to block or report a vessel.</small> <button type="button" class="btn btn-ghost btn-sm" data-genleave>Leave General Group</button></div></div>' : '';
+          $('[data-dmhead]').innerHTML = isPublic() && cfg().general ? '<div class="dm-head gen-head">' + icon('i-chat') + '<div><b>General Group</b><small>Open to every CUMIE user, no code. Not private and not moderated: be polite, and tap a name to block or report someone.</small> <button type="button" class="btn btn-ghost btn-sm" data-genleave>Leave General Group</button></div></div>' : '';
         }
         var noGroup = !dm && !groupOn();
         $('[data-chatform]').hidden = noGroup;
         box.classList.toggle('dm', dm);
-        if (noGroup) { box.innerHTML = '<div class="gen-join"><p><b>General Group</b>: one chat room for every CUMIE user, no code needed. Anyone online can read what is written there.</p><p class="small muted">For a private chat, tap a vessel on the map or in the list, then <b>Chat</b>.</p><button type="button" class="btn btn-primary" data-genjoin>' + icon('i-check') + 'Join General Group</button></div>'; return; }
+        if (noGroup) { box.innerHTML = '<div class="gen-join"><p><b>General Group</b>: one chat room for every CUMIE user, no code needed. Anyone online can read what is written there.</p><p class="small muted">For a private chat, tap a person on the map or in the list, then <b>Chat</b>.</p><button type="button" class="btn btn-primary" data-genjoin>' + icon('i-check') + 'Join General Group</button></div>'; return; }
         box.innerHTML = list.length ? list.map(function (m) { return msgHTML(m, !dm); }).join('') : '<p class="small muted">' + (dm ? 'No private messages yet.' : 'No messages yet.') + '</p>';
         if (atBottom || list.length && list[list.length - 1].me) { box.scrollTop = box.scrollHeight; box.dataset.stick = '1'; } else delete box.dataset.stick;
         hydrate();
       }
-      function openDM(id) { st.view = id; paintChat(); $('[data-msg]').focus({ preventScroll: true }); $('.fleet-chat').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      function openDM(id) { openChat(id); }
       function initMap() {
         if (fm || !MEIKO.map || !window.L) return;
         var f = st.fix || (MEIKO.gps && MEIKO.gps.last && MEIKO.gps.last());
@@ -681,19 +751,19 @@
       function paintMarkers(fit) { if (lay) lay.paint(fit); }
 
       var unsub = MEIKO.fleet.subscribe(function (what) {
-        if (!alive()) { unsub(); return; }
+        if (!alive()) { unsub(); cleanup(); return; }
         if (what === 'all') return paintMode();
         if (what === 'status') { paintStatus(); return; }
         if (what === 'peers') { paintPeers(); paintStatus(); return; }
         if (what === 'chat' || what === 'file') paintChat();
-        if (what === 'prog') ui.$$('[data-att]:not([data-ready])', view).forEach(function (el) { var p = st.prog[el.dataset.att], s0 = el.querySelector('.att-state'); if (p != null && s0) s0.textContent = 'Receiving… ' + Math.round(p * 100) + '%'; });
+        if (what === 'prog') ui.$$('[data-att]:not([data-ready])', chatEl).forEach(function (el) { var p = st.prog[el.dataset.att], s0 = el.querySelector('.att-state'); if (p != null && s0) s0.textContent = 'Receiving… ' + Math.round(p * 100) + '%'; });
         if (what === 'dm') { paintChat(); paintPeers(); }
       });
       var tick = setInterval(function () { if (!alive()) { clearInterval(tick); return; } paintPeers(); paintStatus(); }, 20000);
 
       onClick(function (e) {
         if (e.target.closest('[data-genjoin]')) { setGeneral(true); return; }
-        if (e.target.closest('[data-unblock]')) { saveCfg({ blocked: [] }); ui.toast('All vessels unblocked'); return; }
+        if (e.target.closest('[data-unblock]')) { saveCfg({ blocked: [] }); ui.toast('Everyone unblocked'); return; }
         if (e.target.closest('[data-genleave]')) { setGeneral(false); return; }
         var w = e.target.closest('[data-who]'); if (w) tapVessel(w.dataset.who);
       });
@@ -746,7 +816,7 @@
           '<p class="small muted mt-12">Photos are compressed to about 300 KB. Videos are cut to the first ' + VIDEO_MAX_S + ' seconds and compressed on this phone to under 1 MB (480p); compressing takes as long as the clip. Other files: up to ' + Math.round(MAX_DOC / 1024) + ' KB. Text typed in the message box is sent as the caption.</p>',
           onMount: function (body, close) { ui.$$('[data-k]', body).forEach(function (b) { b.addEventListener('click', function () { close(); pick(b.dataset.k); }); }); } });
       });
-      ui.$$('[data-pick]', view).forEach(function (inp) {
+      ui.$$('[data-pick]', chatEl).forEach(function (inp) {
         inp.addEventListener('change', function () {
           var f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
           var to = st.view, msg = $('[data-msg]'), cap = msg.value.trim(), pr = $('[data-sendprog]'), att = $('[data-attach]');
@@ -761,7 +831,8 @@
         var dl = e.target.closest('a.att-dl[data-warn]');
         if (dl && !dl.dataset.ok) { e.preventDefault(); fileWarning(dl); return; }
         var im = e.target.closest('.att-img img'); if (im) { ui.sheet({ title: im.alt || 'Photo', html: '<img class="att-full" src="' + im.src + '" alt="">' }); return; }
-        var tb = e.target.closest('[data-tab]'); if (tb) { st.view = tb.dataset.tab; paintChat(); return; }
+        var op = e.target.closest('[data-open]'); if (op) { openChat(op.dataset.open); return; }
+        if (e.target.closest('[data-chatclose]')) { closeChat(); return; }
         var d = e.target.closest('[data-dm]'); if (d) { openDM(d.dataset.dm); return; }
         var b = e.target.closest('[data-peer]'); if (b) tapVessel(b.dataset.peer);
       });
@@ -782,8 +853,9 @@
         vesselSheet(id, { onChat: openDM, onMap: function (p) { if (fm) { fm.map.setView([p.pos.lat, p.pos.lon], Math.max(fm.map.getZoom(), 11)); $('[data-fmap]').scrollIntoView({ behavior: 'smooth', block: 'center' }); } } });
       }
       paintMode();
-      if (st.focusChat && st.client && st.view !== 'group') { st.focusChat = false; setTimeout(function () { if (alive()) openDM(st.view); }, 150); }
-      if (handover && typeof handover.text === 'string' && handover.text) setTimeout(function () { var m = alive() && $('[data-msg]'); if (m && !m.value) { m.value = handover.text.slice(0, 500); m.focus({ preventScroll: true }); } }, 200);
+      if (st.focusChat && st.client) { st.focusChat = false; setTimeout(function () { if (alive()) openChat(st.view); }, 150); }
+      else if (handover && st.client) setTimeout(function () { if (alive()) openChat(st.view); }, 150);
+      if (handover && typeof handover.text === 'string' && handover.text) setTimeout(function () { var m = alive() && $('[data-msg]'); if (m && !m.value) { m.value = handover.text.slice(0, 500); } }, 260);
     }
   });
 })();

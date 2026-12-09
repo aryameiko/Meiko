@@ -151,23 +151,23 @@
       var p = profile(), c = MEIKO.storage.get('fleetKey', null), cfg = MEIKO.FIREBASE_CONFIG, pv = providers[active];
       var mine = c && p && c.uid === p.uid && typeof c.k === 'string' ? c.k : null;
       if (mine && !force && Date.now() - (c.at || 0) < 6 * 3600 * 1000) return Promise.resolve(mine);
-      if (!pv.idToken || !cfg || !cfg.projectId) return mine ? Promise.resolve(mine) : Promise.reject(new Error('The public fleet needs a CUMIE account.'));
+      if (!pv.idToken || !cfg || !cfg.projectId) return mine ? Promise.resolve(mine) : Promise.reject(new Error('The public network needs a CUMIE account.'));
       return Promise.all([pv.idToken(), pv.appCheckToken ? pv.appCheckToken() : '']).then(function (t) {
-        if (!t[0]) throw new Error('Sign in again (internet needed) to join the public fleet.');
+        if (!t[0]) throw new Error('Sign in again (internet needed) to join the public network.');
         var h = { Authorization: 'Bearer ' + t[0] }; if (t[1]) h['X-Firebase-AppCheck'] = t[1];
         return fetch('https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(cfg.projectId) + '/databases/(default)/documents/config/fleet', { headers: h, cache: 'no-store', credentials: 'omit' });
       }).then(function (r) {
-        if (r.status === 403 || r.status === 404) throw new Error('The public fleet is not set up yet. Please tell the app owner.');
-        if (!r.ok) throw new Error('Could not load the public fleet (HTTP ' + r.status + ').');
+        if (r.status === 403 || r.status === 404) throw new Error('The public network is not set up yet. Please tell the app owner.');
+        if (!r.ok) throw new Error('Could not load the public network (HTTP ' + r.status + ').');
         return r.json();
       }).then(function (d) {
         var k = d && d.fields && d.fields.key && d.fields.key.stringValue;
-        if (typeof k !== 'string' || k.length < 16) throw new Error('The public fleet is not set up yet. Please tell the app owner.');
+        if (typeof k !== 'string' || k.length < 16) throw new Error('The public network is not set up yet. Please tell the app owner.');
         MEIKO.storage.set('fleetKey', { k: k, uid: p && p.uid, at: Date.now() });
         return k;
       }).catch(function (e) {
         if (mine) return mine; // offline or a hiccup: keep using the last key
-        throw e && e.message && !/Failed to fetch|NetworkError|Load failed/i.test(e.message) ? e : new Error('No internet connection: the public fleet needs internet the first time.');
+        throw e && e.message && !/Failed to fetch|NetworkError|Load failed/i.test(e.message) ? e : new Error('No internet connection: the public network needs internet the first time.');
       });
     },
     /**

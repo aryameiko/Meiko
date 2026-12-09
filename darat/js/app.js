@@ -488,6 +488,14 @@
     if (av.type === 'animal') { b.textContent = av.e; b.style.background = AV.okColor(av.h); b.classList.remove('ship'); }
     else { b.innerHTML = AV.side(av.type, av, { noWater: true }); b.style.background = '#fff'; b.classList.add('ship'); }
   }
+  /** Status shown next to your avatar (same list as Chat; land statuses first). */
+  var NS_ID = { 20: '🚗 Sedang menyetir', 21: '🏍️ Sedang naik motor', 22: '🚦 Terjebak macet', 23: '🅿️ Parkir', 24: '☕ Istirahat', 25: '⛽ Isi bensin', 26: '🚶 Jalan kaki',
+    0: '▶ Berlayar dengan mesin', 8: '⛵ Berlayar dengan layar', 1: '⚓ Berlabuh jangkar', 5: '⛓ Tambat / di pelabuhan', 7: '🎣 Menangkap ikan', 3: '◆ Olah gerak terbatas', 4: '▼ Terbatas oleh sarat', 2: '●● Tidak dapat dikendalikan', 6: '⚠ Kandas' };
+  function nsText(ns) { return typeof ns === 'number' && NS_ID[ns] ? NS_ID[ns] : ''; }
+  function nsSelect(cur) {
+    function opt(k) { return '<option value="' + k + '"' + (cur === +k ? ' selected' : '') + '>' + NS_ID[k] + '</option>'; }
+    return '<select id="fNs"><option value="">— belum diatur —</option><optgroup label="Di darat">' + [20, 21, 22, 23, 24, 25, 26].map(opt).join('') + '</optgroup><optgroup label="Di laut">' + [0, 8, 1, 5, 7, 3, 4, 2, 6].map(opt).join('') + '</optgroup></select>';
+  }
   function profileForm() {
     var pr = profile, c = fcfg(), av = myAv();
     openModal('<h1>Pengaturan CUMIE Darat</h1>' +
@@ -496,6 +504,7 @@
       '<label class="field"><span>Kendaraan utama (jadi pilihan awal rute & golongan tol)</span><select id="fVeh">' + VEHICLES.map(function (v) { return '<option value="' + v[0] + '"' + (vehOf(pr) === v[0] ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('') + '</select></label>' +
       '<div class="row" style="gap:10px"><label class="field" style="flex:1;margin:0"><span>Peringatan kecepatan di atas</span><select id="fSpd">' + [[80, '80 km/j'], [100, '100 km/j'], [120, '120 km/j'], [0, 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + ((pr.spdLim != null ? pr.spdLim : 100) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<label class="field" style="flex:1;margin:0"><span>Ingatkan istirahat setelah</span><select id="fRest">' + [[120, '2 jam'], [180, '3 jam'], [240, '4 jam (sesuai UU, bawaan)'], [0, 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + ((pr.restMin != null ? pr.restMin : 240) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
+      '<label class="field"><span>Status saya (tampil di samping avatar Anda, di peta darat dan laut)</span>' + nsSelect(typeof c.ns === 'number' ? c.ns : null) + '</label>' +
       '<label class="check"><input type="checkbox" id="fShare"' + (c.share ? ' checked' : '') + '><span><b>Tampilkan posisi saya di peta</b><br>Posisi Anda terlihat oleh <b>semua pengguna CUMIE yang online</b> (darat dan laut). Pengaturan yang sama dengan Chat.</span></label>' +
       '<label class="check"><input type="checkbox" id="fOff"' + (c.publicOff ? ' checked' : '') + '><span><b>Mode tidak terlihat</b><br>Putus dari jaringan CUMIE: Anda tidak terlihat dan tidak melihat orang lain.</span></label>' +
       '<div class="row"><button class="btn primary" id="fSave">Simpan</button><button class="btn" id="fCancel">Batal</button></div>' +
@@ -504,7 +513,7 @@
     $('fSave').onclick = function () {
       var wasOff = !!fcfg().publicOff, off = $('fOff').checked;
       profile = { spdLim: +$('fSpd').value, restMin: +$('fRest').value, veh: $('fVeh').value, gol: /^g\d$/.test($('fVeh').value) ? +$('fVeh').value.slice(1) : (pr.gol || 1) };
-      set('profile', profile); setFcfg({ share: $('fShare').checked, shareAsked: true, publicOff: off }); closeModal();
+      set('profile', profile); setFcfg({ share: $('fShare').checked, shareAsked: true, publicOff: off, ns: $('fNs').value === '' ? null : +$('fNs').value }); closeModal();
       mode = VEH_MODE[profile.veh] || 'car'; set('mode', mode); wireModes(); drive.set('speedLimit', profile.spdLim); drive.set('restAfterMin', profile.restMin);
       if (off && client) { sendBye(); client.stop(); client = null; peers = {}; renderPeers(); netNote('Mode tidak terlihat'); }
       else if (!off && (wasOff || !client)) startLive();
@@ -564,7 +573,7 @@
   }
   function sendLive() {
     if (!client) return;
-    var p = meInfo(); p.k = 'live';
+    var p = meInfo(); p.k = 'live'; var ns = fcfg().ns; if (typeof ns === 'number' && NS_ID[ns]) p.ns = ns;
     if (fcfg().share && me.pos && Date.now() - me.pos.t < 120000) p.pos = { lat: Math.round(me.pos.lat * 1e5) / 1e5, lon: Math.round(me.pos.lon * 1e5) / 1e5, cog: me.pos.hdg != null ? me.pos.hdg : null, sog: me.pos.spd != null ? Math.round(me.pos.spd / 1.852 * 10) / 10 : null, t: me.pos.t, acc: me.pos.acc };
     client.sendLive(p).catch(function () {});
   }
@@ -593,7 +602,7 @@
       pos.hdg = mv > 5 ? Math.round(G.bearing(old.pos, pos)) : old.pos.hdg;
       if (pos.spd == null && mv > 5 && p.at > old.at) pos.spd = +(mv / ((p.at - old.at) / 1000) * 3.6).toFixed(1);
     }
-    peers[p.from] = { name: p.name, av: AV.normalize(p.vessel), pos: pos, at: p.at };
+    peers[p.from] = { name: p.name, av: AV.normalize(p.vessel), pos: pos, at: p.at, ns: p.ns };
     renderPeers();
   }
   var markers = {};
@@ -646,7 +655,7 @@
     });
     var html = ks.map(function (k) {
       var p = peers[k], d = me.pos && p.pos ? G.fmtDist(G.dist(me.pos, p.pos)) : (p.pos ? '' : 'posisi disembunyikan');
-      return '<li data-k="' + k + '">' + avHTML(p.av) + '<div><div class="nm">' + esc(p.name) + '</div><div class="meta"><span class="dot"></span>' + G.ago(p.at) + '</div></div><div class="r">' + esc(d) + '</div></li>';
+      return '<li data-k="' + k + '">' + avHTML(p.av) + '<div><div class="nm">' + esc(p.name) + '</div><div class="meta"><span class="dot"></span>' + G.ago(p.at) + (nsText(p.ns) ? ' · ' + esc(nsText(p.ns)) : '') + '</div></div><div class="r">' + esc(d) + '</div></li>';
     }).join('');
     openSheet('<h2>Orang online (' + ks.length + ')</h2><div class="sub">Semua pengguna CUMIE yang sedang online, di darat dan di laut.</div>' +
       (ks.length ? '<ul class="people" id="pl">' + html + '</ul>' : '<div class="empty">Belum ada orang lain yang online. Ajak teman memasang CUMIE!</div>'), 'people');
@@ -660,7 +669,7 @@
     var online = peers[k] && Date.now() - p.at < PEER_TTL;
     var d = me.pos && p.pos ? G.fmtDist(G.dist(me.pos, p.pos)) + ' dari Anda' : p.pos ? '' : 'Posisi disembunyikan';
     openSheet('<div class="row" style="align-items:center">' + avHTML(p.av, 'lg') + '<div><h2>' + esc(p.name) + '</h2><div class="sub" style="margin:0"><span class="dot' + (online ? '' : ' off') + '"></span>' + (online ? 'Online · ' + G.ago(p.at) : 'Offline') + ' · ID ' + esc(FL.shortId(k)) + '</div></div></div>' +
-      '<div class="sub">' + esc(d) + (p.pos && p.pos.spd ? ' · ' + Math.round(p.pos.spd) + ' km/j' : '') + '</div>' +
+      '<div class="sub">' + (nsText(p.ns) ? '<b>' + esc(nsText(p.ns)) + '</b> · ' : '') + esc(d) + (p.pos && p.pos.spd ? ' · ' + Math.round(p.pos.spd) + ' km/j' : '') + '</div>' +
       '<div class="row"><button class="btn primary" id="psChat">💬 Chat</button>' + (p.pos ? '<button class="btn" id="psShow">📍 Lihat</button><button class="btn" id="psRoute">🧭 Rute ke sini</button>' : '') + '</div>' +
       '<div class="row"><button class="btn danger" id="psBlock">🚫 Blokir</button></div>', 'person');
     $('psChat').onclick = function () { goChat(k); };

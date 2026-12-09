@@ -23,7 +23,7 @@
   var VESSEL_TYPES = ['sailboat', 'pinisi', 'speedboat', 'passenger', 'cargo', 'tanker', 'fishing', 'tug'];
   /** CUMIE: the avatar can also be a sea animal (same list as js/core/avatar.js ANIMALS). */
   var ANIMALS = ['🦑', '🐙', '🦈', '🐟', '🐠', '🐡', '🐬', '🐳', '🐋', '🦀', '🦞', '🦐', '🦪', '🐢', '🦭', '🪼', '🐚', '🐧'];
-  /** Navigational status, AIS codes 0–8 (ITU-R M.1371). */
+  /** Status: AIS navigational status codes 0–8 (ITU-R M.1371) at sea, codes 20–26 on land. */
   var NAV_STATUS = [
     { code: 0, label: 'Under way using engine', short: 'Under way', icon: '▶' },
     { code: 8, label: 'Under way sailing', short: 'Sailing', icon: '⛵' },
@@ -33,7 +33,15 @@
     { code: 3, label: 'Restricted manoeuvrability', short: 'Restricted', icon: '◆' },
     { code: 4, label: 'Constrained by her draught', short: 'Draught', icon: '▼' },
     { code: 2, label: 'Not under command', short: 'NUC', icon: '●●' },
-    { code: 6, label: 'Aground', short: 'Aground', icon: '⚠' }
+    { code: 6, label: 'Aground', short: 'Aground', icon: '⚠' },
+    // CUMIE Darat (land) statuses: codes 20+ (not AIS). Older app versions simply ignore them.
+    { code: 20, label: 'Driving', short: 'Driving', icon: '🚗', land: true },
+    { code: 21, label: 'Riding a motorbike', short: 'Riding', icon: '🏍️', land: true },
+    { code: 22, label: 'In a traffic jam', short: 'Traffic jam', icon: '🚦', land: true },
+    { code: 23, label: 'Parked', short: 'Parked', icon: '🅿️', land: true },
+    { code: 24, label: 'Resting', short: 'Resting', icon: '☕', land: true },
+    { code: 25, label: 'Refuelling', short: 'Refuelling', icon: '⛽', land: true },
+    { code: 26, label: 'Walking', short: 'Walking', icon: '🚶', land: true }
   ];
   function navStatus(code) { return NAV_STATUS.filter(function (x) { return x.code === code; })[0] || null; }
   var CHUNK = 16000, MAX_FILE = 1024 * 1024, MAX_PARTS = Math.ceil(MAX_FILE / CHUNK);
@@ -138,7 +146,7 @@
     out.vessel = v && VESSEL_TYPES.indexOf(v.type) >= 0 ? { type: v.type, h: colour(v.h), s: colour(v.s), a: colour(v.a) }
       : v && v.type === 'animal' && ANIMALS.indexOf(v.e) >= 0 ? { type: 'animal', e: v.e, h: colour(v.h) } : null;
     if (k === 'chat') { out.text = str(p.text, 500); out.att = sanitizeAtt(p.att); if (!out.text && !out.att) return null; }
-    if (k === 'live') { var ns = num(p.ns, 0, 8); out.ns = ns != null && ns % 1 === 0 ? ns : null; }
+    if (k === 'live') { var ns = num(p.ns, 0, 99); out.ns = ns != null && ns % 1 === 0 && navStatus(ns) ? ns : null; }
     if (k === 'live' && p.pos && typeof p.pos === 'object') {
       var lat = num(p.pos.lat, -90, 90), lon = num(p.pos.lon, -180, 180);
       if (lat != null && lon != null) out.pos = { lat: lat, lon: lon, cog: num(p.pos.cog, 0, 360), sog: num(p.pos.sog, 0, 99), t: num(p.pos.t, 0, 1e13), acc: num(p.pos.acc, 0, 1e6) };

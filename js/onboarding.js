@@ -107,11 +107,11 @@
           '<button class="btn btn-primary onb-next" data-next>Continue</button>';
       }
     } else if (s === 'nick') {
-      h = head('Your nickname', 'This is how other vessels see you on the map and in chat.') +
+      h = head('Your nickname', 'This is how other users see you on the map and in chat.') +
         '<label class="field"><span>Nickname</span><input data-nick maxlength="24" autocomplete="nickname" placeholder="e.g. Kapten Arya" value="' + esc(draft.nick) + '"><small class="hint" data-err></small></label>' +
         '<button class="btn btn-primary onb-next" data-next>Continue</button>';
     } else if (s === 'region') {
-      h = head('Country &amp; language', regionOnly ? 'One more thing: choose your country and your language. Other vessels see your flag and language, so you know which language to use with each other.' : 'Where are you from? Other vessels see your flag and language, so you know which language to use with each other.') +
+      h = head('Country &amp; language', regionOnly ? 'One more thing: choose your country and your language. Other users see your flag and language, so you know which language to use with each other.' : 'Where are you from? Other users see your flag and language, so you know which language to use with each other.') +
         '<label class="field"><span>Country</span><select data-country>' + MEIKO.region.options(draft.country) + '</select><small class="hint" data-err></small></label>' +
         '<label class="field"><span>App language</span><select data-lang>' + MEIKO.region.langOptions(MEIKO.i18n.lang()) + '</select></label>' +
         '<button class="btn btn-primary onb-next" data-next>' + (regionOnly ? 'Save &amp; continue' : 'Continue') + '</button>';

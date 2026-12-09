@@ -30,7 +30,7 @@ Privacy Policy
 Terms of Use
 Licences & Attribution
 My Vessel
-Calculation aid only — not a substitute for official charts, publications or professional judgement.
+Navigation aid only — not a substitute for official charts, road signs, publications or professional judgement.
 Offline
 Fishing boat
 Position not set
@@ -53,7 +53,7 @@ Meridian passage, sunrise and sunset
 Maghrib time and Qibla direction
 Your GPS position and saved places
 Theme, units, formats, time zone
-CUMIE is a calculation aid. It does not replace official nautical charts, approved navigation systems, official nautical publications or professional navigational judgement.
+CUMIE is a navigation aid. It does not replace official nautical charts, road signs and traffic rules, approved navigation systems, official publications or professional judgement.
 Navigate
 Qibla
 Language
@@ -466,7 +466,7 @@ Live navigation
 Start GPS
 Not following a track.
 Follow a track
-COG/SOG are smoothed over a few seconds. CUMIE is a calculation aid. It does not replace official nautical charts, approved navigation systems, official nautical publications or professional navigational judgement.
+COG/SOG are smoothed over a few seconds. CUMIE is a navigation aid. It does not replace official nautical charts, road signs and traffic rules, approved navigation systems, official publications or professional judgement.
 Selected point
 Tap the map, a saved place, a port or your GPS dot to select it.
 Offline maps
@@ -491,11 +491,11 @@ Offline outline
 Natural Earth 1:50 m coastlines and borders, built in. Small islands and harbours are simplified or missing.
 Viewed areas
 Map tiles you have looked at are also kept on this device (about the last 2 000).
-Google Maps and Google Earth open as separate links. CUMIE is a calculation aid. It does not replace official nautical charts, approved navigation systems, official nautical publications or professional navigational judgement.
+Google Maps and Google Earth open as separate links. CUMIE is a navigation aid. It does not replace official nautical charts, road signs and traffic rules, approved navigation systems, official publications or professional judgement.
 Go to: -6.104, 106.88
 Go to coordinates
 Go
-Show the other CUMIE vessels online
+Show the other CUMIE users online
 Tap the map to add turning points in order. Each leg shows true and magnetic course, distance and ETA. Tracks are saved on this device and work offline.
 New track
 My tracks
@@ -524,48 +524,48 @@ My status
 ▼ Constrained by her draught
 ●● Not under command
 ⚠ Aground
-Shown next to your vessel, like AIS.
+Shown next to your avatar on the maps.
 Chat
 Send
 Leave group
-You are not in the public fleet. Join it to see all CUMIE vessels that are online.
-Join the public fleet
+You are not in the public network. Join it to see all CUMIE users who are online.
+Join the public network
 Private group (optional)
-Only vessels that enter the same code see each other there; you leave the public fleet while you are in a group.
+Only people who enter the same code see each other there; you leave the public network while you are in a group.
 Your name on the map
 Group code
 Everyone who uses the same code is in the same group. Treat it like a password.
 Join group
 New code
 Not a safety system.
-Chat needs internet on both sides and uses free public relays that can be slow or down. For distress and collision avoidance use VHF (Ch 16 / DSC) and AIS.
+Chat needs internet on both sides and uses free public relays that can be slow or down. In an emergency call 112 on land, or use VHF (Ch 16 / DSC) and AIS at sea.
 How it works and privacy
-Public fleet.
-Everyone signed in to CUMIE joins it automatically, so vessels that are online see each other without a code. Anyone using CUMIE can see the nickname, vessel and (only if you share it) position of the vessels in it. Your position is shared by default; switch
+Public network.
+Everyone signed in to CUMIE joins it automatically, so people who are online see each other without a code, on land and at sea. Anyone using CUMIE can see the nickname, avatar, status and (only if you share it) position of the people in it. Your position is shared by default; switch
 off to hide it.
 General Group
 is one chat room for everyone, no code: join it under Chat. It is not private and not moderated; tap a name to
 Block
 Report
-a vessel.
+someone.
 CUMIE has no server of its own. Messages travel through free public
 Nostr relays
 encrypted, so the relays see only scrambled data. In a
 private group
-the key is made from the group code: anyone who knows the code can read the group, so share it only with people you trust. The public fleet's key is given only to signed-in CUMIE accounts (it is not in the app's code), so people without a CUMIE account cannot read positions or General Group. Anyone who creates a CUMIE account can.
+the key is made from the group code: anyone who knows the code can read the group, so share it only with people you trust. The public network's key is given only to signed-in CUMIE accounts (it is not in the app's code), so people without a CUMIE account cannot read positions or General Group. Anyone who creates a CUMIE account can.
 Your position is sent only while
 is on, every 30 seconds, and only while CUMIE is open. Phones pause web apps in the background, so others may see you as offline.
 Private chat
-tap a vessel on the map or in the list, then
-No extra code is needed. It is encrypted a second time with a key only your device and theirs can compute, so nobody else, including other vessels in the fleet, can read it. For very sensitive information you can optionally compare the number under
+tap a person on the map or in the list, then
+No extra code is needed. It is encrypted a second time with a key only your device and theirs can compute, so nobody else, including other CUMIE users, can read it. For very sensitive information you can optionally compare the number under
 Verify
 by VHF or phone. Relays and group members can still see
 you sent a private message and when, but not to whom or what it says. Anyone who gets hold of an unlocked phone can read its messages.
 Positions are not stored by the relays; recent chat (up to 2 days) is, so people who join later can read it. The last 100 messages are also kept on this device.
 Photos and files
 (the paperclip) are encrypted like messages (private ones end-to-end) and sent in small parts of 16 KB, because public relays refuse large messages. Photos are compressed to about 300 KB; other files can be up to 512 KB. A 300 KB photo takes about 20 parts and roughly 6–10 seconds; keep CUMIE open until it says sent. Some relays limit how fast you may send, so a large file can arrive incomplete. Received files are kept in this browser's storage for 3 days.
-Vessels show as online if they sent something in the last 3 minutes; otherwise you see when they were last seen.
-Unblock all vessels
+People show as online if they sent something in the last 3 minutes; otherwise you see when they were last seen.
+Unblock everyone
 Relays (advanced)
 Leave empty for the defaults. One wss:// address per line. Everyone in a group needs at least one relay in common.
 Send a photo or file
@@ -575,7 +575,7 @@ Email
 Signed in with
 Email & password
 Nickname
-Shown to other vessels in Chat.
+Shown to other users in Chat.
 Save nickname
 Country & language
 Country
@@ -801,7 +801,7 @@ Used to register you in CUMIE.
 Preview: the email is kept on this device only; no verification email is sent.
 Continue
 Your nickname
-This is how other vessels see you on the map and in chat.
+This is how other users see you on the map and in chat.
 e.g. Kapten Arya
 Where are you from? This helps the developer see in which countries CUMIE is used. Other users do not see it.
 Your vessel
@@ -840,11 +840,11 @@ This email already has a CUMIE account with a password. Sign in with email and p
 Not signed in on this device. Sign in again (internet needed), then delete the account.
 Cancelled. Your account was not deleted.
 Choose the same Google account you signed in with.
-The public fleet needs a CUMIE account.
-Sign in again (internet needed) to join the public fleet.
-The public fleet is not set up yet. Please tell the app owner.
-Could not load the public fleet (HTTP
-No internet connection: the public fleet needs internet the first time.
+The public network needs a CUMIE account.
+Sign in again (internet needed) to join the public network.
+The public network is not set up yet. Please tell the app owner.
+Could not load the public network (HTTP
+No internet connection: the public network needs internet the first time.
 Users by country
 Owner
 accounts with a country. Accounts made before v1.14 are counted after they open CUMIE again.
@@ -920,7 +920,7 @@ Enter a valid number
 Enter a value
 Conversions to every unit appear here.
 CUMIE ·
-The public fleet key is not valid. Please tell the app owner.
+The public network key is not valid. Please tell the app owner.
 Unnamed vessel
 Could not read this photo.
 This photo format cannot be read here. Try JPEG or PNG.
@@ -944,13 +944,13 @@ seconds).
 Vessel
 This browser cannot run Chat.
 The group code needs at least 8 letters or digits.
-Your vessel is visible on the map
-All CUMIE vessels that are online now see each other automatically on the Map and in Chat, without a group code.
-Other users see your position, course (COG), speed (SOG), nickname and vessel avatar, updated every 30 seconds while CUMIE is open. Your email is never shown.
+Your position is visible on the map
+All CUMIE users who are online see each other automatically on the land and sea maps and in Chat, without a group code.
+Other users see your position, direction, speed, nickname, status and avatar, updated every 30 seconds while CUMIE is open. Your email is never shown.
 You can hide your position at any time in Chat → Share my position. Private chats are end-to-end encrypted. See the
 Got it
 Hide my position
-Your position is hidden. You still see the other vessels.
+Your position is hidden. You still see the other users.
 d ago
 · SOG
 Nav status
@@ -960,19 +960,19 @@ left ·
 last seen
 not seen yet
 Call sign
-COG / SOG
+Direction / speed
 From you
 NM ·
 Position time
 Not shared
 Show on map
-Block hides this vessel and its messages on this phone. Report opens a form for the CUMIE team (needs a GitHub account); include the ID.
+Block hides this person and their messages on this phone. Report opens a form for the CUMIE team (needs a GitHub account); include the ID.
 You are offline. Chat needs an internet connection.
-Fleet
+Public network
 Private group
-All CUMIE vessels online
-Go offline (leave the public fleet)
-Leave group (back to the public fleet)
+All CUMIE users online
+Go offline (leave the public network)
+Leave group (back to the public network)
 Connecting…
 Connected (
 relays)
@@ -989,14 +989,14 @@ Set status to
 All CUMIE users online
 Others in this group
 On.
-see your position, COG and SOG.
+see your position, direction and speed.
 On. Waiting for a GPS fix…
-Off. Others see your name only, not where you are. Your vessel is not on their map.
+Off. Others see your name only, not where you are. You are not on their map.
 Position not shared
 Vessels
-Vessels in this group
-No other vessels online right now. A vessel appears here as soon as someone else opens CUMIE; it is on the map when they share their position.
-No other vessels yet. Share the group code; they appear here as soon as they join.
+People in this group
+No one else is online right now. People appear here as soon as someone else opens CUMIE; they are on the map when they share their position.
+No one else yet. Share the group code; people appear here as soon as they join.
 Receiving…
 Loading…
 You
@@ -1012,14 +1012,14 @@ Compare it by VHF or phone.
 Private message to
 Message to everyone in General Group
 Message to the whole group
-Open to every CUMIE user, no code. Not private and not moderated: be polite, and tap a name to block or report a vessel.
+Open to every CUMIE user, no code. Not private and not moderated: be polite, and tap a name to block or report someone.
 Leave General Group
 one chat room for every CUMIE user, no code needed. Anyone online can read what is written there.
-For a private chat, tap a vessel on the map or in the list, then
+For a private chat, tap a person on the map or in the list, then
 Join General Group
 No private messages yet.
 No messages yet.
-All vessels unblocked
+Everyone unblocked
 Status:
 Status cleared
 Join my CUMIE group: open Chat at
@@ -1517,10 +1517,10 @@ This removes your vessel avatar and name from this device.
 Vessel removed
 and
 Could not delete your data on the server. Check the internet connection and try again.
-including showing my flag and language to other CUMIE vessels and storing my account, country and language on Firebase (Google) outside Indonesia.
-Other vessels see your flag and language in Chat.
-One more thing: choose your country and your language. Other vessels see your flag and language, so you know which language to use with each other.
-Where are you from? Other vessels see your flag and language, so you know which language to use with each other.
+including showing my flag and language to other CUMIE users and storing my account, country and language on Firebase (Google) outside Indonesia.
+Other users see your flag and language in Chat.
+One more thing: choose your country and your language. Other users see your flag and language, so you know which language to use with each other.
+Where are you from? Other users see your flag and language, so you know which language to use with each other.
 The CUMIE Privacy Policy has been updated. New: other CUMIE vessels see your flag and language in Chat (choose “Prefer not to say” to hide them). They are also stored with your account to count users per country. The policy also explains the other data CUMIE uses and the important limits for navigation. Please read and agree to continue.
 Speaks
 Showing the built-in world outline. Street or satellite tiles work only for areas you viewed before.
@@ -1573,3 +1573,25 @@ Land and sea navigation, prayer tools and chat. Version
 The CUMIE Privacy Policy and Terms have been updated. New: CUMIE Darat (road map, place search and routes from Photon and FOSSGIS servers), sea-animal avatars, and one network where land and sea users see each other on the maps and in Chat. Please read and agree to continue.
 Search tools — e.g. track, qibla, knots, sunrise
 Register with your email, then choose a nickname and your avatar. Other CUMIE users see your nickname and avatar on the maps and in Chat, never your email.
+other users online
+People online
+Tap to join
+Close chat
+Private · end-to-end encrypted
+Everyone online can read it
+Start a private chat: tap Chat next to a person above.
+Private message
+You:
+On land
+At sea
+Driving
+Riding a motorbike
+Riding
+In a traffic jam
+Traffic jam
+Parked
+Resting
+Refuelling
+Walking
+Status
+CUMIE user
