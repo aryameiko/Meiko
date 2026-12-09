@@ -64,7 +64,7 @@
     });
   }
   docPage('privacy', 3, 'i-lock', 'What data CUMIE uses, where it goes, and your rights (UU PDP)', 'privasi privacy kebijakan data pribadi pdp gdpr hapus akun delete');
-  docPage('terms', 4, 'i-book', 'Rules of use, navigation safety limits, Fleet & Chat rules', 'syarat ketentuan terms tos aturan hukum disclaimer');
+  docPage('terms', 4, 'i-book', 'Rules of use, navigation safety limits, Chat rules', 'syarat ketentuan terms tos aturan hukum disclaimer');
 
   /* ---------- Licences & attribution ---------- */
   var LIBS = [
@@ -73,7 +73,7 @@
     ['@noble/curves 1.9.7, @noble/hashes 1.8.0', 'MIT · © Paul Miller', 'https://paulmillr.com/noble/', 'assets/vendor/noble/LICENSE'],
     ['topojson-client 3.1', 'ISC · © Michael Bostock', 'https://github.com/topojson/topojson-client', 'assets/vendor/topojson/LICENSE'],
     ['geomagnetism (WMM code)', 'Apache-2.0 · © Natural Atlas', 'https://github.com/naturalatlas/geomagnetism', 'assets/vendor/wmm/LICENSE-geomagnetism'],
-    ['MapLibre GL JS 5.24.1 (Navigasi Darat)', 'BSD-3-Clause · © MapLibre contributors', 'https://maplibre.org', 'darat/vendor/maplibre/LICENSE.txt']
+    ['MapLibre GL JS 5.24.1 (CUMIE Darat)', 'BSD-3-Clause · © MapLibre contributors', 'https://maplibre.org', 'darat/vendor/maplibre/LICENSE.txt']
   ];
   var DATA = [
     ['World Magnetic Model 2025', 'NOAA NCEI & British Geological Survey · public domain', 'https://www.ncei.noaa.gov/products/world-magnetic-model'],
@@ -86,8 +86,8 @@
     ['Street map', '© OpenStreetMap contributors, ODbL. Tiles by the OpenStreetMap Foundation under its tile usage policy (viewing only; no bulk download).', 'https://www.openstreetmap.org/copyright'],
     ['Satellite', 'EOxCloudless 2016 by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017), licensed under CC BY 4.0. Viewing only; no bulk download.', 'https://cloudless.eox.at', 'https://creativecommons.org/licenses/by/4.0/'],
     ['Sea marks', '© OpenSeaMap contributors: data ODbL, map tiles CC BY-SA 2.0. Community data, not official.', 'https://www.openseamap.org', 'https://creativecommons.org/licenses/by-sa/2.0/'],
-    ['Land map (Navigasi Darat)', 'OpenFreeMap tiles and style; data © OpenStreetMap contributors, ODbL.', 'https://openfreemap.org', 'https://www.openstreetmap.org/copyright'],
-    ['Place search and routes (Navigasi Darat)', 'Photon by komoot (OpenStreetMap data, ODbL); routes by the FOSSGIS Valhalla and OSRM servers (OpenStreetMap data, ODbL).', 'https://photon.komoot.io', 'https://www.openstreetmap.org/copyright']
+    ['Land map (CUMIE Darat)', 'OpenFreeMap tiles and style; data © OpenStreetMap contributors, ODbL.', 'https://openfreemap.org', 'https://www.openstreetmap.org/copyright'],
+    ['Place search and routes (CUMIE Darat)', 'Photon by komoot (OpenStreetMap data, ODbL); routes by the FOSSGIS Valhalla and OSRM servers (OpenStreetMap data, ODbL).', 'https://photon.komoot.io', 'https://www.openstreetmap.org/copyright']
   ];
   function rows(list) {
     return '<ul class="list small">' + list.map(function (x) {

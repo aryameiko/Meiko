@@ -1,5 +1,5 @@
 {
-  "name": "CUMIE — Navigasi Darat & Laut",
+  "name": "CUMIE — Darat & Laut",
   "short_name": "CUMIE",
   "description": "Land and sea navigation, prayer tools and one chat for everyone. Road routes, sea map, track planner, ports, GPS, Qibla and Maghrib.",
   "id": "./",
@@ -17,8 +17,8 @@
     { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Navigasi Darat", "url": "./darat/", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Navigasi Laut", "url": "./#/laut", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "CUMIE Darat", "url": "./darat/", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "CUMIE Laut", "url": "./#/laut", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Ibadah", "url": "./#/t/ibadah", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Chat", "url": "./#/t/fleet", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] }
   ]

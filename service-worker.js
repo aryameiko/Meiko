@@ -4,7 +4,7 @@
  * cache-first with a background refresh ("stale-while-revalidate") for same-origin GET requests.
  * Bump CACHE_VERSION whenever any file changes so clients pick up the new version.
  */
-var CACHE_VERSION = 'meiko-v2.1.0'; // the 'meiko-' prefix is kept so old caches are cleaned up
+var CACHE_VERSION = 'meiko-v2.2.0'; // the 'meiko-' prefix is kept so old caches are cleaned up
 var ASSETS = [
   './', 'index.html', 'js/theme-boot.js', 'manifest.json', 'css/style.css',
   'assets/icons/logo.webp', 'assets/icons/favicon-64.png', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/icon-maskable-512.png', 'assets/icons/apple-touch-icon.png', 'assets/bg-compass.svg',
@@ -72,7 +72,7 @@ self.addEventListener('fetch', function (event) {
   if (TILE_HOSTS.indexOf(url.hostname) !== -1) { event.respondWith(tileResponse(req)); return; }
   if (url.origin !== self.location.origin) return; // never cache other third-party requests
   var scopePath = new URL(self.registration.scope).pathname;
-  // Navigasi Darat (darat/) has its own service worker and cache ('cd-*'); leave its pages and files to it.
+  // CUMIE Darat (darat/) has its own service worker and cache ('cd-*'); leave its pages and files to it.
   if (url.pathname.indexOf(scopePath + 'darat/') === 0) return;
 
   if (req.mode === 'navigate') {

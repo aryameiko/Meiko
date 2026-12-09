@@ -1,7 +1,7 @@
 /*
- * CUMIE Navigasi Darat (formerly Cumie Darat) — map, search, routes, and the live positions of everyone online.
+ * CUMIE Darat (formerly Cumie Darat) — map, search, routes, and the live positions of everyone online.
  * Map: MapLibre GL + OpenFreeMap (OpenStreetMap data). Search: Photon. Routes: Valhalla (FOSSGIS), OSRM fallback.
- * Positions: the same encrypted CUMIE network as Navigasi Laut (../js/core/fleet.js, public key from the CUMIE
+ * Positions: the same encrypted CUMIE network as CUMIE Laut (../js/core/fleet.js, public key from the CUMIE
  * account, same device key), so land and sea users see each other. Chat is the one CUMIE Chat (../#/t/fleet).
  * Account, nickname and avatar come from the CUMIE start page (js/account.js, storage prefix 'meiko:v1:').
  * Own storage (prefix 'cd:'): profile (vehicle, speed and rest warnings), view, mode, drive.
@@ -490,7 +490,7 @@
   }
   function profileForm() {
     var pr = profile, c = fcfg(), av = myAv();
-    openModal('<h1>Pengaturan Navigasi Darat</h1>' +
+    openModal('<h1>Pengaturan CUMIE Darat</h1>' +
       '<div class="row me-card" style="align-items:center">' + avHTML(av, 'lg') + '<div style="min-width:0"><b>' + esc(myName()) + '</b><div class="sub" style="margin:2px 0 0">' + esc(AV.label(av, 'id')) + '</div></div>' +
       '<a class="btn" href="../#/t/vessel" style="margin-left:auto">Ubah avatar</a></div>' +
       '<label class="field"><span>Kendaraan utama (jadi pilihan awal rute & golongan tol)</span><select id="fVeh">' + VEHICLES.map(function (v) { return '<option value="' + v[0] + '"' + (vehOf(pr) === v[0] ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('') + '</select></label>' +
@@ -512,14 +512,14 @@
     };
     $('fCancel').onclick = closeModal;
     $('fWipe').onclick = function () {
-      if (!confirm('Hapus pengaturan Navigasi Darat (kendaraan, peringatan, tampilan peta) dari HP ini? Akun dan avatar CUMIE tidak terhapus.')) return;
+      if (!confirm('Hapus pengaturan CUMIE Darat (kendaraan, peringatan, tampilan peta) dari HP ini? Akun dan avatar CUMIE tidak terhapus.')) return;
       Object.keys(localStorage).filter(function (k) { return k.indexOf('cd:') === 0; }).forEach(function (k) { localStorage.removeItem(k); });
       location.reload();
     };
   }
-  /** First visit: positions are shared by default (like Navigasi Laut); say so once and offer to hide. */
+  /** First visit: positions are shared by default (like CUMIE Laut); say so once and offer to hide. */
   function shareNotice() {
-    openModal('<h1>Navigasi Darat 🚗</h1><p class="sub">Peta jalan, rute, dan posisi semua pengguna CUMIE yang sedang online, di darat maupun di laut.</p>' +
+    openModal('<h1>CUMIE Darat 🚗</h1><p class="sub">Peta jalan, rute, dan posisi semua pengguna CUMIE yang sedang online, di darat maupun di laut.</p>' +
       '<div class="warn">Posisi Anda terlihat oleh semua pengguna CUMIE yang online. Jangan tampilkan posisi saat di rumah jika tidak ingin alamat Anda diketahui orang lain. Bisa diubah kapan saja lewat tombol avatar.</div>' +
       '<div class="row"><button class="btn primary" id="snShow">Tampilkan posisi saya</button><button class="btn" id="snHide">Sembunyikan posisi saya</button></div>');
     function done(share) { setFcfg({ share: share, shareAsked: true }); closeModal(); sendLive(); }
@@ -528,7 +528,7 @@
   }
   $('btnMe').onclick = function () { profileForm(); };
 
-  /* ---------------- live positions (the CUMIE network, shared with Navigasi Laut) ---------------- */
+  /* ---------------- live positions (the CUMIE network, shared with CUMIE Laut) ---------------- */
   function deviceKey() {
     var h = mget('fleet:sk', null);
     if (!h || !/^[0-9a-f]{64}$/.test(h)) { h = nc.bytesToHex(nc.randomBytes(32)); mset('fleet:sk', h); }

@@ -1,10 +1,10 @@
-Navigate • Calculate • Explore
+Navigate and connecting
 Home
 Navigation
 Track Planner
 Course & Bearing
 Port-to-Port
-Fleet & Chat
+Chat
 Calculator
 Distance Calculator
 Rhumb Line
@@ -59,7 +59,7 @@ Qibla
 Language
 Navigate · Calculate · Explore
 Welcome aboard
-Register with your email, then choose a nickname and your vessel. Other vessels in Fleet & Chat see your nickname and vessel, never your email.
+Register with your email, then choose a nickname and your vessel. Other vessels in Chat see your nickname and vessel, never your email.
 Get started
 I already have an account
 Main navigation
@@ -123,7 +123,7 @@ Phone GPS or an external receiver, accuracy, altitude and saved places
 Theme, units, formats, time zone.
 Your email, nickname, country and sign-in
 What data CUMIE uses, where it goes, and your rights (UU PDP)
-Rules of use, navigation safety limits, Fleet & Chat rules
+Rules of use, navigation safety limits, Chat rules
 Open-source libraries, data and map sources used by CUMIE
 Theme, units, time format, coordinates, time zone, saved places
 Your vessel avatar: ship type, colours and name
@@ -538,7 +538,7 @@ Everyone who uses the same code is in the same group. Treat it like a password.
 Join group
 New code
 Not a safety system.
-Fleet & Chat needs internet on both sides and uses free public relays that can be slow or down. For distress and collision avoidance use VHF (Ch 16 / DSC) and AIS.
+Chat needs internet on both sides and uses free public relays that can be slow or down. For distress and collision avoidance use VHF (Ch 16 / DSC) and AIS.
 How it works and privacy
 Public fleet.
 Everyone signed in to CUMIE joins it automatically, so vessels that are online see each other without a code. Anyone using CUMIE can see the nickname, vessel and (only if you share it) position of the vessels in it. Your position is shared by default; switch
@@ -575,7 +575,7 @@ Email
 Signed in with
 Email & password
 Nickname
-Shown to other vessels in Fleet & Chat.
+Shown to other vessels in Chat.
 Save nickname
 Country & language
 Country
@@ -586,7 +586,7 @@ App language
 Sign out
 After signing out you must sign in again (internet needed) before using CUMIE. Your saved places, tracks and vessel stay on this device.
 Delete account
-Permanently deletes your CUMIE account (on Firebase) and your CUMIE data on this device. Messages already sent to Fleet & Chat stay with the other members and expire from the relays after 3 days.
+Permanently deletes your CUMIE account (on Firebase) and your CUMIE data on this device. Messages already sent to Chat stay with the other members and expire from the relays after 3 days.
 See the
 This document is available in Indonesian, which is the official version.
 CUMIE is built on the work of others. Thank you to all of them.
@@ -637,7 +637,7 @@ The CUMIE Privacy Policy has been updated. New: you choose your country and the 
 Agree & continue
 This tool is part of CUMIE Pro.
 Something went wrong loading this tool.
-CUMIE — Navigate • Calculate • Explore
+CUMIE — Navigate and connecting
 · CUMIE
 · UTC
 No tools found
@@ -850,14 +850,14 @@ Owner
 accounts with a country. Accounts made before v1.14 are counted after they open CUMIE again.
 Languages:
 Not registered
-Register with your email to use Fleet & Chat with your nickname.
+Register with your email to use Chat with your nickname.
 Register
 Google account
 This device (saved here only)
 Removes your registration from this device.
 Permanently deletes your CUMIE account
 (on Firebase)
-and your CUMIE data on this device. Messages already sent to Fleet & Chat stay with the other members and expire from the relays after 3 days.
+and your CUMIE data on this device. Messages already sent to Chat stay with the other members and expire from the relays after 3 days.
 Nickname saved
 Saved on this device; it will be sent when you are online
 Delete account?
@@ -942,12 +942,12 @@ Record a shorter clip (up to
 seconds).
 (photos and videos are compressed automatically).
 Vessel
-This browser cannot run Fleet & Chat.
+This browser cannot run Chat.
 The group code needs at least 8 letters or digits.
 Your vessel is visible on the map
-All CUMIE vessels that are online now see each other automatically on the Map and in Fleet & Chat, without a group code.
+All CUMIE vessels that are online now see each other automatically on the Map and in Chat, without a group code.
 Other users see your position, course (COG), speed (SOG), nickname and vessel avatar, updated every 30 seconds while CUMIE is open. Your email is never shown.
-You can hide your position at any time in Fleet & Chat → Share my position. Private chats are end-to-end encrypted. See the
+You can hide your position at any time in Chat → Share my position. Private chats are end-to-end encrypted. See the
 Got it
 Hide my position
 Your position is hidden. You still see the other vessels.
@@ -967,7 +967,7 @@ Position time
 Not shared
 Show on map
 Block hides this vessel and its messages on this phone. Report opens a form for the CUMIE team (needs a GitHub account); include the ID.
-You are offline. Fleet & Chat needs an internet connection.
+You are offline. Chat needs an internet connection.
 Fleet
 Private group
 All CUMIE vessels online
@@ -1022,7 +1022,7 @@ No messages yet.
 All vessels unblocked
 Status:
 Status cleared
-Join my CUMIE group: open Fleet & Chat at
+Join my CUMIE group: open Chat at
 and enter the code
 CUMIE group
 Not connected to any relay yet; the message was not delivered.
@@ -1337,7 +1337,7 @@ Could not request compass permission.
 Enter a valid position first
 Used for the dashboard clock and as the default in all tools. Device offset:
 Maritime navigation and everyday utility tools. Version
-Works offline after the first visit. No ads, no analytics trackers, no paid services. Your account is kept by Firebase (Google); Fleet & Chat is end-to-end encrypted over public relays; everything else stays on this device.
+Works offline after the first visit. No ads, no analytics trackers, no paid services. Your account is kept by Firebase (Google); Chat is end-to-end encrypted over public relays; everything else stays on this device.
 Example:
 Time zone saved
 Rename
@@ -1518,10 +1518,10 @@ Vessel removed
 and
 Could not delete your data on the server. Check the internet connection and try again.
 including showing my flag and language to other CUMIE vessels and storing my account, country and language on Firebase (Google) outside Indonesia.
-Other vessels see your flag and language in Fleet & Chat.
+Other vessels see your flag and language in Chat.
 One more thing: choose your country and your language. Other vessels see your flag and language, so you know which language to use with each other.
 Where are you from? Other vessels see your flag and language, so you know which language to use with each other.
-The CUMIE Privacy Policy has been updated. New: other CUMIE vessels see your flag and language in Fleet & Chat (choose “Prefer not to say” to hide them). They are also stored with your account to count users per country. The policy also explains the other data CUMIE uses and the important limits for navigation. Please read and agree to continue.
+The CUMIE Privacy Policy has been updated. New: other CUMIE vessels see your flag and language in Chat (choose “Prefer not to say” to hide them). They are also stored with your account to count users per country. The policy also explains the other data CUMIE uses and the important limits for navigation. Please read and agree to continue.
 Speaks
 Showing the built-in world outline. Street or satellite tiles work only for areas you viewed before.
 EOxCloudless 2016: Copernicus Sentinel-2 cloud-free mosaic (2016–2017, 10 m), CC BY 4.0. Harbours and new buildings may be missing.
@@ -1535,8 +1535,8 @@ d3-celestial, BSD-3-Clause · © Olaf Frohn. Star positions from the HYG databas
 © OpenSeaMap contributors: data ODbL, map tiles CC BY-SA 2.0. Community data, not official.
 River port: measured from the nearest coast, so the figure is rough.
 Mostly NGA World Port Index (Pub. 150, US Government, public domain). The rest: Kemenhub/Dephub port points and the SMDG Terminal Code List (coordinates only), or CUMIE estimates. Unverified; see each port's source.
-Land Navigation
-Sea Navigation
+CUMIE Darat
+CUMIE Laut
 Prayer
 Sea
 Road map, routes, people online
@@ -1566,10 +1566,10 @@ Your avatar
 Pick a vessel or a sea animal. Other users see it on the land and sea maps and in Chat.
 is ready. You can change your avatar any time under Settings → My Avatar, and your account under Settings → Account.
 Group chat and private messages with everyone on CUMIE, on land and at sea
-One chat for all of CUMIE: Navigasi Darat and Navigasi Laut users see each other on the maps and talk here. No code needed. Only your nickname and avatar are shown, never your email.
+One chat for all of CUMIE: CUMIE Darat and CUMIE Laut users see each other on the maps and talk here. No code needed. Only your nickname and avatar are shown, never your email.
 e.g. Si Cumi
 Land • Sea • Prayer • Chat
 Land and sea navigation, prayer tools and chat (formerly MEIKO). Version
-MEIKO is now CUMIE, and the Privacy Policy and Terms have been updated. New: Navigasi Darat (road map, place search and routes from Photon and FOSSGIS servers), sea-animal avatars, and one network where land and sea users see each other on the maps and in Chat. Please read and agree to continue.
+MEIKO is now CUMIE, and the Privacy Policy and Terms have been updated. New: CUMIE Darat (road map, place search and routes from Photon and FOSSGIS servers), sea-animal avatars, and one network where land and sea users see each other on the maps and in Chat. Please read and agree to continue.
 Search tools — e.g. track, qibla, knots, sunrise
 Register with your email, then choose a nickname and your avatar. Other CUMIE users see your nickname and avatar on the maps and in Chat, never your email.

@@ -44,22 +44,22 @@
     render: function (view) {
       var p = MEIKO.auth.profile(), fb = MEIKO.auth.usesFirebase();
       if (!p) {
-        view.innerHTML = ui.pageHead(this) + '<div class="card card-pad form-gap">' + ui.empty('i-pin', 'Not registered', 'Register with your email to use Fleet & Chat with your nickname.') +
+        view.innerHTML = ui.pageHead(this) + '<div class="card card-pad form-gap">' + ui.empty('i-pin', 'Not registered', 'Register with your email to use Chat with your nickname.') +
           '<div class="actions"><a class="btn btn-primary" href="#/welcome">Register</a></div></div>';
         return;
       }
       view.innerHTML = ui.pageHead(this) + '<div class="card card-pad form-gap">' +
         ui.kv([['Email', esc(p.email)], ['Signed in with', fb ? (p.via === 'google' ? 'Google account' : 'Email &amp; password') : 'This device (saved here only)']]) +
-        '<label class="field"><span>Nickname</span><input data-nick maxlength="24" value="' + esc(p.nickname || '') + '"><small class="hint" data-hint>Shown to other vessels in Fleet &amp; Chat.</small></label>' +
+        '<label class="field"><span>Nickname</span><input data-nick maxlength="24" value="' + esc(p.nickname || '') + '"><small class="hint" data-hint>Shown to other vessels in Chat.</small></label>' +
         '<div class="actions"><button class="btn btn-primary" data-save>' + icon('i-check') + 'Save nickname</button><a class="btn btn-ghost" href="#/t/vessel">' + icon('i-anchor') + 'My Vessel</a></div></div>' +
         '<div class="card card-pad form-gap"><b>' + icon('i-globe') + ' Country &amp; language</b>' +
-        '<label class="field"><span>Country</span><select data-country>' + MEIKO.region.options(p.country || '') + '</select><small class="hint" data-chint>Other vessels see your flag and language in Fleet &amp; Chat.</small></label>' +
+        '<label class="field"><span>Country</span><select data-country>' + MEIKO.region.options(p.country || '') + '</select><small class="hint" data-chint>Other vessels see your flag and language in Chat.</small></label>' +
         '<label class="field"><span>App language</span><select data-lang>' + MEIKO.region.langOptions(MEIKO.i18n.lang()) + '</select></label>' +
         '<div class="actions"><button class="btn btn-primary" data-csave>' + icon('i-check') + 'Save</button></div></div>' +
         '<div data-owner></div>' +
         '<div class="card card-pad form-gap"><b>Sign out</b><p class="small muted">' + (MEIKO.onboarding && MEIKO.onboarding.required() ? 'After signing out you must sign in again (internet needed) before using CUMIE. Your saved places, tracks and vessel stay on this device.' : 'Removes your registration from this device.') + '</p>' +
         '<div class="actions"><button class="btn btn-danger" data-out>' + icon('i-x') + 'Sign out</button></div></div>' +
-        '<div class="card card-pad form-gap"><b>Delete account</b><p class="small muted">Permanently deletes your CUMIE account' + (fb ? ' (on Firebase)' : '') + ' and your CUMIE data on this device. Messages already sent to Fleet &amp; Chat stay with the other members and expire from the relays after 3 days.</p>' +
+        '<div class="card card-pad form-gap"><b>Delete account</b><p class="small muted">Permanently deletes your CUMIE account' + (fb ? ' (on Firebase)' : '') + ' and your CUMIE data on this device. Messages already sent to Chat stay with the other members and expire from the relays after 3 days.</p>' +
         '<div class="actions"><button class="btn btn-danger" data-del>' + icon('i-trash') + 'Delete account</button></div>' +
         '<p class="small muted">See the <a href="#/t/privacy">Privacy Policy</a> and <a href="#/t/terms">Terms of Use</a>.</p></div>';
       ui.$('[data-save]', view).addEventListener('click', function () {

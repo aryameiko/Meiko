@@ -4,7 +4,7 @@
  * no verification email). Later a provider such as Firebase Auth can replace `register` / `verify`
  * without touching the onboarding screens: they only call MEIKO.auth.register(email) and read profile().
  * Storage: 'profile' = { email, nickname, provider, verified, uid, createdAt, updatedAt }.
- * The email is never sent over Fleet & Chat.
+ * The email is never sent over Chat.
  */
 (function () {
   'use strict';

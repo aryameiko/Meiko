@@ -1,24 +1,24 @@
-# CUMIE — Navigasi Darat • Navigasi Laut • Ibadah • Chat
+# CUMIE — CUMIE Darat • CUMIE Laut • Ibadah • Chat
 
 CUMIE (formerly **MEIKO**) is one installable PWA with four choices on its start page (`#/`):
 
 | Choice | What | Where in the code |
 |---|---|---|
-| **Navigasi Darat** | Road map (MapLibre + OpenFreeMap), place search (Photon), routes (Valhalla, OSRM fallback), turn-by-turn, toll estimate, speed and rest warnings, everyone online on the map | `darat/` (its own page and service worker, scope `darat/`; formerly the Cumie Darat app) |
-| **Navigasi Laut** | The former MEIKO tools: sea map, track planner, live nav, ports, distance, rhumb line, GPS, coordinates, astronomy (merpass, sun), calculator, converter | `#/laut`, `js/modules/*` |
+| **CUMIE Darat** | Road map (MapLibre + OpenFreeMap), place search (Photon), routes (Valhalla, OSRM fallback), turn-by-turn, toll estimate, speed and rest warnings, everyone online on the map | `darat/` (its own page and service worker, scope `darat/`; formerly the Cumie Darat app) |
+| **CUMIE Laut** | The former MEIKO tools: sea map, track planner, live nav, ports, distance, rhumb line, GPS, coordinates, astronomy (merpass, sun), calculator, converter | `#/laut`, `js/modules/*` |
 | **Ibadah** | Qibla finder (compass) and Maghrib time on one page | `#/t/ibadah`, `js/modules/ibadah.js` |
 | **Chat** | One chat for everyone (public network, General Group, private E2E messages, private groups) | `#/t/fleet`, `js/modules/fleet.js` |
 
 - **One account** (Firebase, sign-up on the start page) and **one avatar**: a vessel or a sea animal (`js/core/avatar.js`, editor `#/t/vessel`).
   `darat/js/account.js` reads the account saved by the start page (same origin, `localStorage` prefix `meiko:v1:`) and sends
   signed-out users to `../#/`.
-- **One position network**: Navigasi Darat uses the same encrypted relay network as Navigasi Laut (`js/core/fleet.js`, public key
+- **One position network**: CUMIE Darat uses the same encrypted relay network as CUMIE Laut (`js/core/fleet.js`, public key
   from the account, same device key `fleet:sk`), so land and sea users see each other on both maps. Speeds travel in knots.
 - Removed in 2.0: Star Photo, Sky Chart, Star Sight Reduction, ETA calculator, Speed·Distance·Time, Course & Bearing.
 - Storage keys and the public fleet code keep their MEIKO names (`meiko:v1:*`, caches `meiko-*`) so existing users keep their data.
 - Tests: `node tests/run-tests.js`, `node tests/fleet-tests.js`, `node darat/tests/run-tests.js`.
 
-Maritime navigation (Navigasi Laut) notes follow; the sections below were written for MEIKO.
+Maritime navigation (CUMIE Laut) notes follow; the sections below were written for MEIKO.
 
 ## Run it
 
@@ -137,11 +137,11 @@ Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONF
 
 ## First-run onboarding (v1.9.6, preview)
 
-`js/onboarding.js` adds Welcome → Email → Nickname → Vessel avatar → Done. It is **not mandatory yet** (`REQUIRED = false`) while the login method is decided; preview it with `?welcome` or `#/welcome`. Registration goes through `js/auth.js` (`MEIKO.auth`): today the `local` provider only checks the email format and stores it on the device (no verification email); a provider such as Firebase Auth can be plugged in with `MEIKO.auth.use({...})` without changing the screens. The nickname is used as the name in Fleet & Chat; the email is never shared there.
+`js/onboarding.js` adds Welcome → Email → Nickname → Vessel avatar → Done. It is **not mandatory yet** (`REQUIRED = false`) while the login method is decided; preview it with `?welcome` or `#/welcome`. Registration goes through `js/auth.js` (`MEIKO.auth`): today the `local` provider only checks the email format and stores it on the device (no verification email); a provider such as Firebase Auth can be plugged in with `MEIKO.auth.use({...})` without changing the screens. The nickname is used as the name in Chat; the email is never shared there.
 
-## Fleet & Chat (v1.9.0)
+## Chat (v1.9.0)
 
-**Fleet & Chat** (Navigation menu) lets vessels that enter the same group code see each other on a map (name, vessel avatar, COG/SOG, last seen) and chat. There is no MEIKO server and no account: messages go through free public Nostr relays (`wss://relay.damus.io`, `nos.lol`, `relay.primal.net`, `offchain.pub`; editable under *How it works*).
+**Chat** (Navigation menu) lets vessels that enter the same group code see each other on a map (name, vessel avatar, COG/SOG, last seen) and chat. There is no MEIKO server and no account: messages go through free public Nostr relays (`wss://relay.damus.io`, `nos.lol`, `relay.primal.net`, `offchain.pub`; editable under *How it works*).
 
 - **Privacy.** A key is derived from the group code (PBKDF2-SHA-256) and everything is encrypted with AES-GCM, so relays only see a random-looking tag and ciphertext. Anyone with the code can read the group. Position sharing is off until the user switches it on.
 - **Private chat (v1.9.1, simplified in v1.9.4).** Tap a vessel icon on the map (or its row in the list) to see its data (type, call sign, position, COG/SOG, distance and bearing from you, last seen) with a **Chat** button that opens the one-to-one chat; no extra code is needed. The text is encrypted again with a key only those two devices can compute (secp256k1 ECDH of the device keys → HKDF-SHA-256 → AES-GCM) and then wrapped in the group layer. The recipient is not written in the message; each device tries the key it shares with the sender, so other members cannot read it or see who it is for. An optional *Verify* number (identical on both phones) can be compared by VHF or phone for very sensitive information. Limits: relays and members can see that someone sent a private message and when; there is no forward secrecy (the device key does not rotate); an unlocked phone shows its messages.
@@ -155,12 +155,12 @@ Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONF
 - UI in Bahasa Indonesia, English, Bahasa Melayu, Filipino, Tiếng Việt, ไทย and 简体中文. The language is picked on the welcome screen or in Settings → Appearance (default: the phone's language).
 - The code stays in English; `js/i18n.js` translates the page text as it is drawn. Translations live in `i18n/en.txt` (English, one string per line) and `i18n/translations.txt` (`n|id|ms|tl|vi|th|zh`, empty = keep English). Run `node tools/i18n-build.js` to regenerate `js/lang/*.js`, then bump `CACHE_VERSION`.
 - Privacy Policy and Terms stay in Indonesian (the official version); other languages show a note.
-- v1.15.0: other vessels see each vessel's flag and language in Fleet & Chat (list, map label, vessel details, chat). They travel with the encrypted presence/chat messages (`cc`, `lang`); "Prefer not to say" sends neither.
+- v1.15.0: other vessels see each vessel's flag and language in Chat (list, map label, vessel details, chat). They travel with the encrypted presence/chat messages (`cc`, `lang`); "Prefer not to say" sends neither.
 - Sign-up asks for country (or "Prefer not to say") and language. They are saved on the device and in Firestore `users/{uid}` (country, language, createdAt, updatedAt only). Existing accounts are asked once. Each user writes only their own document; the owner sees "Users by country" in Settings → Account once the Firestore rules allow it.
 
 ## Public fleet (v1.13.0)
 
-- **Online vessels see each other without a code.** After sign-in MEIKO joins the *public fleet* automatically (`PUBLIC_CODE` in `js/core/fleet.js`, same relays and protocol). Other online vessels show in Fleet & Chat **and on the main Map**; tap one for its data and **Chat** (private, end-to-end encrypted as before).
+- **Online vessels see each other without a code.** After sign-in MEIKO joins the *public fleet* automatically (`PUBLIC_CODE` in `js/core/fleet.js`, same relays and protocol). Other online vessels show in Chat **and on the main Map**; tap one for its data and **Chat** (private, end-to-end encrypted as before).
 - **Position shared by default** (Meiko's choice). The first time, a notice *"Kapal Anda terlihat di peta"* says so, with *Sembunyikan posisi saya*. *Go offline* leaves the public fleet (`publicOff`).
 - **General Group**: the public fleet's group chat, opt-in (`cfg.general`, *Join General Group*). Not private (public key), not moderated: tap a name → **Block** (`cfg.blocked`, hides vessel and messages on this phone) or **Report** (prefilled GitHub issue with the vessel ID). Private groups with a code still exist.
 - Privacy Policy and Terms updated (version `2026-11-24.2`); signed-in users are asked to agree once more.
@@ -169,8 +169,8 @@ Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONF
 
 - **Content-Security-Policy** in `index.html` (and the legal pages): scripts only from MEIKO itself and Google sign-in (`apis.google.com`, `www.google.com`, `www.gstatic.com`), no inline scripts (the theme pre-paint script moved to `js/theme-boot.js`), no plugins, no `<base>` change. Images/tiles only from the map hosts, `data:` and `blob:`; network only to Firebase Auth, the map hosts and `ws:`/`wss:` (Nostr relays, network GPS). When you add a new outside service, add its host to the policy or it is blocked.
 - **Service worker:** only a good copy of the app page itself is kept as the offline page (before, opening `privacy.html` or getting an error page could replace it). Only same-origin, successful responses are cached.
-- **Fleet & Chat:** names and file names lose invisible direction / zero-width characters (they could disguise `photo\u202Egpj.apk` as `photokpa.jpg`); events with a non-numeric time are ignored. Saving a received file that is not a photo or video asks first, with a strong warning for program files (`.apk`, `.exe`, `.html`, `.svg`, …): MEIKO cannot scan files for viruses.
-- Fleet page: a tap no longer opens two sheets after you leave and return to Fleet & Chat (click listeners from earlier visits now ignore clicks).
+- **Chat:** names and file names lose invisible direction / zero-width characters (they could disguise `photo\u202Egpj.apk` as `photokpa.jpg`); events with a non-numeric time are ignored. Saving a received file that is not a photo or video asks first, with a strong warning for program files (`.apk`, `.exe`, `.html`, `.svg`, …): MEIKO cannot scan files for viruses.
+- Fleet page: a tap no longer opens two sheets after you leave and return to Chat (click listeners from earlier visits now ignore clicks).
 - **Public fleet key only for MEIKO accounts.** The public fleet's key is no longer in the code (anyone can download that). After sign-in the app reads it from Firestore (`config/fleet`, field `key`, REST call with the user's Firebase ID token, `MEIKO.auth.fleetKey`), keeps it on the device for offline restarts and checks for a new one every 6 hours. Firestore rules: `match /config/fleet { allow read: if request.auth != null; allow write: if false; }`. To change the key (e.g. if it leaked), edit the field in the Firebase console; apps move to the new key within 6 hours. Without a key the app does not join the public fleet and shows why. `PUBLIC_CODE` in `js/core/fleet.js` is now used only by the tests.
 - **Bot protection (Firebase App Check + reCAPTCHA Enterprise / Google Cloud Fraud Defense).** `js/vendor/firebase-auth.js` now also bundles `firebase/app-check` (firebase@11.10.0, esbuild). Set `appCheckSiteKey` in `js/firebase-config.js` to the reCAPTCHA Enterprise key ID (Google Cloud console → Security → reCAPTCHA, project meiko-33002, score-based web key for aryameiko.github.io) to switch it on; `appCheckProvider: 'v3'` would use the deprecated classic v3. Free without billing up to 10,000 assessments a month (then requests fail until the next month, which would block sign-in while enforced); Auth then sends App Check tokens automatically and the Firestore key request sends `X-Firebase-AppCheck`. Enforcement is switched on per service in the Firebase console (App Check → APIs → Authentication, Cloud Firestore), only after the new version is live. The reCAPTCHA badge is hidden and the sign-in screen shows Google's notice instead. Terms forbid bots/automated accounts; Privacy Policy lists reCAPTCHA/App Check and Firestore (legal version `2026-11-25.1`, users agree once more).
 - Vendor files checked against npm: `leaflet@1.9.4` (js, css) and `topojson-client@3.1.0` are byte-identical to the official packages.
@@ -178,19 +178,19 @@ Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONF
 ## Fixes (v1.13.1)
 
 - **Fleet flood guard:** the public fleet is open to everyone, so at most 8 messages per vessel per minute are accepted (group and private); more are dropped.
-- **Storage:** photos, videos and files received in Fleet & Chat are deleted from the phone after 3 days (the relays drop chat after the same time). Vessels not heard from for 6 hours are removed from the list.
+- **Storage:** photos, videos and files received in Chat are deleted from the phone after 3 days (the relays drop chat after the same time). Vessels not heard from for 6 hours are removed from the list.
 
 ## Fixes (v1.12.1)
 
 - **GPS source Auto:** a running GPS watch (live navigation, *Track*, Fleet sharing) now moves to an external receiver when it is connected, and falls back to the phone GPS when the receiver is unplugged, instead of stopping. Changing the GPS source in Settings restarts a running watch on the new source.
 - **My Position → Track** keeps tracking through a short loss of GPS signal (like live navigation), instead of stopping on the first timeout.
-- **Fleet & Chat:** reconnects to the relays as soon as MEIKO is opened again after the phone slept (before, it could wait up to a minute); a lost GPS signal is reported once instead of every 30 s; files received from other vessels are only shown as photo or video when they really are one, anything else is a plain download (a received web page can never run inside MEIKO).
+- **Chat:** reconnects to the relays as soon as MEIKO is opened again after the phone slept (before, it could wait up to a minute); a lost GPS signal is reported once instead of every 30 s; files received from other vessels are only shown as photo or video when they really are one, anything else is a plain download (a received web page can never run inside MEIKO).
 - **Sign-in:** after signing out and back in with the same account, the nickname is remembered on this device. Going online or offline on the sign-in screen no longer clears the typed password.
 - **Settings → Clear all local data** now also signs out and returns to the welcome screen (it deleted the registration but left the app open).
 
 ## Fixes (v1.9.3)
 
-- **GPS shared between tools.** Several tools can now watch the GPS at once. Before, pressing *Stop GPS* in live navigation, or leaving *My Position*, switched the GPS off for everyone, so Fleet & Chat position sharing silently stopped. Sharing off now also switches the GPS off again.
+- **GPS shared between tools.** Several tools can now watch the GPS at once. Before, pressing *Stop GPS* in live navigation, or leaving *My Position*, switched the GPS off for everyone, so Chat position sharing silently stopped. Sharing off now also switches the GPS off again.
 - **Live navigation:** the *Planned speed* and *Arrival radius* fields no longer reset while you type (the panel was redrawn on every GPS fix).
 - **Qibla live compass:** if the variation field is empty, the magnetic Qibla uses the built-in World Magnetic Model 2025 (works offline). The permission message now covers Chrome as well as Safari.
 - **Map:** leaving the map while *Save visible area* was still downloading no longer causes an error.

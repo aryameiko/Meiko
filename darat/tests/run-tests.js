@@ -1,4 +1,4 @@
-/* CUMIE Navigasi Darat core tests: node darat/tests/run-tests.js */
+/* CUMIE Darat core tests: node darat/tests/run-tests.js */
 'use strict';
 const assert = require('assert');
 const G = require('../js/core/geo.js'), FL = require('../../js/core/fleet.js');

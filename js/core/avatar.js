@@ -1,5 +1,5 @@
 /*
- * CUMIE core — avatar drawings shared by Navigasi Laut (js/modules/vessel.js) and Navigasi Darat (darat/).
+ * CUMIE core — avatar drawings shared by CUMIE Laut (js/modules/vessel.js) and CUMIE Darat (darat/).
  * One avatar per account: a vessel (8 types, three colours) or a sea animal (emoji on a coloured disc).
  *   side(type, colours)  — profile view, viewBox 0 0 200 120, bow to the right
  *   top(type, colours)   — plan view for the map marker, viewBox 0 0 40 80, bow up (animal: 0 0 40 40)
@@ -163,7 +163,7 @@
   }
 
   /** Map marker HTML for the own avatar. heading: degrees true or null. A sea animal is not rotated: it faces
-   *  left or right by heading (like Navigasi Darat). */
+   *  left or right by heading (like CUMIE Darat). */
   function markerHTML(v, heading) {
     if (v.type === 'animal') return '<div class="ani-mk' + (heading != null && heading > 0 && heading < 180 ? ' right' : '') + '">' + animalSVG(v, 'ani-mk-svg', '0 0 40 40', 20, 20, 17) + '</div>';
     if (heading != null && isFinite(heading)) return '<div class="vsl-mk-rot" style="transform:rotate(' + Math.round(heading) + 'deg)">' + top(v.type, v) + '</div>';

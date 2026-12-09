@@ -1,11 +1,11 @@
 /*
  * CUMIE (formerly CUMIE) — application shell: navigation, routing, home screens, install & offline handling.
- * Routes:  #/ = CUMIE home (Navigasi Darat → darat/, Navigasi Laut, Ibadah, Chat)
- *          #/laut = Navigasi Laut home (the former CUMIE dashboard) · #/c/<category> · #/t/<tool>
+ * Routes:  #/ = CUMIE home (CUMIE Darat → darat/, CUMIE Laut, Ibadah, Chat)
+ *          #/laut = CUMIE Laut home (the former CUMIE dashboard) · #/c/<category> · #/t/<tool>
  */
 (function () {
   'use strict';
-  MEIKO.VERSION = '2.1.0';
+  MEIKO.VERSION = '2.2.0';
   var ui = MEIKO.ui, F = MEIKO.features, icon = ui.icon, C = window.MeikoCore;
   var view = ui.$('#view'), cleanup = null, clockTimer = null, deferredInstall = null;
 
@@ -13,14 +13,14 @@
   function catHref(cat) { var tools = F.inCategory(cat.id); return tools.length === 1 ? '#/t/' + tools[0].id : '#/c/' + cat.id; }
   var SEA_CATS = ['navigation', 'calculator', 'converter', 'astronomy', 'position'];
   function seaCats() { return F.CATEGORIES.filter(function (c) { return SEA_CATS.indexOf(c.id) >= 0; }); }
-  /** Tools reached from the CUMIE home (Ibadah, Chat), not from Navigasi Laut: their back button returns home. */
+  /** Tools reached from the CUMIE home (Ibadah, Chat), not from CUMIE Laut: their back button returns home. */
   function homeTool(id) { var t = F.get(id); return !!t && (t.cat === 'prayer' || t.cat === 'chat'); }
 
   function buildSidebar() {
     var html = '<a class="brand" href="#/"><svg class="logo"><use href="#logo"/></svg><span class="wordmark"><b translate="no">CUMIE</b><small>' + ui.esc(MEIKO.t('tagline')) + '</small></span></a>';
     html += '<div class="nav-group" data-group="home"><a href="#/" data-nav="home">' + icon('i-home') + MEIKO.t('nav.home') + '</a></div>';
-    html += '<div class="nav-group" data-group="darat"><a href="darat/" data-nav="darat">' + icon('i-route') + 'Land Navigation</a></div>';
-    html += '<div class="nav-group" data-group="laut"><a href="#/laut" data-nav="laut">' + icon('i-anchor') + 'Sea Navigation</a></div>';
+    html += '<div class="nav-group" data-group="darat"><a href="darat/" data-nav="darat">' + icon('i-route') + 'CUMIE Darat</a></div>';
+    html += '<div class="nav-group" data-group="laut"><a href="#/laut" data-nav="laut">' + icon('i-anchor') + 'CUMIE Laut</a></div>';
     seaCats().forEach(function (c) {
       var tools = F.inCategory(c.id);
       html += '<div class="nav-group" data-group="' + c.id + '"><a href="' + catHref(c) + '" data-nav="' + c.id + '">' + icon(c.icon) + ui.esc(MEIKO.t('cat.' + c.id)) + '</a>';
@@ -76,7 +76,7 @@
         catch (e) { console.error(e); view.innerHTML = ui.notice('err', '<b>Something went wrong loading this tool.</b> ' + ui.esc(e.message)); }
       }
       MEIKO.storage.set('recent', [route.tool].concat((MEIKO.storage.get('recent', []) || []).filter(function (x) { return x !== route.tool; })).slice(0, 4));
-    } else if (route.name === 'laut') { title = 'Sea Navigation'; renderLaut(); }
+    } else if (route.name === 'laut') { title = 'CUMIE Laut'; renderLaut(); }
     else renderHome();
     document.body.classList.toggle('is-home', route.name === 'home');
     ui.$('#pageTitle').textContent = route.name === 'home' ? 'CUMIE' : title;
@@ -97,8 +97,8 @@
   function renderHome() {
     var nick = MEIKO.auth && MEIKO.auth.nickname && MEIKO.auth.nickname(), v = MEIKO.vessel && MEIKO.vessel.get();
     var big = [
-      ['darat/', 'home-darat', '🚗', 'Land Navigation', 'Road map, routes, people online'],
-      ['#/laut', 'home-laut', '⚓', 'Sea Navigation', 'Sea map, track planner, ports, GPS'],
+      ['darat/', 'home-darat', '🚗', 'CUMIE Darat', 'Road map, routes, people online'],
+      ['#/laut', 'home-laut', '⚓', 'CUMIE Laut', 'Sea map, track planner, ports, GPS'],
       ['#/t/ibadah', 'home-ibadah', '🕋', 'Prayer', 'Qibla finder and Maghrib time'],
       ['#/t/fleet', 'home-chat', '💬', 'Chat', 'Group chat and private messages']
     ];
@@ -118,8 +118,7 @@
     }
   }
 
-  /* ---------- Navigasi Laut home (the former CUMIE dashboard) ---------- */
-  var QUICK = ['map', 'track', 'distance', 'ports', 'rhumb', 'gps', 'merpass', 'sun'];
+  /* ---------- CUMIE Laut home (the former CUMIE dashboard) ---------- */
   function tile(t) { return '<a class="tile" href="#/t/' + t.id + '"><div class="ico">' + icon(t.icon) + '</div><b>' + ui.esc(t.title) + '</b><span>' + ui.esc(t.desc) + '</span></a>'; }
 
   function renderLaut() {
@@ -138,7 +137,6 @@
       '<div class="search">' + icon('i-search') + '<input type="search" placeholder="Search tools — e.g. track, qibla, knots, sunrise" aria-label="Search tools" data-search></div>' +
       '<div data-search-results></div>' +
       '<div data-home-main>' +
-        '<div class="section-title">Quick access</div><div class="tiles">' + QUICK.map(function (id) { return F.get(id); }).filter(Boolean).map(tile).join('') + '</div>' +
         '<div class="section-title">Categories</div><div class="cat-list">' + cats + '</div>' +
       '</div>' + ui.disclaimer();
 

@@ -1,5 +1,5 @@
 /*
- * CUMIE — Fleet & Chat.
+ * CUMIE — Chat.
  * Every signed-in user joins the public fleet automatically (v1.13.0), so online vessels see each other on a map
  * (name, avatar, COG/SOG, last seen) and can start a private chat. A private group with its own code is optional.
  * No CUMIE server: messages go through public Nostr relays, encrypted with a key derived from the group code
@@ -286,7 +286,7 @@
   }
   function peerName(id) { return (st.peers[id] && st.peers[id].name) || st.dmName[id] || ('Vessel ' + C.fleet.shortId(id)); }
   function join(code) {
-    if (!supported()) return Promise.reject(new Error('This browser cannot run Fleet & Chat.'));
+    if (!supported()) return Promise.reject(new Error('This browser cannot run Chat.'));
     code = C.fleet.normCode(code);
     if (!C.fleet.codeOk(code)) return Promise.reject(new Error('The group code needs at least 8 letters or digits.'));
     leave(true);
@@ -392,9 +392,9 @@
     st.noticing = true;
     setShare(true);
     ui.sheet({ title: 'Your vessel is visible on the map', html:
-      '<p>All CUMIE vessels that are online now see each other automatically on the Map and in Fleet &amp; Chat, without a group code.</p>' +
+      '<p>All CUMIE vessels that are online now see each other automatically on the Map and in Chat, without a group code.</p>' +
       '<p>Other users see your position, course (COG), speed (SOG), nickname and vessel avatar, updated every 30 seconds while CUMIE is open. Your email is never shown.</p>' +
-      '<p class="small muted">You can hide your position at any time in Fleet &amp; Chat → Share my position. Private chats are end-to-end encrypted. See the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>' +
+      '<p class="small muted">You can hide your position at any time in Chat → Share my position. Private chats are end-to-end encrypted. See the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>' +
       '<div class="actions"><button class="btn btn-primary" data-ok>' + icon('i-check') + 'Got it</button><button class="btn btn-ghost" data-hide>Hide my position</button></div>',
       onMount: function (body, close) {
         ui.$('[data-ok]', body).addEventListener('click', function () { close(); });
@@ -488,7 +488,7 @@
     var title = 'Laporan kapal ' + C.fleet.shortId(id), body = 'ID kapal: ' + id + '\nNama yang terlihat: ' + name + '\nApa yang terjadi (tanpa data pribadi Anda):\n';
     return 'https://github.com/aryameiko/meiko/issues/new?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
   }
-  /** Show the other online vessels on the main Map too. Tap one → its data and Chat (opens Fleet & Chat). */
+  /** Show the other online vessels on the main Map too. Tap one → its data and Chat (opens Chat). */
   function attachMap(ctl) {
     if (!ctl || !ctl.map || !ctl.L) return { destroy: function () {} };
     var lay = markerLayer(ctl, function (id) {
@@ -518,7 +518,7 @@
   MEIKO.features.register({
     id: 'fleet', cat: 'chat', order: 4, icon: 'i-chat', title: 'Chat',
     desc: 'Group chat and private messages with everyone on CUMIE, on land and at sea', keywords: 'chat obrolan fleet group armada kapal lain posisi teman pesan message darat laut',
-    lead: 'One chat for all of CUMIE: Navigasi Darat and Navigasi Laut users see each other on the maps and talk here. No code needed. Only your nickname and avatar are shown, never your email.',
+    lead: 'One chat for all of CUMIE: CUMIE Darat and CUMIE Laut users see each other on the maps and talk here. No code needed. Only your nickname and avatar are shown, never your email.',
     render: function (view) {
       var c = cfg(), handover = null;
       try { handover = JSON.parse(sessionStorage.getItem('cumie:chat') || 'null'); sessionStorage.removeItem('cumie:chat'); } catch (e) {}
@@ -547,7 +547,7 @@
         '<input class="input" data-msg maxlength="500" placeholder="Type a message" autocomplete="off" enterkeyhint="send"><button class="btn btn-primary" type="submit">Send</button></form></div>' +
         '<div class="actions"><button type="button" class="btn btn-ghost" data-leave>' + icon('i-x') + '<span data-leave-label>Leave group</span></button></div></div>';
       view.innerHTML = ui.pageHead(this) + '<div data-fleet-page class="fleet-page">' + live + setup +
-        ui.notice('warn', '<b>Not a safety system.</b> Fleet & Chat needs internet on both sides and uses free public relays that can be slow or down. For distress and collision avoidance use VHF (Ch 16 / DSC) and AIS.') +
+        ui.notice('warn', '<b>Not a safety system.</b> Chat needs internet on both sides and uses free public relays that can be slow or down. For distress and collision avoidance use VHF (Ch 16 / DSC) and AIS.') +
         ui.help('How it works and privacy', '<p><b>Public fleet.</b> Everyone signed in to CUMIE joins it automatically, so vessels that are online see each other without a code. Anyone using CUMIE can see the nickname, vessel and (only if you share it) position of the vessels in it. Your position is shared by default; switch <b>Share my position</b> off to hide it. <b>General Group</b> is one chat room for everyone, no code: join it under Chat. It is not private and not moderated; tap a name to <b>Block</b> or <b>Report</b> a vessel.</p>' +
           '<p>CUMIE has no server of its own. Messages travel through free public <b>Nostr relays</b>, encrypted, so the relays see only scrambled data. In a <b>private group</b> the key is made from the group code: anyone who knows the code can read the group, so share it only with people you trust. The public fleet\'s key is given only to signed-in CUMIE accounts (it is not in the app\'s code), so people without a CUMIE account cannot read positions or General Group. Anyone who creates a CUMIE account can.</p>' +
           '<p>Your position is sent only while <b>Share my position</b> is on, every 30 seconds, and only while CUMIE is open. Phones pause web apps in the background, so others may see you as offline. <b>Private chat</b>: tap a vessel on the map or in the list, then <b>Chat</b>. No extra code is needed. It is encrypted a second time with a key only your device and theirs can compute, so nobody else, including other vessels in the fleet, can read it. For very sensitive information you can optionally compare the number under <i>Verify</i> by VHF or phone. Relays and group members can still see <i>that</i> you sent a private message and when, but not to whom or what it says. Anyone who gets hold of an unlocked phone can read its messages.</p><p>Positions are not stored by the relays; recent chat (up to 2 days) is, so people who join later can read it. The last 100 messages are also kept on this device.</p><p><b>Photos and files</b> (the paperclip) are encrypted like messages (private ones end-to-end) and sent in small parts of 16 KB, because public relays refuse large messages. Photos are compressed to about 300 KB; other files can be up to 512 KB. A 300 KB photo takes about 20 parts and roughly 6–10 seconds; keep CUMIE open until it says sent. Some relays limit how fast you may send, so a large file can arrive incomplete. Received files are kept in this browser\'s storage for 3 days.</p>' +
@@ -568,7 +568,7 @@
         $('[data-setup]').hidden = joined && !pub; $('[data-live]').hidden = !joined;
         $('[data-pubjoin-box]').hidden = joined || st.joining;
         var pe = $('[data-puberr]'); pe.hidden = !pubErr || joined; pe.textContent = pubErr;
-        $('[data-offline-note]').innerHTML = navigator.onLine === false ? ui.notice('warn', 'You are offline. Fleet & Chat needs an internet connection.', 'i-wifi-off') : '';
+        $('[data-offline-note]').innerHTML = navigator.onLine === false ? ui.notice('warn', 'You are offline. Chat needs an internet connection.', 'i-wifi-off') : '';
         if (joined) {
           $('[data-codelabel]').textContent = pub ? 'Fleet' : 'Private group';
           $('[data-codeview]').textContent = pub ? 'All CUMIE vessels online' : st.code;
@@ -702,7 +702,7 @@
       $('[data-name]').addEventListener('input', function (e) { saveCfg({ name: e.target.value.trim() }); });
       $('[data-relays]').addEventListener('change', function (e) { saveCfg({ relays: e.target.value.trim() }); if (st.client) join(cfg().code).catch(function (er) { ui.toast(er.message); }); });
       $('[data-join]').addEventListener('click', function () {
-        if (!supported()) { ui.toast('This browser cannot run Fleet & Chat.'); return; }
+        if (!supported()) { ui.toast('This browser cannot run Chat.'); return; }
         var btn = this; btn.disabled = true;
         join($('[data-code]').value).then(function () { btn.disabled = false; }, function (e) { btn.disabled = false; ui.toast(e.message); });
       });
@@ -712,7 +712,7 @@
       function setNS(v) { saveCfg({ ns: v }); beat(); paintStatus(); var x = v != null && C.fleet.navStatus(v); ui.toast(x ? 'Status: ' + x.label : 'Status cleared'); }
       $('[data-share]').addEventListener('change', function (e) { setShare(e.target.checked); });
       $('[data-share-code]').addEventListener('click', function () {
-        var code = cfg().code, text = 'Join my CUMIE group: open Fleet & Chat at ' + location.origin + location.pathname + ' and enter the code ' + code;
+        var code = cfg().code, text = 'Join my CUMIE group: open Chat at ' + location.origin + location.pathname + ' and enter the code ' + code;
         if (navigator.share) navigator.share({ title: 'CUMIE group', text: text }).catch(function () {}); else ui.copy(code);
       });
       $('[data-chatform]').addEventListener('submit', function (e) {

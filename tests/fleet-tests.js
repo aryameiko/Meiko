@@ -1,5 +1,5 @@
 /*
- * Fleet & Chat tests (async). Uses an in-memory Nostr relay, no network.
+ * Chat tests (async). Uses an in-memory Nostr relay, no network.
  * Run by tests/run-tests.js; can also run alone:  node tests/fleet-tests.js
  */
 'use strict';

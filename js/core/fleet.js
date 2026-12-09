@@ -1,5 +1,5 @@
 /*
- * CUMIE core — Fleet & Chat over public Nostr relays (no server of our own, no account).
+ * CUMIE core — Chat over public Nostr relays (no server of our own, no account).
  *  - A group code is the shared secret. From it we derive (PBKDF2-SHA256) an AES-GCM key and a public
  *    "room tag". Relays only see the tag and ciphertext; positions and messages are readable only with the code.
  *  - Each device has its own random signing key (secp256k1 schnorr, as Nostr requires). It is not an account.
