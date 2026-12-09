@@ -917,3 +917,36 @@ body.chat-open { overflow: hidden; }
 .wp-d { flex: none; text-align: right; font-weight: 600; font-size: 14px; display: flex; flex-direction: column; }
 .wp-d small { color: var(--accent); font-weight: 600; font-size: 12px; }
 .worship-card { padding: 16px 14px; }
+
+/* Ibadah: religions, events, prayer times, map */
+.rel-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.rel { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 6px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; min-width: 0; }
+.rel.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.rel-e { font-size: 20px; line-height: 1; }
+.rel-hint { padding: 8px 4px; }
+@media (min-width: 720px) { .rel-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.ibadah-tabs button { min-width: 0; }
+.ibadah-tabs button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-list { display: flex; flex-direction: column; }
+.ev { display: flex; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--border); }
+.ev:last-child { border-bottom: 0; }
+.ev-date { flex: 0 0 44%; display: flex; flex-direction: column; font-size: 14px; }
+.ev-date small, .ev-name .badge { color: var(--muted); }
+.ev-name { flex: 1; min-width: 0; font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ev-name .badge { font-size: 11px; }
+.st-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 4px 0 10px; }
+.st-grid.st3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.st { display: flex; flex-direction: column; align-items: center; padding: 10px 4px; border-radius: 12px; border: 1px solid var(--border); font-size: 13px; }
+.st b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.st.minor { opacity: .75; }
+.st.next { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.st.next b { color: var(--accent); }
+.worship-map { height: 300px; border-radius: 14px; overflow: hidden; margin: 12px 0; border: 1px solid var(--border); }
+.wmk span { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); font-size: 17px; }
+.wpop { display: flex; flex-direction: column; gap: 4px; min-width: 140px; }
+.wpop .btn { margin-top: 4px; }
+.seg.ibadah-tabs { display: grid; overflow: hidden; }
+.seg.ibadah-tabs button { display: inline-flex; align-items: center; justify-content: center; padding-left: 4px; padding-right: 4px; gap: 5px; font-size: 14px; }
+@media (max-width: 380px) { .seg.ibadah-tabs button svg.i { display: none; } }
+@media (max-width: 480px) { .seg.ibadah-tabs.tabs4 button svg.i { display: none; } .seg.ibadah-tabs.tabs4 button { font-size: 13px; } }
+@media (max-width: 380px) { .rel { gap: 5px; font-size: 13px; padding: 11px 4px; } .rel-e { font-size: 18px; } }

@@ -70,8 +70,28 @@
     };
   }
 
+  /**
+   * The five daily prayers (plus Imsak and sunrise) with commonly cited Kemenag RI parameters:
+   * Subuh Sun −20°, Isya −18°, Ashar shadow = object length + noon shadow (Shafi'i), Dzuhur after transit,
+   * Maghrib at sunset; 2 min ihtiyat on each (sunrise 2 min earlier); Imsak = Subuh − 10 min.
+   * NOT verified against an official Kemenag schedule (see VERIFICATION STATUS above). Instants in UTC ms.
+   */
+  function times(date, lat, lon, tz, opts) {
+    opts = opts || {};
+    var ih = 2 * 60000, sun = solar.sunTimes(date, lat, lon, tz, { heightM: opts.heightM });
+    var noon = solar.transit(date, lon, tz), decl = solar.sunPosition(noon).declination;
+    function ev(alt, side) { var e = solar.altitudeEvent(date, lat, lon, tz, alt, side); return e.utcMs || null; }
+    var asharAlt = Math.atan(1 / (1 + Math.tan(Math.abs(lat - decl) * Math.PI / 180))) * 180 / Math.PI;
+    var subuh = ev(-20, -1), isya = ev(-18, +1), ashar = ev(asharAlt, +1);
+    function plus(t, ms) { return t == null ? null : t + ms; }
+    return {
+      imsak: plus(subuh, ih - 10 * 60000), subuh: plus(subuh, ih), terbit: plus(sun.sunrise, -ih), dzuhur: noon + ih,
+      ashar: plus(ashar, ih), maghrib: plus(sun.sunset, ih), isya: plus(isya, ih)
+    };
+  }
+
   /** Round an instant UP to the next whole minute (conventional for published prayer times). */
   function ceilMinute(utcMs) { return Math.ceil(utcMs / 60000) * 60000; }
 
-  return { METHODS: METHODS, maghrib: maghrib, ceilMinute: ceilMinute };
+  return { METHODS: METHODS, maghrib: maghrib, times: times, ceilMinute: ceilMinute };
 });

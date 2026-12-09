@@ -1617,3 +1617,34 @@ Choose what to look for.
 Nearby places of worship, Qibla and Maghrib time
 Nearby places of worship (Ibadah)
 OpenStreetMap data (ODbL) via the public Overpass API (overpass-api.de, FOSSGIS; fallback overpass.private.coffee).
+Nearby
+Catholic church
+Klenteng / Litang
+Search near me
+Salat
+Schedule
+Calendar
+Tomorrow
+days
+estimate
+national holiday
+Holidays and feast days
+No dates yet.
+National holidays follow the SKB 3 Menteri for 2026 and 2027. Dates marked "estimate" are computed on your phone or set in advance; the religious authorities decide the final date (for Islamic holidays, after the sidang isbat).
+Prayer times today
+Computed on your phone with commonly used Kemenag RI parameters (Subuh −20°, Isya −18°, 2 minutes ihtiyat). This is an estimate: always follow the official schedule of your local mosque or Kemenag.
+Tap the button below to compute the times for where you are.
+Sunday service
+Service times differ from church to church. Find a church nearby and check its schedule.
+Sunday Mass
+Mass times differ from parish to parish. Find a church nearby and check its schedule.
+Purnama and Tilem
+Purnama and Tilem are estimated from the full and new moon (WITA). The Balinese calendar (kalender Saka Bali) can differ by a day; follow the Parisada and your pura.
+Uposatha days
+Uposatha falls on the new moon, full moon and the two quarter moons. Estimated from the moon; your vihara or tradition may use a different calendar.
+Ce It and Cap Go
+Prayers at the klenteng or litang on the 1st and 15th day of each Chinese lunar month. Estimated from the new moon (UTC+8); check with your klenteng or MATAKIN.
+Choose your religion to see nearby places of worship, worship times and the calendar.
+For every religion: places of worship, worship times, calendar
+For every religion: nearby places of worship, worship times and calendar
+nearby

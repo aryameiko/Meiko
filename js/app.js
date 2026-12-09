@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  MEIKO.VERSION = '2.4.0';
+  MEIKO.VERSION = '2.5.0';
   var ui = MEIKO.ui, F = MEIKO.features, icon = ui.icon, C = window.MeikoCore;
   var view = ui.$('#view'), cleanup = null, clockTimer = null, deferredInstall = null;
 
@@ -99,7 +99,7 @@
     var big = [
       ['darat/', 'home-darat', '🚗', 'CUMIE Darat', 'Road map, routes, people online'],
       ['#/laut', 'home-laut', '⚓', 'CUMIE Laut', 'Sea map, track planner, ports, GPS'],
-      ['#/t/ibadah', 'home-ibadah', '🙏', 'Prayer', 'Nearby places of worship, Qibla and Maghrib time'],
+      ['#/t/ibadah', 'home-ibadah', '🙏', 'Prayer', 'For every religion: places of worship, worship times, calendar'],
       ['#/t/fleet', 'home-chat', '💬', 'Chat', 'Group chat and private messages']
     ];
     view.innerHTML =

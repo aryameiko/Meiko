@@ -4,7 +4,7 @@
  * cache-first with a background refresh ("stale-while-revalidate") for same-origin GET requests.
  * Bump CACHE_VERSION whenever any file changes so clients pick up the new version.
  */
-var CACHE_VERSION = 'meiko-v2.4.0'; // the 'meiko-' prefix is kept so old caches are cleaned up
+var CACHE_VERSION = 'meiko-v2.5.0'; // the 'meiko-' prefix is kept so old caches are cleaned up
 var ASSETS = [
   './', 'index.html', 'js/theme-boot.js', 'manifest.json', 'css/style.css',
   'assets/icons/logo.webp', 'assets/icons/favicon-64.png', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/icon-maskable-512.png', 'assets/icons/apple-touch-icon.png', 'assets/icons/apple-touch-icon-152.png', 'assets/icons/apple-touch-icon-167.png', 'assets/bg-compass.svg',
@@ -12,7 +12,7 @@ var ASSETS = [
   'js/data/ports-data.js', 'js/data/distance-tables.js',
   'js/i18n.js', 'js/region.js', 'js/lang/strings.js', 'js/lang/id.js', 'js/lang/ms.js', 'js/lang/tl.js', 'js/lang/vi.js', 'js/lang/th.js', 'js/lang/zh.js', 'js/storage.js', 'js/settings.js', 'js/features.js', 'js/ui.js', 'js/gps.js',
   'js/modules/navigation.js', 'js/modules/calculator.js', 'js/modules/converter.js', 'js/modules/astronomy.js',
-  'js/modules/prayer.js', 'js/modules/qibla.js', 'js/modules/worship.js', 'js/modules/ibadah.js', 'js/modules/position.js', 'js/modules/settings.js', 'js/modules/vessel.js', 'js/modules/track.js', 'js/modules/livenav.js', 'js/modules/map.js', 'js/modules/fleet.js',
+  'js/modules/prayer.js', 'js/modules/qibla.js', 'js/core/lunar.js', 'js/data/holidays.js', 'js/modules/worship.js', 'js/modules/ibadah.js', 'js/modules/position.js', 'js/modules/settings.js', 'js/modules/vessel.js', 'js/modules/track.js', 'js/modules/livenav.js', 'js/modules/map.js', 'js/modules/fleet.js',
   'js/app.js',
   'assets/vendor/leaflet/leaflet.js', 'assets/vendor/leaflet/leaflet.css', 'assets/vendor/topojson/topojson-client.min.js',
   'assets/data/countries-50m.json'

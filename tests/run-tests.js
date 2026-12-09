@@ -518,6 +518,26 @@ test('Ports: no position more than 4 km inland (Natural Earth 10m coast; river p
   assert.deepStrictEqual(estimates.sort(), ['id-miangas', 'id-ranai', 'id-tratai', 'tl-dili']);
 });
 
+console.log('\nIbadah calendars');
+test('Moon phases match published times (2026: new 17 Feb 12:01, full 3 Mar 11:38, full 31 May 08:45 UTC) within 10 min', function () {
+  var L = core('lunar'), ps = L.phases(Date.UTC(2026, 1, 1), Date.UTC(2026, 5, 30));
+  function find(type, y, m, d) { return ps.filter(function (p) { var x = new Date(p.at); return p.type === type && x.getUTCFullYear() === y && x.getUTCMonth() + 1 === m && x.getUTCDate() === d; })[0]; }
+  near(find('new', 2026, 2, 17).at, Date.UTC(2026, 1, 17, 12, 1), 600000, 'new moon');
+  near(find('full', 2026, 3, 3).at, Date.UTC(2026, 2, 3, 11, 38), 600000, 'full moon');
+  near(find('full', 2026, 5, 31).at, Date.UTC(2026, 4, 31, 8, 45), 600000, 'full moon');
+});
+test('Easter (Gregorian) and Galungan (210-day cycle)', function () {
+  var L = core('lunar');
+  assert.strictEqual(L.easter(2026), '2026-04-05'); assert.strictEqual(L.easter(2027), '2027-03-28'); assert.strictEqual(L.easter(2024), '2024-03-31');
+  assert.deepStrictEqual(L.galungan('2024-01-01', '2025-12-31'), ['2024-02-28', '2024-09-25', '2025-04-23', '2025-11-19']);
+});
+test('Prayer times Jakarta 9 Dec 2026 (Kemenag-style) within 2 min of the usual Kemenag Jakarta schedule', function () {
+  var t = core('prayer').times({ y: 2026, m: 12, d: 9 }, -6.1754, 106.8272, 7);
+  function hm(ms) { var d = new Date(ms + 7 * 3600000); return d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60; }
+  near(hm(t.subuh), 4 * 60 + 7, 2, 'subuh'); near(hm(t.dzuhur), 11 * 60 + 47, 2, 'dzuhur'); near(hm(t.ashar), 15 * 60 + 14, 2, 'ashar');
+  near(hm(t.maghrib), 18 * 60 + 2, 2, 'maghrib'); near(hm(t.isya), 19 * 60 + 18, 2, 'isya');
+});
+
 console.log('\nChat');
 require('./fleet-tests.js')(function (name, fn) {
   return Promise.resolve().then(fn).then(function () { passed++; console.log('  ✓ ' + name); }, function (e) { failed++; console.log('  ✗ ' + name + '\n      ' + e.message); });
