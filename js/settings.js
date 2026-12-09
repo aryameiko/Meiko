@@ -5,7 +5,7 @@
   'use strict';
   var deviceTz = -new Date().getTimezoneOffset() / 60;
   var DEFAULTS = {
-    theme: 'system',          // system | light | dark
+    theme: 'dark',            // dark (navy, default) | light ('system' from older versions = dark)
     distUnit: 'nm',           // nm | km
     speedUnit: 'kn',          // kn | kmh | ms | mph
     timeFormat: '24',         // 24 | 12
@@ -22,11 +22,10 @@
 
   function applyTheme() {
     var root = document.documentElement;
-    if (state.theme === 'light' || state.theme === 'dark') root.setAttribute('data-theme', state.theme);
-    else root.removeAttribute('data-theme');
-    var dark = state.theme === 'dark' || (state.theme === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    var dark = state.theme !== 'light';
+    root.setAttribute('data-theme', dark ? 'dark' : 'light');
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#07111F' : '#0B1F3A');
+    if (meta) meta.setAttribute('content', '#0B1F3A');
   }
 
   MEIKO.settings = {

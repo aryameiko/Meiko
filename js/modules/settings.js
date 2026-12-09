@@ -20,7 +20,7 @@
         '<div class="tool-grid"><div class="stack">' +
         '<div class="card card-pad form-gap"><div class="card-title">' + icon('i-sun') + 'Appearance</div>' +
         '<label class="field"><span>' + icon('i-globe') + ' Language</span><select data-langsel>' + MEIKO.region.langOptions(MEIKO.i18n.lang()) + '</select><small class="hint" translate="no">Bahasa · Language · Ngôn ngữ · ภาษา · 语言</small></label>' +
-        '<div class="field"><span>Theme</span>' + seg('theme', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], s.theme) + '</div></div>' +
+        '<div class="field"><span>Theme</span>' + seg('theme', [['dark', 'Dark'], ['light', 'Light']], s.theme === 'light' ? 'light' : 'dark') + '</div></div>' +
         '<div class="card card-pad form-gap"><div class="card-title">' + icon('i-ruler') + 'Units & formats</div>' +
         '<div class="field"><span>Default distance unit</span>' + seg('distUnit', [['nm', 'Nautical miles'], ['km', 'Kilometres']], s.distUnit) + '</div>' +
         '<div class="field"><span>Default speed unit</span>' + seg('speedUnit', [['kn', 'Knots'], ['kmh', 'km/h'], ['ms', 'm/s'], ['mph', 'mph']], s.speedUnit) + '</div>' +

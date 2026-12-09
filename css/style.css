@@ -63,8 +63,8 @@
   }
 }
 :root[data-theme="dark"] {
-  --bg: #07111F; --surface: #0D1A2C; --surface-2: #112135; --surface-sunken: #0A1626;
-  --text: #E7EDF5; --text-2: #BCC8D8; --muted: #8899B0; --border: #1C2D45; --border-strong: #2A3F5E;
+  --bg: #0A1B33; --surface: #10264A; --surface-2: #142D55; --surface-sunken: #0B1F3D;
+  --text: #E9EEF6; --text-2: #C3CEDD; --muted: #93A4BC; --border: #1F3A63; --border-strong: #2C4C7C;
   --primary: #D4B24C; --primary-ink: #0B1F3A; --accent: #D4B24C; --accent-ink: #0B1F3A; --accent-soft: #2A2410;
   --ok: #5BC48F; --ok-soft: #0F2A1E; --warn: #E7B657; --warn-soft: #2B220E; --danger: #F08A82; --danger-soft: #2E1414;
   --shadow-sm: none; --shadow: 0 0 0 1px rgba(255,255,255,.02); --shadow-lg: 0 12px 40px rgba(0,0,0,.5);
@@ -811,26 +811,44 @@ html.i18n-wait body { visibility: hidden; }
 .ani-mk.right svg text { transform: scaleX(-1); transform-box: fill-box; transform-origin: center; }
 .vsl-top-pv .ani-mk { width: 34px; height: 34px; }
 
+/* ---------- CUMIE navy theme: faint compass emblem behind every page ---------- */
+:root[data-theme="dark"] body {
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgba(201,162,39,.10), transparent 55%),
+    linear-gradient(175deg, #11294B 0%, #0A1B33 45%, #071528 100%) fixed;
+}
+:root[data-theme="dark"] body::before {
+  content: ""; position: fixed; z-index: 0; pointer-events: none;
+  width: min(140vw, 980px); aspect-ratio: 1; left: 50%; top: 56%; transform: translate(-50%, -50%);
+  background: url(../assets/bg-compass.svg) center / contain no-repeat; opacity: .06;
+}
+:root[data-theme="dark"] .app { position: relative; z-index: 1; }
+
 /* ---------- CUMIE home ---------- */
 body.is-home .topbar .title { visibility: hidden; }
-.cumie-hero { display: flex; align-items: center; gap: 14px; padding: 18px 16px; border-radius: 20px; background: linear-gradient(135deg, #0e7c86, #0B1F3A); color: #fff; margin-bottom: 16px; }
-.cumie-logo { width: 64px; height: 64px; border-radius: 16px; flex: none; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+.cumie-hero { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 20px; color: #fff; margin-bottom: 16px;
+  background: radial-gradient(120% 140% at 100% 0%, rgba(201,162,39,.18), transparent 50%), linear-gradient(160deg, #1A3863, #0B1F3A);
+  border: 1px solid rgba(201,162,39,.35); box-shadow: 0 12px 40px rgba(6,20,39,.35); }
+.cumie-logo { width: 84px; height: 84px; flex: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,.35)); }
 .cumie-hi { min-width: 0; flex: 1; }
 .cumie-name { font-weight: 800; font-size: 26px; letter-spacing: .18em; }
-.cumie-greet { opacity: .9; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cumie-av { width: 92px; flex: none; }
+.cumie-greet { color: #C3CEDD; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cumie-greet b { color: #fff; }
+.cumie-tag { margin-top: 4px; font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: #E9D18A; }
+.cumie-av { width: 84px; flex: none; }
 .cumie-av svg { width: 100%; height: auto; display: block; }
 .cumie-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (min-width: 900px) { .cumie-grid { grid-template-columns: repeat(4, 1fr); } }
-.cumie-choice { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 150px; padding: 16px; border-radius: 20px; color: #fff; text-decoration: none; box-shadow: var(--shadow-sm); transition: transform .12s; }
+.cumie-choice { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 150px; padding: 16px; border-radius: 20px; color: #fff; text-decoration: none; transition: transform .12s;
+  background: linear-gradient(160deg, rgba(26,56,99,.95), rgba(11,31,58,.95)); border: 1px solid rgba(255,255,255,.09); box-shadow: 0 6px 20px rgba(6,20,39,.25); }
 .cumie-choice:active { transform: scale(.98); }
-.cumie-choice .cc-ico { font-size: 40px; line-height: 1; margin-bottom: auto; }
+.cumie-choice .cc-ico { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 26px; line-height: 1; margin-bottom: auto; }
 .cumie-choice b { font-size: 18px; }
-.cumie-choice small { opacity: .9; font-size: 12.5px; line-height: 1.3; }
-.home-darat { background: linear-gradient(160deg, #13a3a3, #0e7c86); }
-.home-laut { background: linear-gradient(160deg, #2F80C8, #0B1F3A); }
-.home-ibadah { background: linear-gradient(160deg, #2fa36b, #1E7A4F); }
-.home-chat { background: linear-gradient(160deg, #f0a43a, #d0702a); }
+.cumie-choice small { color: #A9B8CC; font-size: 12.5px; line-height: 1.3; }
+.home-darat .cc-ico { background: #1E7A4F; }
+.home-laut .cc-ico { background: #2F6FB5; }
+.home-ibadah .cc-ico { background: #8A6D12; }
+.home-chat .cc-ico { background: #C25A2C; }
 .cc-badge { position: absolute; top: 12px; right: 12px; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: #d63031; color: #fff; font-size: 13px; font-weight: 700; line-height: 24px; text-align: center; }
 .cumie-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 8px; }
 .cumie-links a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; font-size: 14px; }
@@ -838,5 +856,5 @@ body.is-home .topbar .title { visibility: hidden; }
 .ibadah-tabs { margin-bottom: 14px; }
 .ibadah-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .ibadah-tabs .i { width: 16px; height: 16px; }
-.onb-logo { width: 96px; height: 96px; border-radius: 24px; display: block; margin: 0 auto; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
+.onb-logo { width: 160px; height: 160px; display: block; margin: 0 auto; filter: drop-shadow(0 6px 16px rgba(0,0,0,.35)); }
 .onb-wordmark { text-align: center; font-weight: 800; font-size: 30px; letter-spacing: .24em; margin-top: 10px; color: #E9D18A; }

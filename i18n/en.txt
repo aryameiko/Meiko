@@ -1571,3 +1571,5 @@ e.g. Si Cumi
 Land • Sea • Prayer • Chat
 Land and sea navigation, prayer tools and chat (formerly MEIKO). Version
 MEIKO is now CUMIE, and the Privacy Policy and Terms have been updated. New: Navigasi Darat (road map, place search and routes from Photon and FOSSGIS servers), sea-animal avatars, and one network where land and sea users see each other on the maps and in Chat. Please read and agree to continue.
+Search tools — e.g. track, qibla, knots, sunrise
+Register with your email, then choose a nickname and your avatar. Other CUMIE users see your nickname and avatar on the maps and in Chat, never your email.

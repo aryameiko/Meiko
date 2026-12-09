@@ -240,3 +240,7 @@ tests/run-tests.js       node tests for the core modules
 - Core maths is DOM-free and runs in Node, so it can be reused for PDF export or a server.
 
 When you change any file, bump `CACHE_VERSION` in `service-worker.js` so installed copies update.
+
+## Logo
+
+The CUMIE logo (squid captain) was designed by the app owner (Meiko) with an AI image tool and is owned by them. It is not covered by the code licence; do not reuse it in other apps.

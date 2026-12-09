@@ -75,14 +75,14 @@
     var s = STEPS[step], h = '';
     if (reconsent) {
       s = 'consent';
-      h = '<div class="onb-hero"><img class="onb-logo" src="assets/icons/icon.svg" alt="" width="96" height="96"><div class="onb-wordmark" translate="no">CUMIE</div></div>' +
+      h = '<div class="onb-hero"><img class="onb-logo" src="assets/icons/logo.webp" alt="CUMIE" width="160" height="160"></div>' +
         '<h1>Privacy &amp; Terms</h1><p class="onb-sub">MEIKO is now CUMIE, and the Privacy Policy and Terms have been updated. New: Navigasi Darat (road map, place search and routes from Photon and FOSSGIS servers), sea-animal avatars, and one network where land and sea users see each other on the maps and in Chat. Please read and agree to continue.</p>' +
         consentCheck() + '<small class="hint" data-err></small>' +
         '<button class="btn btn-primary onb-next" data-agree>Agree &amp; continue</button>';
     } else if (s === 'welcome') {
       h = '<label class="onb-lang"><span>' + icon('i-globe') + '<span class="sr-only">Language</span></span><select data-lang aria-label="Language">' + MEIKO.region.langOptions(MEIKO.i18n.lang()) + '</select></label>' +
-        '<div class="onb-hero"><img class="onb-logo" src="assets/icons/icon.svg" alt="" width="96" height="96"><div class="onb-wordmark" translate="no">CUMIE</div><div class="onb-tag">' + esc(MEIKO.t('tagline')) + '</div></div>' +
-        '<h1>Welcome aboard</h1><p class="onb-sub">Register with your email, then choose a nickname and your vessel. Other vessels in Fleet &amp; Chat see your nickname and vessel, never your email.</p>' +
+        '<div class="onb-hero"><img class="onb-logo" src="assets/icons/logo.webp" alt="CUMIE" width="160" height="160"><div class="onb-tag">' + esc(MEIKO.t('tagline')) + '</div></div>' +
+        '<h1>Welcome aboard</h1><p class="onb-sub">Register with your email, then choose a nickname and your avatar. Other CUMIE users see your nickname and avatar on the maps and in Chat, never your email.</p>' +
         '<button class="btn btn-primary onb-next" data-next>Get started</button>' +
         (FB ? '<button class="btn btn-ghost onb-alt" data-signin>I already have an account</button>' : '');
     } else if (s === 'account') {

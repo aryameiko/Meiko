@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  MEIKO.VERSION = '2.0.0';
+  MEIKO.VERSION = '2.1.0';
   var ui = MEIKO.ui, F = MEIKO.features, icon = ui.icon, C = window.MeikoCore;
   var view = ui.$('#view'), cleanup = null, clockTimer = null, deferredInstall = null;
 
@@ -104,8 +104,8 @@
     ];
     view.innerHTML =
       '<section class="cumie-hero">' +
-        '<img class="cumie-logo" src="assets/icons/icon.svg" alt="" width="64" height="64">' +
-        '<div class="cumie-hi"><div class="cumie-name" translate="no">CUMIE</div>' + (nick ? '<div class="cumie-greet"><span>Hello</span>, <b translate="no">' + ui.esc(nick) + '</b></div>' : '') + '</div>' +
+        '<img class="cumie-logo" src="assets/icons/logo.webp" alt="" width="84" height="84">' +
+        '<div class="cumie-hi"><div class="cumie-name" translate="no">CUMIE</div>' + (nick ? '<div class="cumie-greet"><span>Hello</span>, <b translate="no">' + ui.esc(nick) + '</b></div>' : '') + '<div class="cumie-tag">' + ui.esc(MEIKO.t('tagline')) + '</div></div>' +
         (v ? '<a class="cumie-av" href="#/t/vessel" aria-label="My Avatar">' + MEIKO.vessel.side(v.type, v, { noWater: v.type === 'animal' }) + '</a>' : '') +
       '</section>' +
       '<div class="cumie-grid">' + big.map(function (b) {
@@ -135,7 +135,7 @@
         (MEIKO.vessel ? MEIKO.vessel.heroHTML() : '') +
         '<div class="pos" data-pos></div>' +
       '</section>' +
-      '<div class="search">' + icon('i-search') + '<input type="search" placeholder="Search tools — e.g. ETA, qibla, knots, sunrise" aria-label="Search tools" data-search></div>' +
+      '<div class="search">' + icon('i-search') + '<input type="search" placeholder="Search tools — e.g. track, qibla, knots, sunrise" aria-label="Search tools" data-search></div>' +
       '<div data-search-results></div>' +
       '<div data-home-main>' +
         '<div class="section-title">Quick access</div><div class="tiles">' + QUICK.map(function (id) { return F.get(id); }).filter(Boolean).map(tile).join('') + '</div>' +
