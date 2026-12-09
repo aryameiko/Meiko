@@ -609,7 +609,7 @@
         if (!st.client) return;
         var list = peersSorted();
         $('[data-peers]').innerHTML = list.length ? '<div class="label">' + (isPublic() ? 'Vessels' : 'Vessels in this group') + '</div><div class="fleet-peers">' + list.map(peerRow).join('') + '</div>' :
-          '<p class="small muted">' + (isPublic() ? 'No other vessels online right now. A vessel appears here as soon as someone else opens MEIKO; it is on the map when they share their position.' : 'No other vessels yet. Share the group code; they appear here as soon as they join.') + '</p>';
+          '<p class="small muted">' + (isPublic() ? 'No other vessels online right now. A vessel appears here as soon as someone else opens CUMIE; it is on the map when they share their position.' : 'No other vessels yet. Share the group code; they appear here as soon as they join.') + '</p>';
         paintMarkers();
       }
       function paintTabs() {

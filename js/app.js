@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  MEIKO.VERSION = '2.2.1';
+  MEIKO.VERSION = '2.2.2';
   var ui = MEIKO.ui, F = MEIKO.features, icon = ui.icon, C = window.MeikoCore;
   var view = ui.$('#view'), cleanup = null, clockTimer = null, deferredInstall = null;
 

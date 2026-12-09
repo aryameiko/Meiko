@@ -1,5 +1,5 @@
 /*
- * MEIKO calculation tests — run with:  node tests/run-tests.js
+ * CUMIE calculation tests — run with:  node tests/run-tests.js
  * No dependencies. Reference values are cited next to each test.
  */
 'use strict';

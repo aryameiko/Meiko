@@ -1,11 +1,11 @@
 # CUMIE — CUMIE Darat • CUMIE Laut • Ibadah • Chat
 
-CUMIE (formerly **MEIKO**) is one installable PWA with four choices on its start page (`#/`):
+CUMIE is one installable PWA with four choices on its start page (`#/`):
 
 | Choice | What | Where in the code |
 |---|---|---|
 | **CUMIE Darat** | Road map (MapLibre + OpenFreeMap), place search (Photon), routes (Valhalla, OSRM fallback), turn-by-turn, toll estimate, speed and rest warnings, everyone online on the map | `darat/` (its own page and service worker, scope `darat/`; formerly the Cumie Darat app) |
-| **CUMIE Laut** | The former MEIKO tools: sea map, track planner, live nav, ports, distance, rhumb line, GPS, coordinates, astronomy (merpass, sun), calculator, converter | `#/laut`, `js/modules/*` |
+| **CUMIE Laut** | Sea tools: sea map, track planner, live nav, ports, distance, rhumb line, GPS, coordinates, astronomy (merpass, sun), calculator, converter | `#/laut`, `js/modules/*` |
 | **Ibadah** | Qibla finder (compass) and Maghrib time on one page | `#/t/ibadah`, `js/modules/ibadah.js` |
 | **Chat** | One chat for everyone (public network, General Group, private E2E messages, private groups) | `#/t/fleet`, `js/modules/fleet.js` |
 
@@ -15,10 +15,10 @@ CUMIE (formerly **MEIKO**) is one installable PWA with four choices on its start
 - **One position network**: CUMIE Darat uses the same encrypted relay network as CUMIE Laut (`js/core/fleet.js`, public key
   from the account, same device key `fleet:sk`), so land and sea users see each other on both maps. Speeds travel in knots.
 - Removed in 2.0: Star Photo, Sky Chart, Star Sight Reduction, ETA calculator, Speed·Distance·Time, Course & Bearing.
-- Storage keys and the public fleet code keep their MEIKO names (`meiko:v1:*`, caches `meiko-*`) so existing users keep their data.
+- Storage keys and the public fleet code keep their CUMIE names (`meiko:v1:*`, caches `meiko-*`) so existing users keep their data.
 - Tests: `node tests/run-tests.js`, `node tests/fleet-tests.js`, `node darat/tests/run-tests.js`.
 
-Maritime navigation (CUMIE Laut) notes follow; the sections below were written for MEIKO.
+Maritime navigation (CUMIE Laut) notes follow.
 
 ## Run it
 
@@ -54,7 +54,7 @@ Choose under **Settings → GPS source** or on **Position & GPS**: *Auto* (exter
 | Phone / tablet GPS | Geolocation API. Also covers external receivers the OS already uses (receivers that feed iOS Location Services; Android "mock location" apps fed by a Bluetooth GPS). | All modern browsers |
 | USB / serial receiver | Web Serial, NMEA 0183 (GGA, RMC, GLL, VTG), 4800–115200 baud | Chrome / Edge (desktop, Chromebook; Android depends on Chrome version) |
 | Bluetooth LE receiver | Web Bluetooth, Nordic UART Service (NUS) | Chrome / Edge on Android and desktop |
-| Network (Wi-Fi) | WebSocket from a Signal K server (`wss://host:3443/signalk/v1/stream?subscribe=self`) or a gateway sending NMEA lines. Must be **wss://** when MEIKO runs on https. | All browsers, **including Safari on iPhone/iPad** |
+| Network (Wi-Fi) | WebSocket from a Signal K server (`wss://host:3443/signalk/v1/stream?subscribe=self`) or a gateway sending NMEA lines. Must be **wss://** when CUMIE runs on https. | All browsers, **including Safari on iPhone/iPad** |
 | NMEA test input | Paste sentences, replayed every second | All browsers |
 
 Not supported directly: USB/Bluetooth in Safari/iOS and Firefox (Apple and Mozilla do not implement Web Serial / Web Bluetooth),
@@ -133,7 +133,7 @@ The live navigation panel sits under the map, on both the Map page and the Track
 
 ## Registration with Firebase (v1.9.7)
 
-Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONFIG = {...}`). With a config present, onboarding becomes **mandatory**: create an account with email + password (Firebase sends a verification link) or sign in, confirm the email, then nickname and vessel avatar. Firebase Auth (app + auth only) is bundled in `js/vendor/firebase-auth.js`, so no CDN is used. Sign-in needs internet once; afterwards the gate only checks the profile saved on the device, so MEIKO opens offline. *Settings → Account* shows the email, lets users change their nickname and sign out. Without a config the screens stay a device-only preview.
+Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONFIG = {...}`). With a config present, onboarding becomes **mandatory**: create an account with email + password (Firebase sends a verification link) or sign in, confirm the email, then nickname and vessel avatar. Firebase Auth (app + auth only) is bundled in `js/vendor/firebase-auth.js`, so no CDN is used. Sign-in needs internet once; afterwards the gate only checks the profile saved on the device, so CUMIE opens offline. *Settings → Account* shows the email, lets users change their nickname and sign out. Without a config the screens stay a device-only preview.
 
 ## First-run onboarding (v1.9.6, preview)
 
@@ -141,13 +141,13 @@ Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONF
 
 ## Chat (v1.9.0)
 
-**Chat** (Navigation menu) lets vessels that enter the same group code see each other on a map (name, vessel avatar, COG/SOG, last seen) and chat. There is no MEIKO server and no account: messages go through free public Nostr relays (`wss://relay.damus.io`, `nos.lol`, `relay.primal.net`, `offchain.pub`; editable under *How it works*).
+**Chat** (Navigation menu) lets vessels that enter the same group code see each other on a map (name, vessel avatar, COG/SOG, last seen) and chat. There is no CUMIE server and no account: messages go through free public Nostr relays (`wss://relay.damus.io`, `nos.lol`, `relay.primal.net`, `offchain.pub`; editable under *How it works*).
 
 - **Privacy.** A key is derived from the group code (PBKDF2-SHA-256) and everything is encrypted with AES-GCM, so relays only see a random-looking tag and ciphertext. Anyone with the code can read the group. Position sharing is off until the user switches it on.
 - **Private chat (v1.9.1, simplified in v1.9.4).** Tap a vessel icon on the map (or its row in the list) to see its data (type, call sign, position, COG/SOG, distance and bearing from you, last seen) with a **Chat** button that opens the one-to-one chat; no extra code is needed. The text is encrypted again with a key only those two devices can compute (secp256k1 ECDH of the device keys → HKDF-SHA-256 → AES-GCM) and then wrapped in the group layer. The recipient is not written in the message; each device tries the key it shares with the sender, so other members cannot read it or see who it is for. An optional *Verify* number (identical on both phones) can be compared by VHF or phone for very sensitive information. Limits: relays and members can see that someone sent a private message and when; there is no forward secrecy (the device key does not rotate); an unlocked phone shows its messages.
-- **Navigational status (v1.9.5).** Each user sets *My status* (AIS codes: under way using engine, under way sailing, at anchor, moored/in port, engaged in fishing, restricted manoeuvrability, constrained by draught, not under command, aground). It is sent with every live message and shown as a coloured badge on the map label, in the vessel list and in the vessel sheet. While sharing, MEIKO suggests *At anchor / Moored* after 5 minutes without moving, and *Under way / Sailing* when moving above 2 kn with a stationary status; it never changes the status by itself.
+- **Navigational status (v1.9.5).** Each user sets *My status* (AIS codes: under way using engine, under way sailing, at anchor, moored/in port, engaged in fishing, restricted manoeuvrability, constrained by draught, not under command, aground). It is sent with every live message and shown as a coloured badge on the map label, in the vessel list and in the vessel sheet. While sharing, CUMIE suggests *At anchor / Moored* after 5 minutes without moving, and *Under way / Sailing* when moving above 2 kn with a stationary status; it never changes the status by itself.
 - **Photos and files (v1.9.2).** The paperclip offers *Take photo* (camera), *Photo from gallery* and *Document / file*; the phone's own permission prompt appears, and a blocked camera shows how to re-allow it. Photos are compressed to ≤1280 px / about 300 KB JPEG; other files up to 512 KB. Files are sent as 16 KB encrypted parts (group key, or the private key for private chats), so every relay event stays under about 40 KB; the receiver checks size and order and keeps the file in IndexedDB. Relays may rate-limit or drop parts, so large files are less reliable than text.
-- **Behaviour.** Positions are sent every 30 s while MEIKO is open and are not stored by relays. Chat is stored by relays for up to 2 days (NIP-40 expiry) so late joiners can read it, and the last 100 messages stay on the device. Online = heard from in the last 3 minutes.
+- **Behaviour.** Positions are sent every 30 s while CUMIE is open and are not stored by relays. Chat is stored by relays for up to 2 days (NIP-40 expiry) so late joiners can read it, and the last 100 messages stay on the device. Online = heard from in the last 3 minutes.
 - **Limits.** Both sides need internet; public relays can be slow or down; phones pause web apps in the background. It is not a safety or distress system: use VHF/DSC and AIS. A commercial version with guaranteed delivery and history would need a proper backend (for example Firebase or Supabase under the owner's account).
 - **Code.** Protocol and crypto in `js/core/fleet.js` (tests in `tests/fleet-tests.js` with an in-memory relay), UI in `js/modules/fleet.js`, signing library bundled in `js/vendor/nostr-crypto.js` (@noble/curves + @noble/hashes, MIT).
 
@@ -160,18 +160,18 @@ Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONF
 
 ## Public fleet (v1.13.0)
 
-- **Online vessels see each other without a code.** After sign-in MEIKO joins the *public fleet* automatically (`PUBLIC_CODE` in `js/core/fleet.js`, same relays and protocol). Other online vessels show in Chat **and on the main Map**; tap one for its data and **Chat** (private, end-to-end encrypted as before).
-- **Position shared by default** (Meiko's choice). The first time, a notice *"Kapal Anda terlihat di peta"* says so, with *Sembunyikan posisi saya*. *Go offline* leaves the public fleet (`publicOff`).
+- **Online vessels see each other without a code.** After sign-in CUMIE joins the *public fleet* automatically (`PUBLIC_CODE` in `js/core/fleet.js`, same relays and protocol). Other online vessels show in Chat **and on the main Map**; tap one for its data and **Chat** (private, end-to-end encrypted as before).
+- **Position shared by default** (owner's choice). The first time, a notice *"Kapal Anda terlihat di peta"* says so, with *Sembunyikan posisi saya*. *Go offline* leaves the public fleet (`publicOff`).
 - **General Group**: the public fleet's group chat, opt-in (`cfg.general`, *Join General Group*). Not private (public key), not moderated: tap a name → **Block** (`cfg.blocked`, hides vessel and messages on this phone) or **Report** (prefilled GitHub issue with the vessel ID). Private groups with a code still exist.
 - Privacy Policy and Terms updated (version `2026-11-24.2`); signed-in users are asked to agree once more.
 
 ## Security (v1.13.2)
 
-- **Content-Security-Policy** in `index.html` (and the legal pages): scripts only from MEIKO itself and Google sign-in (`apis.google.com`, `www.google.com`, `www.gstatic.com`), no inline scripts (the theme pre-paint script moved to `js/theme-boot.js`), no plugins, no `<base>` change. Images/tiles only from the map hosts, `data:` and `blob:`; network only to Firebase Auth, the map hosts and `ws:`/`wss:` (Nostr relays, network GPS). When you add a new outside service, add its host to the policy or it is blocked.
+- **Content-Security-Policy** in `index.html` (and the legal pages): scripts only from CUMIE itself and Google sign-in (`apis.google.com`, `www.google.com`, `www.gstatic.com`), no inline scripts (the theme pre-paint script moved to `js/theme-boot.js`), no plugins, no `<base>` change. Images/tiles only from the map hosts, `data:` and `blob:`; network only to Firebase Auth, the map hosts and `ws:`/`wss:` (Nostr relays, network GPS). When you add a new outside service, add its host to the policy or it is blocked.
 - **Service worker:** only a good copy of the app page itself is kept as the offline page (before, opening `privacy.html` or getting an error page could replace it). Only same-origin, successful responses are cached.
-- **Chat:** names and file names lose invisible direction / zero-width characters (they could disguise `photo\u202Egpj.apk` as `photokpa.jpg`); events with a non-numeric time are ignored. Saving a received file that is not a photo or video asks first, with a strong warning for program files (`.apk`, `.exe`, `.html`, `.svg`, …): MEIKO cannot scan files for viruses.
+- **Chat:** names and file names lose invisible direction / zero-width characters (they could disguise `photo\u202Egpj.apk` as `photokpa.jpg`); events with a non-numeric time are ignored. Saving a received file that is not a photo or video asks first, with a strong warning for program files (`.apk`, `.exe`, `.html`, `.svg`, …): CUMIE cannot scan files for viruses.
 - Fleet page: a tap no longer opens two sheets after you leave and return to Chat (click listeners from earlier visits now ignore clicks).
-- **Public fleet key only for MEIKO accounts.** The public fleet's key is no longer in the code (anyone can download that). After sign-in the app reads it from Firestore (`config/fleet`, field `key`, REST call with the user's Firebase ID token, `MEIKO.auth.fleetKey`), keeps it on the device for offline restarts and checks for a new one every 6 hours. Firestore rules: `match /config/fleet { allow read: if request.auth != null; allow write: if false; }`. To change the key (e.g. if it leaked), edit the field in the Firebase console; apps move to the new key within 6 hours. Without a key the app does not join the public fleet and shows why. `PUBLIC_CODE` in `js/core/fleet.js` is now used only by the tests.
+- **Public fleet key only for CUMIE accounts.** The public fleet's key is no longer in the code (anyone can download that). After sign-in the app reads it from Firestore (`config/fleet`, field `key`, REST call with the user's Firebase ID token, `MEIKO.auth.fleetKey`), keeps it on the device for offline restarts and checks for a new one every 6 hours. Firestore rules: `match /config/fleet { allow read: if request.auth != null; allow write: if false; }`. To change the key (e.g. if it leaked), edit the field in the Firebase console; apps move to the new key within 6 hours. Without a key the app does not join the public fleet and shows why. `PUBLIC_CODE` in `js/core/fleet.js` is now used only by the tests.
 - **Bot protection (Firebase App Check + reCAPTCHA Enterprise / Google Cloud Fraud Defense).** `js/vendor/firebase-auth.js` now also bundles `firebase/app-check` (firebase@11.10.0, esbuild). Set `appCheckSiteKey` in `js/firebase-config.js` to the reCAPTCHA Enterprise key ID (Google Cloud console → Security → reCAPTCHA, project meiko-33002, score-based web key for aryameiko.github.io) to switch it on; `appCheckProvider: 'v3'` would use the deprecated classic v3. Free without billing up to 10,000 assessments a month (then requests fail until the next month, which would block sign-in while enforced); Auth then sends App Check tokens automatically and the Firestore key request sends `X-Firebase-AppCheck`. Enforcement is switched on per service in the Firebase console (App Check → APIs → Authentication, Cloud Firestore), only after the new version is live. The reCAPTCHA badge is hidden and the sign-in screen shows Google's notice instead. Terms forbid bots/automated accounts; Privacy Policy lists reCAPTCHA/App Check and Firestore (legal version `2026-11-25.1`, users agree once more).
 - Vendor files checked against npm: `leaflet@1.9.4` (js, css) and `topojson-client@3.1.0` are byte-identical to the official packages.
 
@@ -184,7 +184,7 @@ Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONF
 
 - **GPS source Auto:** a running GPS watch (live navigation, *Track*, Fleet sharing) now moves to an external receiver when it is connected, and falls back to the phone GPS when the receiver is unplugged, instead of stopping. Changing the GPS source in Settings restarts a running watch on the new source.
 - **My Position → Track** keeps tracking through a short loss of GPS signal (like live navigation), instead of stopping on the first timeout.
-- **Chat:** reconnects to the relays as soon as MEIKO is opened again after the phone slept (before, it could wait up to a minute); a lost GPS signal is reported once instead of every 30 s; files received from other vessels are only shown as photo or video when they really are one, anything else is a plain download (a received web page can never run inside MEIKO).
+- **Chat:** reconnects to the relays as soon as CUMIE is opened again after the phone slept (before, it could wait up to a minute); a lost GPS signal is reported once instead of every 30 s; files received from other vessels are only shown as photo or video when they really are one, anything else is a plain download (a received web page can never run inside CUMIE).
 - **Sign-in:** after signing out and back in with the same account, the nickname is remembered on this device. Going online or offline on the sign-in screen no longer clears the typed password.
 - **Settings → Clear all local data** now also signs out and returns to the welcome screen (it deleted the registration but left the app open).
 
@@ -197,16 +197,16 @@ Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONF
 
 ## Port sea distances (v1.16: computed, no third-party tables)
 
-**Port-to-Port** shows an estimated sea distance computed by MEIKO itself. `tools/sea-distances.js` rasterises the Natural Earth 1:10m land polygons (public domain, via the world-atlas package) on a 0.5′ grid, finds the shortest water path between every pair of ports with Dijkstra (16 neighbours, true cos-latitude scale) and writes `js/data/distance-tables.js`. Ports are snapped to the nearest open-sea cell and the snap distance is added; river ports are measured from the nearest coast, so their figures are rough. The figures ignore depth, reefs, traffic separation schemes and islands missing at 1:10m. Compared with published tables they come out a few percent shorter on average, because real routes follow fairways. Regenerate after changing ports: `npm pack world-atlas@2.0.2`, then `node tools/sea-distances.js package/land-10m.json` (about 6 minutes). The distance tables used up to v1.15 were removed because their publication rights were unclear. Lookup and routing code is in `js/core/seadist.js`; the straight-line distance and bearings are shown alongside.
+**Port-to-Port** shows an estimated sea distance computed by CUMIE itself. `tools/sea-distances.js` rasterises the Natural Earth 1:10m land polygons (public domain, via the world-atlas package) on a 0.5′ grid, finds the shortest water path between every pair of ports with Dijkstra (16 neighbours, true cos-latitude scale) and writes `js/data/distance-tables.js`. Ports are snapped to the nearest open-sea cell and the snap distance is added; river ports are measured from the nearest coast, so their figures are rough. The figures ignore depth, reefs, traffic separation schemes and islands missing at 1:10m. Compared with published tables they come out a few percent shorter on average, because real routes follow fairways. Regenerate after changing ports: `npm pack world-atlas@2.0.2`, then `node tools/sea-distances.js package/land-10m.json` (about 6 minutes). The distance tables used up to v1.15 were removed because their publication rights were unclear. Lookup and routing code is in `js/core/seadist.js`; the straight-line distance and bearings are shown alongside.
 
-- **Port positions (v1.16).** 36 of the 62 positions come from the NGA World Port Index (Pub. 150, public domain, 1′ precision; CSV supplied by the owner, an older 1,477-port edition). The other 22 still come from the Kemenhub/Dephub port point datasets (18) and the SMDG Terminal Code List (4), because that WPI file does not list them; Ranai, Teluk Ratai, Miangas and Dili remain MEIKO estimates (`source: null`). Each record's `source` names where its position came from. A test checks that no port lies more than 4 km inland of the Natural Earth 10 m coastline (river ports are exempt). After changing positions, regenerate the sea distances.
+- **Port positions (v1.16).** 36 of the 62 positions come from the NGA World Port Index (Pub. 150, public domain, 1′ precision; CSV supplied by the owner, an older 1,477-port edition). The other 22 still come from the Kemenhub/Dephub port point datasets (18) and the SMDG Terminal Code List (4), because that WPI file does not list them; Ranai, Teluk Ratai, Miangas and Dili remain CUMIE estimates (`source: null`). Each record's `source` names where its position came from. A test checks that no port lies more than 4 km inland of the Natural Earth 10 m coastline (river ports are exempt). After changing positions, regenerate the sea distances.
 
 ## Privacy, terms and licences (v1.12)
 
 - `privacy.html` (Kebijakan Privasi, written against UU PDP No. 27/2022) and `terms.html` (Syarat Penggunaan) are plain public pages, so they can be linked from the Google OAuth consent screen. The app shows the same text from those files (`js/modules/legal.js`, tools `privacy`, `terms`, `licenses` under Settings). Both are in Bahasa Indonesia.
 - Onboarding requires a consent tick (age 18+ or parental consent, policy, terms, storage in Firebase outside Indonesia) before Google or email sign-up. It is saved in the profile as `consent: { v, at, age18 }`. When `MEIKO.legal.VERSION` changes, signed-in users must agree again.
 - Settings → Account → **Delete account** re-authenticates (password or Google), deletes the Firebase user (`deleteUser`), and wipes local storage, the Fleet file store and saved map tiles. The Firebase bundle now also exports `deleteUser`, `reauthenticateWithCredential`, `reauthenticateWithPopup` and `EmailAuthProvider`.
-- Not legal advice. Owner actions still open: PSE registration (Komdigi/OSS) if required, a contact email in the policy, the policy URL in the Google OAuth consent screen. Since v1.16 the satellite layer is EOxCloudless 2016 (CC BY 4.0) and the sea distances are computed by MEIKO, so no third-party map or distance licence is outstanding; the source of the port positions is still to be settled.
+- Not legal advice. Owner actions still open: PSE registration (Komdigi/OSS) if required, a contact email in the policy, the policy URL in the Google OAuth consent screen. Since v1.16 the satellite layer is EOxCloudless 2016 (CC BY 4.0) and the sea distances are computed by CUMIE, so no third-party map or distance licence is outstanding; the source of the port positions is still to be settled.
 
 ## Accuracy & data status
 
@@ -216,7 +216,7 @@ Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONF
 - Solar: NOAA/Meeus equations, solved iteratively. Sunrise/sunset ±1 min (lat < 72°); merpass within seconds. Use the Nautical Almanac for celestial navigation.
 - Distances are straight-line geographic distances, **not** navigable routes.
 
-MEIKO is a calculation aid. It does not replace official nautical charts, approved navigation systems,
+CUMIE is a calculation aid. It does not replace official nautical charts, approved navigation systems,
 official nautical publications or professional navigational judgement.
 
 ## Structure
@@ -243,4 +243,4 @@ When you change any file, bump `CACHE_VERSION` in `service-worker.js` so install
 
 ## Logo
 
-The CUMIE logo (squid captain) was designed by the app owner (Meiko) with an AI image tool and is owned by them. It is not covered by the code licence; do not reuse it in other apps.
+The CUMIE logo (squid captain) was designed by the app owner with an AI image tool and is owned by them. It is not covered by the code licence; do not reuse it in other apps.

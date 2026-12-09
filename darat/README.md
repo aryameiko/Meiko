@@ -14,7 +14,7 @@ Sekarang bagian dari CUMIE: https://aryameiko.github.io/Meiko/darat/ (CUMIE Dara
 - Avatar hewan laut (cumi, gurita, hiu, ikan, lumba-lumba, paus, kepiting, dll.) yang meluncur halus, menghadap arah gerak, dan bergoyang saat bergerak.
 - Rute per kendaraan: motor otomatis menghindari tol; mobil menampilkan pilihan lewat tol vs tanpa tol beserta perkiraan biaya tol (rata-rata ±Rp 1.000/km, minimal Rp 10.000 per ruas, golongan diatur di profil).
 - Kecepatan tampil saat bergerak; pesan (tanpa suara) di atas 100 km/j dan setelah 4 jam berkendara tanpa henti (UU 22/2009 Pasal 90), keduanya bisa diatur di profil.
-- Profil: nama panggilan, hewan laut, warna, golongan kendaraan. Tanpa server sendiri: posisi & pesan lewat relay Nostr publik (diadaptasi dari MEIKO Chat).
+- Profil: nama panggilan, hewan laut, warna, golongan kendaraan. Tanpa server sendiri: posisi & pesan lewat relay Nostr publik (diadaptasi dari CUMIE Chat).
 
 ## Struktur
 - `js/core/geo.js` jarak, format, teks belokan; `js/core/live.js` klien relay terenkripsi. Keduanya bisa diuji di Node.

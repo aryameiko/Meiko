@@ -1,4 +1,4 @@
-/* MEIKO — legal pages (privacy.html, terms.html) and the same text shown inside the app. */
+/* CUMIE — legal pages (privacy.html, terms.html) and the same text shown inside the app. */
 html:not(.in-app) { color-scheme: light dark; }
 html:not(.in-app) body { margin: 0; background: #F4F6F9; color: #0F1E33; font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 @media (prefers-color-scheme: dark) { html:not(.in-app) body { background: #061427; color: #E6ECF4; } html:not(.in-app) .legal a { color: #E9D18A; } html:not(.in-app) .legal th, html:not(.in-app) .legal td { border-color: #274C80; } html:not(.in-app) .legal-warn { background: #2A2005; border-color: #9A6200; } }

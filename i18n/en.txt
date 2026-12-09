@@ -995,7 +995,7 @@ Off. Others see your name only, not where you are. Your vessel is not on their m
 Position not shared
 Vessels
 Vessels in this group
-No other vessels online right now. A vessel appears here as soon as someone else opens MEIKO; it is on the map when they share their position.
+No other vessels online right now. A vessel appears here as soon as someone else opens CUMIE; it is on the map when they share their position.
 No other vessels yet. Share the group code; they appear here as soon as they join.
 Receiving…
 Loading…
@@ -1569,7 +1569,7 @@ Group chat and private messages with everyone on CUMIE, on land and at sea
 One chat for all of CUMIE: CUMIE Darat and CUMIE Laut users see each other on the maps and talk here. No code needed. Only your nickname and avatar are shown, never your email.
 e.g. Si Cumi
 Land • Sea • Prayer • Chat
-Land and sea navigation, prayer tools and chat (formerly MEIKO). Version
-MEIKO is now CUMIE, and the Privacy Policy and Terms have been updated. New: CUMIE Darat (road map, place search and routes from Photon and FOSSGIS servers), sea-animal avatars, and one network where land and sea users see each other on the maps and in Chat. Please read and agree to continue.
+Land and sea navigation, prayer tools and chat. Version
+The CUMIE Privacy Policy and Terms have been updated. New: CUMIE Darat (road map, place search and routes from Photon and FOSSGIS servers), sea-animal avatars, and one network where land and sea users see each other on the maps and in Chat. Please read and agree to continue.
 Search tools — e.g. track, qibla, knots, sunrise
 Register with your email, then choose a nickname and your avatar. Other CUMIE users see your nickname and avatar on the maps and in Chat, never your email.
