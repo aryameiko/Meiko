@@ -17,7 +17,7 @@
   <link rel="apple-touch-icon" sizes="167x167" href="../assets/icons/apple-touch-icon-167.png?v=2.2.1">
   <link rel="apple-touch-icon" sizes="152x152" href="../assets/icons/apple-touch-icon-152.png?v=2.2.1">
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
-  <link rel="stylesheet" href="css/app.css?v=2.6.0">
+  <link rel="stylesheet" href="css/app.css?v=2.6.2">
 </head>
 <body>
   <div id="map" aria-label="Peta"></div>
@@ -42,12 +42,13 @@
 
   <div id="navBanner" class="nav-banner" hidden>
     <div class="nb-main"><span id="nbDist"></span><span id="nbText"></span></div>
-    <div class="nb-sub"><span id="nbLeft"></span><button id="nbStop" class="link">Selesai</button></div>
+    <div class="nb-sub"><span id="nbLeft"></span><span class="nb-acts"><button id="nbOverview" class="link">Lihat rute</button><button id="nbStop" class="link">Selesai</button></span></div>
   </div>
 
   <div class="fabs">
     <button id="btnPeople" class="chip" aria-label="Orang online">👥 <span id="peopleN">0</span> online</button>
     <button id="btnChat" class="fab" aria-label="Obrolan">💬<span id="chatBadge" class="badge" hidden></span></button>
+    <button id="btnRecenter" class="chip recenter" hidden aria-label="Kembali ke posisi saya">➤ Kembali ke posisi</button>
     <button id="btnLocate" class="fab" aria-label="Lokasi saya">◎</button>
   </div>
   <div id="netState" class="net" hidden></div>
@@ -55,7 +56,7 @@
   <div id="alertCard" class="alert-card" hidden role="status"><div id="alertText"></div><button id="alertOk" class="btn">OK</button></div>
 
   <section id="sheet" class="sheet" hidden aria-live="polite">
-    <div class="grab" id="sheetGrab"></div>
+    <div class="grab-zone" id="sheetGrab" aria-label="Geser untuk mengecilkan atau membesarkan"><div class="grab"></div></div>
     <button id="sheetClose" class="icon close" aria-label="Tutup">✕</button>
     <div id="sheetBody"></div>
   </section>
@@ -65,11 +66,11 @@
 
   <script src="vendor/maplibre/maplibre-gl-csp.js"></script>
   <script src="../js/vendor/nostr-crypto.js"></script>
-  <script src="js/account.js?v=2.6.0"></script>
-  <script src="js/core/geo.js?v=2.6.0"></script>
-  <script src="../js/core/fleet.js?v=2.6.0"></script>
-  <script src="../js/core/avatar.js?v=2.6.0"></script>
-  <script src="js/core/drive.js?v=2.6.0"></script>
-  <script src="js/app.js?v=2.6.0"></script>
+  <script src="js/account.js?v=2.6.2"></script>
+  <script src="js/core/geo.js?v=2.6.2"></script>
+  <script src="../js/core/fleet.js?v=2.6.2"></script>
+  <script src="../js/core/avatar.js?v=2.6.2"></script>
+  <script src="js/core/drive.js?v=2.6.2"></script>
+  <script src="js/app.js?v=2.6.2"></script>
 </body>
 </html>

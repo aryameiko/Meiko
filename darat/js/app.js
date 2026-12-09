@@ -175,6 +175,7 @@
   $('btnLocate').onclick = function () {
     startGPS();
     if (!me.pos) { toast('Mencari lokasi Anda…'); setFollow(true); return; }
+    if (nav) { setFree(false); return; }
     if (me.follow) { map.easeTo({ bearing: 0, pitch: 0 }); setFollow(false); return; }
     setFollow(true); map.flyTo({ center: [me.pos.lon, me.pos.lat], zoom: Math.max(map.getZoom(), 16) });
   };
@@ -384,11 +385,8 @@
       opts.forEach(function (o) { o.options = opts; });
       route = opts[0]; route.at = Date.now();
       drawRoute(route);
-      if (!nav) {
-        var b = new maplibregl.LngLatBounds(); route.geometry.coordinates.forEach(function (c) { b.extend(c); });
-        map.fitBounds(b, { padding: { top: 90, bottom: Math.round(window.innerHeight * 0.45), left: 40, right: 40 }, maxZoom: 16 });
-        renderRoute();
-      }
+      if (!nav) renderRoute(); // opens the small route sheet, then fits the whole route above it
+
       return route;
     }).catch(function () {
       if (nav) return null;
@@ -396,6 +394,15 @@
       $('rAgain').onclick = function () { planRoute(); };
       return null;
     });
+  }
+  /** Show the whole route between the top bar (or the nav banner) and the sheet. */
+  function fitRoute() {
+    if (!route) return;
+    var b = new maplibregl.LngLatBounds(); route.geometry.coordinates.forEach(function (c) { b.extend(c); });
+    var top = (nav ? $('navBanner').offsetHeight + 20 : $('topCard').getBoundingClientRect().bottom) + 24;
+    var bottom = ($('sheet').hidden ? 0 : $('sheet').offsetHeight) + 30, h = window.innerHeight;
+    if (top + bottom > h - 120) bottom = Math.max(30, h - 120 - top);
+    map.fitBounds(b, { padding: { top: Math.max(40, top), bottom: bottom, left: 40, right: 90 }, maxZoom: 17, pitch: 0, bearing: 0, duration: 600 });
   }
   function modesHTML() {
     return '<div class="modes">' + Object.keys(G.MODES).map(function (k) { var m = G.MODES[k]; return '<button data-m="' + k + '" class="' + (k === mode ? 'on' : '') + '">' + m.icon + ' ' + m.label + '</button>'; }).join('') + '</div>';
@@ -412,7 +419,7 @@
     return '<div class="toll">🛣️ Lewat tol ±' + G.fmtDist(o.toll.m) + ' · perkiraan biaya <b>' + G.rupiah(o.tollCost) + '</b> (Gol. ' + ((profile && profile.gol) || 1) + ')</div>' + ferry;
   }
   function renderRoute() {
-    var r = route, opts = r.options || [r];
+    var r = route, opts = r.options || [r], min = routeMin; // a new route starts small
     var alt = opts.length > 1 ? '<div class="opts">' + opts.map(function (o, i) {
       return '<button data-o="' + i + '" class="' + (o === r ? 'on' : '') + '"><b>' + optLabel(o) + '</b><span>' + G.fmtDur(o.duration) + ' · ' + G.fmtDist(o.distance) + '</span><span>' + (o.toll.m > 200 ? G.rupiah(o.tollCost) : 'Gratis') + '</span></button>';
     }).join('') + '</div>' : '';
@@ -421,27 +428,36 @@
     openSheet('<h2>Rute ke ' + esc(ptName(r.to)) + '</h2>' + (r.from && !r.from.me ? '<div class="sub" style="margin:0 0 4px">dari ' + esc(r.from.name) + '</div>' : '') + alt +
       '<div class="big">' + G.fmtDur(r.duration) + ' <small>(' + G.fmtDist(r.distance) + ')</small></div>' + tollLine(r) +
 
-      '<div class="row">' + (canNav ? '<button class="btn primary" id="rGo">▶ Mulai</button>' : '') + '<button class="btn" id="rBack">Kembali</button></div>' +
-      (canNav ? '' : '<p class="note">Navigasi belokan langsung hanya tersedia jika titik awal = posisi saat ini.</p>') +
-      '<ol class="steps">' + steps + '</ol><p class="note">Rute dari ' + (r.engine === 'osrm' ? 'OSRM' : 'Valhalla') + ' (FOSSGIS) / OpenStreetMap. Waktu tempuh perkiraan tanpa data kemacetan. Biaya tol hanya perkiraan (rata-rata ±Rp 1.000/km, tarif resmi per ruas bisa berbeda; ubah golongan di profil). Selalu patuhi rambu lalu lintas.</p>', 'route');
+      '<div class="row">' + (canNav ? '<button class="btn primary" id="rGo">▶ Mulai</button>' : '') + '<button class="btn" id="rBack">Kembali</button><button class="btn more-btn" id="rMore">' + (min ? 'Langkah ▴' : 'Sembunyikan ▾') + '</button></div>' +
+      '<div class="more">' + (canNav ? '' : '<p class="note">Navigasi belokan langsung hanya tersedia jika titik awal = posisi saat ini.</p>') +
+      '<ol class="steps">' + steps + '</ol><p class="note">Rute dari ' + (r.engine === 'osrm' ? 'OSRM' : 'Valhalla') + ' (FOSSGIS) / OpenStreetMap. Waktu tempuh perkiraan tanpa data kemacetan. Biaya tol hanya perkiraan (rata-rata ±Rp 1.000/km, tarif resmi per ruas bisa berbeda; ubah golongan di profil). Selalu patuhi rambu lalu lintas.</p></div>', 'route', { min: min });
 
     Array.prototype.forEach.call(document.querySelectorAll('#sheetBody .opts button'), function (b) { b.onclick = function () { route = opts[+b.dataset.o]; drawRoute(route); renderRoute(); }; });
     if (canNav) $('rGo').onclick = startNav;
     $('rBack').onclick = function () { closeSheet(); };
+    $('rMore').onclick = function () { setSheetMin(!$('sheet').classList.contains('min')); };
   }
 
   /* ---------------- turn-by-turn ---------------- */
   function startNav() {
     if (!route) return;
-    nav = { i: 0, off: 0, lastReroute: 0 };
+    nav = { i: 0, off: 0, lastReroute: 0, free: false };
     closeSheet(); document.body.classList.add('navigating'); $('navBanner').hidden = false;
     setFollow(true); navTick();
   }
   function stopNav() {
     if (!nav) return; nav = null;
-    document.body.classList.remove('navigating'); $('navBanner').hidden = true;
+    document.body.classList.remove('navigating'); $('navBanner').hidden = true; $('btnRecenter').hidden = true;
     map.easeTo({ pitch: 0, bearing: 0 });
   }
+  /*
+   * While navigating, moving or zooming the map by hand stops the camera from following, so the route can be
+   * checked; "Kembali ke posisi" (or the ◎ button) follows again. Meiko, 2026-12-10.
+   */
+  function setFree(on) { if (!nav) return; nav.free = on; $('btnRecenter').hidden = !on; if (!on) navTick(); }
+  map.on('movestart', function (e) { if (nav && e.originalEvent && !nav.free) setFree(true); });
+  $('btnRecenter').onclick = function () { setFree(false); };
+  $('nbOverview').onclick = function () { setFree(true); fitRoute(); };
   $('nbStop').onclick = function () { stopNav(); clearRoute(); clearPlace(); if (fromMarker) fromMarker.remove(); setFollow(false); rt = { from: ME, to: null }; syncOD(); };
   function navTick() {
     if (!nav || !route || !me.pos) return;
@@ -458,7 +474,7 @@
     var left = dNext; for (var k = nav.i + 1; k < st.length; k++) left += st[k].distance;
     $('nbDist').textContent = G.fmtDist(dNext); $('nbText').textContent = G.stepText(next);
     $('nbLeft').textContent = 'Sisa ' + G.fmtDist(left) + ' · ± ' + G.fmtDur(route.duration * Math.min(1, left / Math.max(1, route.distance)));
-    map.easeTo({ center: [p.lon, p.lat], zoom: 17, pitch: 50, bearing: p.hdg != null ? p.hdg : map.getBearing(), duration: 600 });
+    if (!nav.free) map.easeTo({ center: [p.lon, p.lat], zoom: 17, pitch: 50, bearing: p.hdg != null ? p.hdg : map.getBearing(), duration: 600 });
     // off route → recalculate (at most every 20 s)
     if (G.distToLine(p, route.geometry.coordinates) > 60) nav.off++; else nav.off = 0;
     if (nav.off >= 2 && Date.now() - nav.lastReroute > 20000) { nav.lastReroute = Date.now(); nav.off = 0; toast('Menghitung ulang rute…'); planRoute(true).then(function () { if (nav) nav.i = 0; }); }
@@ -466,14 +482,48 @@
 
   /* ---------------- sheet & modal ---------------- */
   var sheetKind = null;
-  function openSheet(html, kind) {
+  function openSheet(html, kind, opts) {
     var s = $('sheet'); $('sheetBody').innerHTML = html; s.hidden = false; s.classList.toggle('tall', kind === 'chat');
+    s.classList.toggle('min', !!(opts && opts.min)); s.style.transform = '';
+    if (!(opts && opts.keepScroll)) s.scrollTop = 0;
     sheetKind = kind; document.body.classList.add('sheet-open');
-    requestAnimationFrame(function () { document.documentElement.style.setProperty('--sheet-h', s.offsetHeight + 'px'); });
+    requestAnimationFrame(sheetResized);
   }
+  function sheetResized() {
+    var s = $('sheet'); document.documentElement.style.setProperty('--sheet-h', (s.hidden ? 0 : s.offsetHeight) + 'px');
+    if (sheetKind === 'route' && route && !nav) fitRoute();
+  }
+  /** Small sheet (only the summary) or full sheet (with the steps). */
+  var routeMin = true;
+  function setSheetMin(on) {
+    var s = $('sheet'); if (s.hidden) return;
+    if (sheetKind === 'route') routeMin = on;
+    s.classList.toggle('min', on); s.scrollTop = 0;
+    var b = $('rMore'); if (b) b.textContent = on ? 'Langkah ▴' : 'Sembunyikan ▾';
+    requestAnimationFrame(sheetResized);
+  }
+  /* Drag the handle: down makes the route sheet small (other sheets close), up makes it full again. Tap toggles. */
+  (function () {
+    var zone = $('sheetGrab'), y0 = null, dy = 0, moved = false;
+    function start(y) { y0 = y; dy = 0; moved = false; $('sheet').classList.add('dragging'); }
+    function move(y) { if (y0 == null) return; dy = y - y0; if (Math.abs(dy) > 6) moved = true; if (dy > 0) $('sheet').style.transform = 'translateY(' + dy + 'px)'; }
+    function end() {
+      if (y0 == null) return; var s = $('sheet'); s.classList.remove('dragging'); s.style.transform = ''; y0 = null;
+      var min = s.classList.contains('min');
+      if (!moved) { if (sheetKind === 'route') setSheetMin(!min); return; }
+      if (dy > 50) { if (sheetKind === 'route') { if (!min) setSheetMin(true); } else closeSheet(); }
+      else if (dy < -40 && min) setSheetMin(false);
+    }
+    zone.addEventListener('touchstart', function (e) { start(e.touches[0].clientY); }, { passive: true });
+    zone.addEventListener('touchmove', function (e) { move(e.touches[0].clientY); e.preventDefault(); }, { passive: false });
+    zone.addEventListener('touchend', end); zone.addEventListener('touchcancel', end);
+    zone.addEventListener('mousedown', function (e) { start(e.clientY); function mm(ev) { move(ev.clientY); } function mu() { document.removeEventListener('mousemove', mm); document.removeEventListener('mouseup', mu); end(); } document.addEventListener('mousemove', mm); document.addEventListener('mouseup', mu); });
+  })();
+  window.addEventListener('resize', function () { var s = $('sheet'); if (!s.hidden) document.documentElement.style.setProperty('--sheet-h', s.offsetHeight + 'px'); });
   function closeSheet() {
-    $('sheet').hidden = true; document.body.classList.remove('sheet-open');
+    $('sheet').hidden = true; document.body.classList.remove('sheet-open'); document.documentElement.style.setProperty('--sheet-h', '0px');
     if (sheetKind === 'place') clearPlace();
+    if (sheetKind === 'route') routeMin = true;
     if (sheetKind === 'route' && !nav) { clearRoute(); clearPlace(); if (fromMarker) fromMarker.remove(); mapPick = null; rt = { from: ME, to: null }; syncOD(); }
     sheetKind = null;
   }
