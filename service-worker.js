@@ -4,10 +4,10 @@
  * cache-first with a background refresh ("stale-while-revalidate") for same-origin GET requests.
  * Bump CACHE_VERSION whenever any file changes so clients pick up the new version.
  */
-var CACHE_VERSION = 'meiko-v2.5.0'; // the 'meiko-' prefix is kept so old caches are cleaned up
+var CACHE_VERSION = 'meiko-v2.6.0'; // the 'meiko-' prefix is kept so old caches are cleaned up
 var ASSETS = [
   './', 'index.html', 'js/theme-boot.js', 'manifest.json', 'css/style.css',
-  'assets/icons/logo.webp', 'assets/icons/favicon-64.png', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/icon-maskable-512.png', 'assets/icons/apple-touch-icon.png', 'assets/icons/apple-touch-icon-152.png', 'assets/icons/apple-touch-icon-167.png', 'assets/bg-compass.svg',
+  'assets/icons/logo.webp', 'assets/icons/cumi-darat.webp', 'assets/icons/cumi-laut.webp', 'assets/icons/cumi-ibadah.webp', 'assets/icons/cumi-chat.webp', 'assets/icons/favicon-64.png', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/icon-maskable-512.png', 'assets/icons/apple-touch-icon.png', 'assets/icons/apple-touch-icon-152.png', 'assets/icons/apple-touch-icon-167.png', 'assets/bg-compass.svg',
   'js/firebase-config.js', 'js/vendor/firebase-auth.js', 'js/auth.js', 'js/onboarding.js', 'js/modules/account.js', 'js/modules/legal.js', 'privacy.html', 'terms.html', 'css/legal.css', 'js/core/geo.js', 'js/core/coords.js', 'js/core/units.js', 'js/core/navcalc.js', 'js/core/solar.js', 'js/core/prayer.js', 'js/core/qibla.js', 'js/core/calc.js', 'js/core/nmea.js', 'js/core/track.js', 'js/core/wmm.js', 'js/core/livenav.js', 'js/core/seadist.js', 'js/core/fleet.js', 'js/core/avatar.js', 'js/vendor/nostr-crypto.js',
   'js/data/ports-data.js', 'js/data/distance-tables.js',
   'js/i18n.js', 'js/region.js', 'js/lang/strings.js', 'js/lang/id.js', 'js/lang/ms.js', 'js/lang/tl.js', 'js/lang/vi.js', 'js/lang/th.js', 'js/lang/zh.js', 'js/storage.js', 'js/settings.js', 'js/features.js', 'js/ui.js', 'js/gps.js',

@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  MEIKO.VERSION = '2.5.0';
+  MEIKO.VERSION = '2.6.0';
   var ui = MEIKO.ui, F = MEIKO.features, icon = ui.icon, C = window.MeikoCore;
   var view = ui.$('#view'), cleanup = null, clockTimer = null, deferredInstall = null;
 
@@ -93,14 +93,15 @@
     else location.hash = '#/';
   });
 
-  /* ---------- CUMIE home: the four choices ---------- */
+  /* ---------- CUMIE home: the four choices (squid mascot pictures, Meiko 2026-12-10) ---------- */
+  var ICON_V = '1';
   function renderHome() {
     var nick = MEIKO.auth && MEIKO.auth.nickname && MEIKO.auth.nickname(), v = MEIKO.vessel && MEIKO.vessel.get();
     var big = [
-      ['darat/', 'home-darat', '🚗', 'CUMIE Darat', 'Road map, routes, people online'],
-      ['#/laut', 'home-laut', '⚓', 'CUMIE Laut', 'Sea map, track planner, ports, GPS'],
-      ['#/t/ibadah', 'home-ibadah', '🙏', 'Prayer', 'For every religion: places of worship, worship times, calendar'],
-      ['#/t/fleet', 'home-chat', '💬', 'Chat', 'Group chat and private messages']
+      ['darat/', 'home-darat', 'cumi-darat', 'CUMIE Darat', 'Road map, routes, people online'],
+      ['#/laut', 'home-laut', 'cumi-laut', 'CUMIE Laut', 'Sea map, track planner, ports, GPS'],
+      ['#/t/ibadah', 'home-ibadah', 'cumi-ibadah', 'Prayer', 'For every religion: places of worship, worship times, calendar'],
+      ['#/t/fleet', 'home-chat', 'cumi-chat', 'Chat', 'Group chat and private messages']
     ];
     view.innerHTML =
       '<section class="cumie-hero">' +
@@ -109,7 +110,7 @@
         (v ? '<a class="cumie-av" href="#/t/vessel" aria-label="My Avatar">' + MEIKO.vessel.side(v.type, v, { noWater: v.type === 'animal' }) + '</a>' : '') +
       '</section>' +
       '<div class="cumie-grid">' + big.map(function (b) {
-        return '<a class="cumie-choice ' + b[1] + '" href="' + b[0] + '"><span class="cc-ico" aria-hidden="true">' + b[2] + '</span><b>' + ui.esc(b[3]) + '</b><small>' + ui.esc(b[4]) + '</small>' + (b[1] === 'home-chat' ? '<span class="cc-badge" data-chat-n hidden></span>' : '') + '</a>';
+        return '<a class="cumie-choice ' + b[1] + '" href="' + b[0] + '"><span class="cc-ico" aria-hidden="true"><img src="assets/icons/' + b[2] + '.webp?v=' + ICON_V + '" alt="" width="88" height="88" decoding="async"></span><b>' + ui.esc(b[3]) + '</b><small>' + ui.esc(b[4]) + '</small>' + (b[1] === 'home-chat' ? '<span class="cc-badge" data-chat-n hidden></span>' : '') + '</a>';
       }).join('') + '</div>' +
       '<div class="cumie-links"><a href="#/t/account">' + icon('i-pin') + 'Account</a><a href="#/t/vessel">' + icon('i-user') + 'My Avatar</a><a href="#/t/settings">' + icon('i-globe') + 'Language &amp; settings</a></div>';
     if (MEIKO.fleet && MEIKO.fleet.state) {

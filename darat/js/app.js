@@ -689,7 +689,8 @@
   /** Open CUMIE Chat (to = 'group' or a person's id; text = a draft, e.g. a shared place). */
   function goChat(to, text) {
     if (nav && !confirm('Navigasi akan berhenti saat membuka Chat. Lanjutkan?')) return;
-    try { sessionStorage.setItem('cumie:chat', JSON.stringify({ to: to || 'group', text: text || '' })); } catch (e) {}
+    var who = to && peers[to] ? peers[to].name : '';
+    try { sessionStorage.setItem('cumie:chat', JSON.stringify({ to: to || 'group', text: text || '', name: who || '', from: 'darat' })); } catch (e) {}
     location.href = '../#/t/fleet';
   }
   function onDM(m) {

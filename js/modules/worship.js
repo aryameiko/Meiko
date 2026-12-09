@@ -1,6 +1,6 @@
 /*
  * CUMIE — Ibadah: nearby places of worship for every religion (Masjid, Gereja, Pura, Vihara, Klenteng).
- * Data: OpenStreetMap (ODbL) via the public Overpass API, fetched only when the user taps a button; only
+ * Data: OpenStreetMap (ODbL) via the public Overpass API, loaded as soon as the Places tab opens; only
  * the search area (position rounded to ~100 m and a radius) is sent. Tapping a place opens CUMIE Darat with a
  * route to it (sessionStorage 'cumie:route', read once by darat/js/app.js). Used by js/modules/ibadah.js.
  */
@@ -61,25 +61,49 @@
     try { sessionStorage.setItem('cumie:route', JSON.stringify({ lat: p.lat, lon: p.lon, name: p.name || kind.label })); } catch (x) {}
     location.href = 'darat/';
   }
+  /* Results of the last searches, per kind and area, so switching tabs or religions does not ask the server again. */
+  var CACHE_MS = 15 * 60000;
+  function cacheKey(kind, lat, lon) { return 'cumie:wp:' + kind.id + ':' + lat.toFixed(2) + ',' + lon.toFixed(2); }
+  function cacheGet(kind, lat, lon) {
+    try { var c = JSON.parse(sessionStorage.getItem(cacheKey(kind, lat, lon)) || 'null'); if (c && Date.now() - c.t < CACHE_MS && Array.isArray(c.list)) return c; } catch (e) {}
+    return null;
+  }
+  function cachePut(kind, lat, lon, res) { try { sessionStorage.setItem(cacheKey(kind, lat, lon), JSON.stringify({ t: Date.now(), list: res.list, radius: res.radius })); } catch (e) {} }
   /**
-   * Nearby places of one kind, on a map and in a list, inside `el`. Returns a cleanup function.
-   * Nothing is fetched until the user taps Search (no surprise network use, position stays on the phone).
+   * Where the user is, fast: a recent fix is used at once; otherwise a quick network/Wi-Fi position (iPhones answer
+   * this in a second or two, a cold high-accuracy GPS fix can take much longer). An older fix is the last resort.
+   */
+  function quickPosition() {
+    var g = MEIKO.gps, last = g.last && g.last();
+    if (last && Date.now() - last.timestamp < 3 * 60000) return Promise.resolve(last);
+    return g.getPosition({ enableHighAccuracy: false, maximumAge: 5 * 60000, timeout: 12000 }).catch(function (e) {
+      if (e && /denied|izin|permission/i.test(e.message || '')) throw e;
+      return g.getPosition({ enableHighAccuracy: true, maximumAge: 60000, timeout: 20000 });
+    }).catch(function (e) { if (last && !/denied|izin|permission/i.test((e && e.message) || '')) return last; throw e; });
+  }
+  /**
+   * Nearby places of one kind inside `el`: the map shows straight away and the nearest places load by themselves
+   * (Meiko, 2026-12-10: no extra tap). Only the search area (position rounded to ~100 m, a radius) goes to the
+   * place server. Returns a cleanup function.
    */
   function places(el, kindId) {
-    var kind = kindOf(kindId), alive = true, map = null, layer = null, found = [];
-    el.innerHTML = '<div class="card worship-card"><h3 class="worship-h">' + kind.e + ' <span>' + esc(kind.label) + '</span> <span>nearby</span></h3>' +
-      '<button type="button" class="btn btn-primary" data-wsearch>' + icon('i-search') + 'Search near me</button>' +
-      '<div class="worship-map" data-wmap hidden></div><div data-wlist></div>' +
+    var kind = kindOf(kindId), alive = true, map = null, layer = null, found = [], busy = false, last = MEIKO.gps.last && MEIKO.gps.last();
+    el.innerHTML = '<div class="card worship-card"><div class="worship-top"><h3 class="worship-h">' + kind.e + ' <span>' + esc(kind.label) + '</span> <span>nearby</span></h3>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-wsearch aria-label="Search again">' + icon('i-reset') + '<span>Refresh</span></button></div>' +
+      '<div class="worship-map-wrap"><div class="worship-map" data-wmap></div><div class="worship-state" data-wstate></div></div><div data-wlist></div>' +
       '<p class="small muted mt-12">Needs internet. Data © OpenStreetMap contributors (ODbL), so small or new places may be missing. Tap a place for a route in CUMIE Darat.</p></div>';
-    var listEl = ui.$('[data-wlist]', el), mapEl = ui.$('[data-wmap]', el), btn = ui.$('[data-wsearch]', el);
+    var listEl = ui.$('[data-wlist]', el), mapEl = ui.$('[data-wmap]', el), stateEl = ui.$('[data-wstate]', el), btn = ui.$('[data-wsearch]', el);
+    function state(html) { stateEl.innerHTML = html || ''; stateEl.hidden = !html; }
+    function initMap() {
+      var L = window.L; if (!L || map) return;
+      map = L.map(mapEl, { zoomControl: true, attributionControl: true });
+      map.attributionControl.setPrefix('');
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
+      if (last) map.setView([last.lat, last.lon], 14); else map.setView([-2.5, 118], 4);
+      setTimeout(function () { if (alive && map) map.invalidateSize(); }, 80);
+    }
     function showMap(me) {
-      var L = window.L; if (!L) return;
-      mapEl.hidden = false;
-      if (!map) {
-        map = L.map(mapEl, { zoomControl: true, attributionControl: true });
-        map.attributionControl.setPrefix('');
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
-      }
+      var L = window.L; if (!L || !map) return;
       if (layer) layer.remove();
       layer = L.layerGroup().addTo(map);
       L.circleMarker([me.lat, me.lon], { radius: 8, weight: 3, color: '#fff', fillColor: '#2F80ED', fillOpacity: 1 }).bindTooltip('You').addTo(layer);
@@ -93,32 +117,46 @@
         m.bindPopup(box);
         if (i < 8) pts.push([p.lat, p.lon]);
       });
-      setTimeout(function () { if (!alive || !map) return; map.invalidateSize(); map.fitBounds(pts, { padding: [28, 28], maxZoom: 16 }); }, 60);
+      setTimeout(function () { if (!alive || !map) return; map.invalidateSize(); if (pts.length > 1) map.fitBounds(pts, { padding: [28, 28], maxZoom: 16 }); else map.setView(pts[0], 14); }, 60);
     }
-    function run() {
-      btn.disabled = true;
-      listEl.innerHTML = '<p class="small muted worship-wait">Getting your position…</p>';
-      MEIKO.gps.getPosition().then(function (f) {
+    function paintList() {
+      listEl.innerHTML = '<div class="worship-list">' + found.map(function (p, i) {
+        return '<button type="button" class="wp" data-wp="' + i + '"><span class="wp-e" aria-hidden="true">' + kind.e + '</span><span class="wp-main">' + (p.name ? '<b translate="no">' + esc(p.name) + '</b>' : '<b>(no name)</b>') +
+          '<small translate="no">' + esc([p.denom, p.addr].filter(Boolean).join(' · ')) + '</small></span><span class="wp-d">' + km(p.d) + '<small>Route</small></span></button>';
+      }).join('') + '</div>';
+    }
+    function run(force) {
+      if (busy) return;
+      busy = true; btn.disabled = true; listEl.innerHTML = '';
+      state('<span class="spin" aria-hidden="true"></span><span>Getting your position…</span>');
+      quickPosition().then(function (f) {
         if (!alive) return;
-        listEl.innerHTML = '<p class="small muted worship-wait">Searching nearby…</p>';
-        return search(kind, f.lat, f.lon).then(function (res) {
-          if (!alive) return;
-          found = res.list;
-          if (!found.length) { mapEl.hidden = true; listEl.innerHTML = ui.notice('info', 'Nothing found nearby. The place may not be on OpenStreetMap yet.'); return; }
-          showMap(f);
-          listEl.innerHTML = '<div class="worship-list">' + found.map(function (p, i) {
-            return '<button type="button" class="wp" data-wp="' + i + '"><span class="wp-e" aria-hidden="true">' + kind.e + '</span><span class="wp-main">' + (p.name ? '<b translate="no">' + esc(p.name) + '</b>' : '<b>(no name)</b>') +
-              '<small translate="no">' + esc([p.denom, p.addr].filter(Boolean).join(' · ')) + '</small></span><span class="wp-d">' + km(p.d) + '<small>Route</small></span></button>';
-          }).join('') + '</div>';
-        });
+        if (map) map.setView([f.lat, f.lon], Math.max(map.getZoom(), 14));
+        var c = !force && cacheGet(kind, f.lat, f.lon);
+        if (c) return { f: f, res: c };
+        state('<span class="spin" aria-hidden="true"></span><span>Searching nearby…</span>');
+        return search(kind, f.lat, f.lon).then(function (res) { cachePut(kind, f.lat, f.lon, res); return { f: f, res: res }; });
+      }).then(function (r) {
+        if (!alive || !r) return;
+        found = r.res.list;
+        showMap(r.f);
+        if (!found.length) { state(''); listEl.innerHTML = ui.notice('info', 'Nothing found nearby. The place may not be on OpenStreetMap yet.'); return; }
+        state(''); paintList();
       }).catch(function (e) {
         if (!alive) return;
-        var off = navigator.onLine === false, gpsErr = e && (e.code != null || /position|location|denied|GPS/i.test(e.message || ''));
-        listEl.innerHTML = ui.notice('err', off ? 'No internet connection.' : gpsErr ? esc(e.message) : 'The place search server is busy. Please try again in a minute.');
-      }).then(function () { if (alive) btn.disabled = false; });
+        var off = navigator.onLine === false, gpsErr = e && (e.code != null || /position|location|lokasi|posisi|denied|GPS/i.test(e.message || ''));
+        state('');
+        listEl.innerHTML = ui.notice('err', off ? 'No internet connection.' : gpsErr ? esc(e.message) : 'The place search server is busy. Please try again in a minute.') +
+          '<div class="actions"><button type="button" class="btn btn-primary" data-wretry>' + icon('i-reset') + 'Try again</button></div>';
+      }).then(function () { busy = false; if (alive) btn.disabled = false; });
     }
-    btn.addEventListener('click', run);
-    listEl.addEventListener('click', function (e) { var b = e.target.closest('[data-wp]'); if (!b) return; var p = found[+b.dataset.wp]; if (p) goRoute(p, kind); });
+    btn.addEventListener('click', function () { run(true); });
+    listEl.addEventListener('click', function (e) {
+      if (e.target.closest('[data-wretry]')) { run(true); return; }
+      var b = e.target.closest('[data-wp]'); if (!b) return; var p = found[+b.dataset.wp]; if (p) goRoute(p, kind);
+    });
+    initMap();
+    run(false);
     return function () { alive = false; if (map) { try { map.remove(); } catch (x) {} map = null; } };
   }
 

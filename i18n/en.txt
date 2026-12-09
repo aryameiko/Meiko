@@ -1648,3 +1648,5 @@ Choose your religion to see nearby places of worship, worship times and the cale
 For every religion: places of worship, worship times, calendar
 For every religion: nearby places of worship, worship times and calendar
 nearby
+Refresh
+Search again

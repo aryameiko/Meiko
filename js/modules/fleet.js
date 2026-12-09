@@ -284,7 +284,7 @@
       }).then(function (out) { out.cut = !!r.cut; out.kb = Math.round(r.bytes.length / 1024); return out; });
     });
   }
-  function peerName(id) { return (st.peers[id] && st.peers[id].name) || st.dmName[id] || ('Vessel ' + C.fleet.shortId(id)); }
+  function peerName(id) { return (st.peers[id] && st.peers[id].name) || st.dmName[id] || ('CUMIE ' + C.fleet.shortId(id)); }
   function join(code) {
     if (!supported()) return Promise.reject(new Error('This browser cannot run Chat.'));
     code = C.fleet.normCode(code);
@@ -537,10 +537,16 @@
     desc: 'Group chat and private messages with everyone on CUMIE, on land and at sea', keywords: 'chat obrolan fleet group armada kapal lain posisi teman pesan message darat laut',
     lead: 'One chat for all of CUMIE: CUMIE Darat and CUMIE Laut users see each other on the maps and talk here. No code needed. Only your nickname and avatar are shown, never your email.',
     render: function (view) {
-      var c = cfg(), handover = null;
+      var c = cfg(), handover = null, pendingName = '';
       try { handover = JSON.parse(sessionStorage.getItem('cumie:chat') || 'null'); sessionStorage.removeItem('cumie:chat'); } catch (e) {}
-      if (handover && typeof handover.to === 'string' && /^[0-9a-f]{64}$/.test(handover.to)) { st.view = handover.to; st.focusChat = true; }
+      if (handover && typeof handover.to === 'string' && /^[0-9a-f]{64}$/.test(handover.to)) {
+        st.view = handover.to; st.focusChat = true;
+        /* The person may not have reached this page's peer list yet: show the name CUMIE Darat knew. */
+        if (typeof handover.name === 'string' && handover.name) pendingName = handover.name.slice(0, 40);
+      }
       else if (handover && handover.to === 'group') st.view = 'group';
+      /* Opened from CUMIE Darat: closing the chat goes straight back to the map. */
+      var backTo = handover && handover.from === 'darat' ? 'darat/' : null;
       var setup = '<div class="card card-pad form-gap" data-setup>' +
         '<div data-pubjoin-box><p class="small">You are not in the public network. Join it to see all CUMIE users who are online.</p><p class="small" data-puberr hidden></p><div class="actions"><button type="button" class="btn btn-primary" data-pubjoin>' + icon('i-check') + 'Join the public network</button></div></div>' +
         '<div class="card-title" data-setup-title>' + icon('i-lock') + 'Private group (optional)</div>' +
@@ -599,8 +605,9 @@
         var box = $('[data-chat]'); box.scrollTop = box.scrollHeight; box.dataset.stick = '1';
         if (id !== 'group' || groupOn()) setTimeout(function () { var m = $('[data-msg]'); if (m && !('ontouchstart' in window)) m.focus({ preventScroll: true }); }, 50);
       }
-      function closeChat() { if (!st.chatOpen) return; if (history.state && history.state.cumieChat) history.back(); else showChat(false); }
-      function onPop() { if (st.chatOpen) showChat(false); if (!page.isConnected) cleanup(); }
+      function closeChat() { if (!st.chatOpen) return; if (history.state && history.state.cumieChat) history.back(); else { showChat(false); goBackTo(); } }
+      function goBackTo() { if (!backTo) return; var to = backTo; backTo = null; location.href = to; }
+      function onPop(e) { if (st.chatOpen) { showChat(false); if (e && e.type === 'popstate') goBackTo(); else backTo = null; } if (!page.isConnected) cleanup(); }
       window.addEventListener('popstate', onPop);
       window.addEventListener('hashchange', onPop);
       function cleanup() {
@@ -752,7 +759,7 @@
 
       var unsub = MEIKO.fleet.subscribe(function (what) {
         if (!alive()) { unsub(); cleanup(); return; }
-        if (what === 'all') return paintMode();
+        if (what === 'all') { paintMode(); openPending(); return; }
         if (what === 'status') { paintStatus(); return; }
         if (what === 'peers') { paintPeers(); paintStatus(); return; }
         if (what === 'chat' || what === 'file') paintChat();
@@ -853,8 +860,19 @@
         vesselSheet(id, { onChat: openDM, onMap: function (p) { if (fm) { fm.map.setView([p.pos.lat, p.pos.lon], Math.max(fm.map.getZoom(), 11)); $('[data-fmap]').scrollIntoView({ behavior: 'smooth', block: 'center' }); } } });
       }
       paintMode();
-      if (st.focusChat && st.client) { st.focusChat = false; setTimeout(function () { if (alive()) openChat(st.view); }, 150); }
-      else if (handover && st.client) setTimeout(function () { if (alive()) openChat(st.view); }, 150);
+      /*
+       * A chat asked for from another screen (a person on the CUMIE Darat map, a sheet) opens as soon as Chat is
+       * connected. Coming from Darat the page loads fresh and joins the network a moment later, so wait for it
+       * instead of dropping the request (bug before 2.6.0: the chat list showed and the person's chat never opened).
+       */
+      var pendingOpen = st.focusChat || handover ? st.view : null;
+      function openPending() {
+        if (pendingOpen == null || !st.client || !st.tag || !alive()) return;
+        var id = pendingOpen; pendingOpen = null; st.focusChat = false;
+        if (pendingName && id !== 'group' && !(st.peers[id] && st.peers[id].name) && !st.dmName[id]) st.dmName[id] = pendingName;
+        setTimeout(function () { if (alive()) openChat(id); }, 150);
+      }
+      openPending();
       if (handover && typeof handover.text === 'string' && handover.text) setTimeout(function () { var m = alive() && $('[data-msg]'); if (m && !m.value) { m.value = handover.text.slice(0, 500); } }, 260);
     }
   });

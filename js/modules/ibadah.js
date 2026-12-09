@@ -3,7 +3,7 @@
  *   Islam: nearby mosques (map), prayer times, Qibla, calendar      Kristen / Katolik: nearby churches, service days, calendar
  *   Hindu: nearby pura, Tri Sandhya + Purnama/Tilem, calendar       Buddha: nearby vihara, Uposatha days, calendar
  *   Konghucu: nearby klenteng/litang, Ce It & Cap Go, calendar
- * Places come from js/modules/worship.js (OpenStreetMap via Overpass, only on tap). Everything else is computed on the
+ * Places come from js/modules/worship.js (OpenStreetMap via Overpass, loaded when the Places tab opens). Everything else is computed on the
  * phone (js/core/prayer.js, js/core/lunar.js) or comes from js/data/holidays.js (SKB 3 Menteri). All religious dates are
  * marked as estimates: the religious authorities decide.
  */

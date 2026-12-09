@@ -1649,3 +1649,5 @@
 1647|Untuk semua agama: tempat ibadah, jadwal ibadah, kalender|Untuk semua agama: tempat ibadat, waktu ibadat, kalendar|Para sa bawat relihiyon: bahay-sambahan, oras ng pagsamba, kalendaryo|Cho mọi tôn giáo: nơi thờ tự, giờ thờ phượng, lịch|สำหรับทุกศาสนา: ศาสนสถาน เวลาประกอบศาสนกิจ ปฏิทิน|适用于所有宗教:宗教场所、礼拜时间、日历
 1648|Untuk semua agama: tempat ibadah terdekat, jadwal ibadah, dan kalender|Untuk semua agama: tempat ibadat berdekatan, waktu ibadat dan kalendar|Para sa bawat relihiyon: malapit na bahay-sambahan, oras ng pagsamba at kalendaryo|Cho mọi tôn giáo: nơi thờ tự gần đây, giờ thờ phượng và lịch|สำหรับทุกศาสนา: ศาสนสถานใกล้เคียง เวลาประกอบศาสนกิจ และปฏิทิน|适用于所有宗教:附近宗教场所、礼拜时间和日历
 1649|terdekat|berdekatan|sa malapit|gần đây|ใกล้เคียง|附近
+1650|Muat ulang|Muat semula|I-refresh|Làm mới|รีเฟรช|刷新
+1651|Cari lagi|Cari semula|Maghanap muli|Tìm lại|ค้นหาอีกครั้ง|重新搜索
