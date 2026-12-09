@@ -2,7 +2,7 @@
 <html lang="en" class="in-app">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://tiles.maps.eox.at https://tiles.openseamap.org https://*.googleusercontent.com; media-src 'self' blob:; connect-src 'self' data: blob: https://firestore.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.google.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://tiles.openseamap.org wss: ws:; frame-src https://meiko-33002.firebaseapp.com https://apis.google.com https://www.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://tiles.maps.eox.at https://tiles.openseamap.org https://*.googleusercontent.com; media-src 'self' blob:; connect-src 'self' data: blob: https://firestore.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.google.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://tiles.openseamap.org https://overpass-api.de https://overpass.private.coffee wss: ws:; frame-src https://meiko-33002.firebaseapp.com https://apis.google.com https://www.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>CUMIE</title>
   <meta name="description" content="CUMIE: land and sea navigation, prayer tools and one chat for everyone. Road routes, sea map, track planner, ports, GPS, Qibla and Maghrib.">
@@ -43,7 +43,7 @@
       <symbol id="i-noon" viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M4 20a8 8 0 0 1 16 0" stroke-dasharray="2 2.2"/><circle cx="12" cy="9" r="2.6"/><path d="M12 12v8"/></symbol>
       <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></symbol>
       <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
-      <symbol id="i-kaaba" viewBox="0 0 24 24"><path d="M12 3 3 7v10l9 4 9-4V7z"/><path d="m3 7 9 4 9-4M12 11v10"/><path d="m3 10 9 4 9-4" opacity=".6"/></symbol>
+      <symbol id="i-pray" viewBox="0 0 24 24"><path d="M12 3 4 9v12h16V9z"/><path d="M10 21v-5a2 2 0 0 1 4 0v5"/><path d="M12 3V1.5"/><circle cx="12" cy="11" r="1.6"/></symbol><symbol id="i-kaaba" viewBox="0 0 24 24"><path d="M12 3 3 7v10l9 4 9-4V7z"/><path d="m3 7 9 4 9-4M12 11v10"/><path d="m3 10 9 4 9-4" opacity=".6"/></symbol>
       <symbol id="i-gps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
       <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5M15 6.5V20"/></symbol>
       <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16V11.5l1.8-4.6A2 2 0 0 1 8.7 5.6h6.6a2 2 0 0 1 1.9 1.3L19 11.5V16"/><path d="M3.5 16h17v2.5h-17z"/><path d="M5 11.5h14"/><circle cx="7.5" cy="18.5" r="1.5"/><circle cx="16.5" cy="18.5" r="1.5"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
@@ -137,6 +137,7 @@
   <script src="js/modules/astronomy.js"></script>
   <script src="js/modules/prayer.js"></script>
   <script src="js/modules/qibla.js"></script>
+  <script src="js/modules/worship.js"></script>
   <script src="js/modules/ibadah.js"></script>
   <script src="js/modules/position.js"></script>
   <script src="js/modules/settings.js"></script>

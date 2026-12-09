@@ -707,6 +707,15 @@
   function boot() { renderMeBtn(); startGPS(); startLive(); }
   boot();
   if (!fcfg().shareAsked) shareNotice();
+  /* A route asked for by another CUMIE page (Ibadah → nearby places of worship): read once, then forget it. */
+  (function () {
+    var r = null; try { r = JSON.parse(sessionStorage.getItem('cumie:route') || 'null'); sessionStorage.removeItem('cumie:route'); } catch (e) { r = null; }
+    if (!r || typeof r.lat !== 'number' || typeof r.lon !== 'number' || !isFinite(r.lat) || !isFinite(r.lon) || Math.abs(r.lat) > 90 || Math.abs(r.lon) > 180) return;
+    var dest = { lat: r.lat, lon: r.lon, name: String(r.name || 'Tujuan').slice(0, 120) };
+    rt.from = ME; q.value = dest.name; $('qClear').hidden = false;
+    map.jumpTo({ center: [dest.lon, dest.lat], zoom: 15 });
+    routeTo(dest);
+  })();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('service-worker.js').catch(function () {});

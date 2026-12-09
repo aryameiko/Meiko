@@ -1,18 +1,18 @@
 /*
- * CUMIE — Ibadah: Qibla finder and Maghrib time on one page (a choice on the CUMIE home).
- * It hosts the existing tools ('qibla' in qibla.js, 'maghrib' in prayer.js) under two tabs.
+ * CUMIE — Ibadah (for every religion): nearby places of worship, Qibla finder and Maghrib time on one page.
+ * It hosts the tools 'worship' (worship.js), 'qibla' (qibla.js) and 'maghrib' (prayer.js) under three tabs.
  */
 (function () {
   'use strict';
   var ui = MEIKO.ui, icon = ui.icon, F = MEIKO.features, KEY = 'ibadah:tab';
   F.register({
-    id: 'ibadah', cat: 'prayer', order: 0, icon: 'i-kaaba', title: 'Prayer',
-    desc: 'Qibla finder and Maghrib time', keywords: 'ibadah kiblat qibla sholat salat shalat magrib maghrib prayer kompas compass',
+    id: 'ibadah', cat: 'prayer', order: 0, icon: 'i-pray', title: 'Prayer',
+    desc: 'Nearby places of worship, Qibla and Maghrib time', keywords: 'ibadah masjid gereja pura vihara klenteng kiblat qibla sholat salat shalat magrib maghrib prayer kompas compass',
     render: function (view) {
-      var tab = MEIKO.storage.get(KEY, 'qibla'), sub = null, cleanup = null;
-      if (tab !== 'qibla' && tab !== 'maghrib') tab = 'qibla';
-      view.innerHTML = '<div class="seg ibadah-tabs" role="tablist"><button type="button" role="tab" data-tab="qibla">' + icon('i-kaaba') + 'Qibla Finder</button>' +
-        '<button type="button" role="tab" data-tab="maghrib">' + icon('i-moon') + 'Maghrib Time</button></div><div data-ibadah></div>';
+      var tab = MEIKO.storage.get(KEY, 'worship'), sub = null, cleanup = null;
+      if (tab !== 'worship' && tab !== 'qibla' && tab !== 'maghrib') tab = 'worship';
+      view.innerHTML = '<div class="seg ibadah-tabs" role="tablist"><button type="button" role="tab" data-tab="worship">' + icon('i-pray') + 'Places</button><button type="button" role="tab" data-tab="qibla">' + icon('i-kaaba') + 'Qibla</button>' +
+        '<button type="button" role="tab" data-tab="maghrib">' + icon('i-moon') + 'Maghrib</button></div><div data-ibadah></div>';
       sub = ui.$('[data-ibadah]', view);
       function show(id) {
         if (typeof cleanup === 'function') { try { cleanup(); } catch (e) {} }

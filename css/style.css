@@ -898,3 +898,22 @@ body.is-home .topbar .title { visibility: hidden; }
 .chat-full .chat-form .input { border-radius: 22px; min-height: 44px; font-size: 16px; }
 .chat-full .chat-form .btn-primary { border-radius: 22px; }
 body.chat-open { overflow: hidden; }
+
+/* Ibadah: nearby places of worship */
+.worship-h { margin: 0 0 10px; }
+.worship-kinds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+.worship-kinds .wk { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 2px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2, transparent); color: var(--text); font: inherit; font-size: 12px; line-height: 1.2; text-align: center; cursor: pointer; min-width: 0; }
+.worship-kinds .wk span:last-child { overflow-wrap: anywhere; }
+.worship-kinds .wk.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.worship-kinds .wk-e { font-size: 26px; line-height: 1; }
+.worship-wait { padding: 8px 2px; }
+.worship-list { display: flex; flex-direction: column; gap: 6px; }
+.worship-list .wp { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; width: 100%; }
+.worship-list .wp:hover { border-color: var(--accent); }
+.wp-e { font-size: 22px; flex: none; }
+.wp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.wp-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wp-main small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wp-d { flex: none; text-align: right; font-weight: 600; font-size: 14px; display: flex; flex-direction: column; }
+.wp-d small { color: var(--accent); font-weight: 600; font-size: 12px; }
+.worship-card { padding: 16px 14px; }

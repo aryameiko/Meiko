@@ -1596,3 +1596,24 @@ Walking
 Status
 CUMIE user
 Land
+Places
+Places of worship
+Nearby places of worship
+Nearby mosques, churches, Hindu, Buddhist and Chinese temples
+Mosque
+Church
+Hindu temple
+Buddhist temple
+Chinese temple
+Needs internet. Data © OpenStreetMap contributors (ODbL), so small or new places may be missing. Tap a place for a route in CUMIE Darat.
+Getting your position…
+Searching nearby…
+Nothing found nearby. The place may not be on OpenStreetMap yet.
+No internet connection.
+The place search server is busy. Please try again in a minute.
+Route
+(no name)
+Choose what to look for.
+Nearby places of worship, Qibla and Maghrib time
+Nearby places of worship (Ibadah)
+OpenStreetMap data (ODbL) via the public Overpass API (overpass-api.de, FOSSGIS; fallback overpass.private.coffee).

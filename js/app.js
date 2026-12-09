@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  MEIKO.VERSION = '2.3.2';
+  MEIKO.VERSION = '2.4.0';
   var ui = MEIKO.ui, F = MEIKO.features, icon = ui.icon, C = window.MeikoCore;
   var view = ui.$('#view'), cleanup = null, clockTimer = null, deferredInstall = null;
 
@@ -27,14 +27,14 @@
       if (tools.length > 1) html += '<div class="nav-sub">' + tools.map(function (t) { return '<a href="#/t/' + t.id + '" data-tool="' + t.id + '">' + ui.esc(t.title) + '</a>'; }).join('') + '</div>';
       html += '</div>';
     });
-    html += '<div class="nav-group" data-group="prayer"><a href="#/t/ibadah" data-nav="prayer">' + icon('i-kaaba') + 'Prayer</a></div>';
+    html += '<div class="nav-group" data-group="prayer"><a href="#/t/ibadah" data-nav="prayer">' + icon('i-pray') + 'Prayer</a></div>';
     html += '<div class="nav-group" data-group="chat"><a href="#/t/fleet" data-nav="chat">' + icon('i-chat') + 'Chat</a></div>';
     html += '<div class="nav-group" data-group="settings"><a href="#/c/settings" data-nav="settings">' + icon('i-settings') + ui.esc(MEIKO.t('cat.settings')) + '</a></div>';
     html += '<div class="side-foot">Navigation aid only — not a substitute for official charts, road signs, publications or professional judgement.<br><span style="opacity:.7">v' + MEIKO.VERSION + '</span></div>';
     ui.$('#sidebar').innerHTML = html;
   }
   function buildBottomNav() {
-    var items = [['#/', 'i-home', MEIKO.t('nav.home'), 'home'], ['darat/', 'i-car', 'Land', 'darat'], ['#/laut', 'i-anchor', 'Sea', 'laut'], ['#/t/ibadah', 'i-kaaba', 'Prayer', 'prayer'], ['#/t/fleet', 'i-chat', 'Chat', 'chat'], ['#/t/settings', 'i-settings', MEIKO.t('nav.settings'), 'settings']];
+    var items = [['#/', 'i-home', MEIKO.t('nav.home'), 'home'], ['darat/', 'i-car', 'Land', 'darat'], ['#/laut', 'i-anchor', 'Sea', 'laut'], ['#/t/ibadah', 'i-pray', 'Prayer', 'prayer'], ['#/t/fleet', 'i-chat', 'Chat', 'chat'], ['#/t/settings', 'i-settings', MEIKO.t('nav.settings'), 'settings']];
     ui.$('#bottomNav').innerHTML = items.map(function (i) { return '<a href="' + i[0] + '" data-bn="' + i[3] + '">' + icon(i[1]) + '<span>' + i[2] + '</span></a>'; }).join('');
   }
   function setActive(route) {
@@ -99,7 +99,7 @@
     var big = [
       ['darat/', 'home-darat', '🚗', 'CUMIE Darat', 'Road map, routes, people online'],
       ['#/laut', 'home-laut', '⚓', 'CUMIE Laut', 'Sea map, track planner, ports, GPS'],
-      ['#/t/ibadah', 'home-ibadah', '🕋', 'Prayer', 'Qibla finder and Maghrib time'],
+      ['#/t/ibadah', 'home-ibadah', '🙏', 'Prayer', 'Nearby places of worship, Qibla and Maghrib time'],
       ['#/t/fleet', 'home-chat', '💬', 'Chat', 'Group chat and private messages']
     ];
     view.innerHTML =

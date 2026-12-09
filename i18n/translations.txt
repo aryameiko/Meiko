@@ -1597,3 +1597,24 @@
 1595|Status|Status|Status|Trạng thái|สถานะ|状态
 1596|Pengguna CUMIE|Pengguna CUMIE|Gumagamit ng CUMIE|Người dùng CUMIE|ผู้ใช้ CUMIE|CUMIE 用户
 1597|Darat|Darat|Lupa|Đất liền|บนบก|陆地
+1598|Tempat|Tempat|Lugar|Địa điểm|สถานที่|场所
+1599|Tempat ibadah|Tempat ibadat|Mga bahay-sambahan|Nơi thờ tự|ศาสนสถาน|宗教场所
+1600|Tempat ibadah terdekat|Tempat ibadat berdekatan|Mga bahay-sambahan sa malapit|Nơi thờ tự gần đây|ศาสนสถานใกล้เคียง|附近的宗教场所
+1601|Masjid, gereja, pura, vihara, dan klenteng terdekat|Masjid, gereja, kuil Hindu, Buddha dan Cina berdekatan|Mga malapit na moske, simbahan, templong Hindu, Budista at Tsino|Nhà thờ Hồi giáo, nhà thờ, đền Hindu, chùa Phật giáo và miếu Hoa gần đây|มัสยิด โบสถ์ เทวาลัยฮินดู วัดพุทธ และศาลเจ้าจีนใกล้เคียง|附近的清真寺、教堂、印度教寺庙、佛寺和华人庙宇
+1602|Masjid|Masjid|Moske|Nhà thờ Hồi giáo|มัสยิด|清真寺
+1603|Gereja|Gereja|Simbahan|Nhà thờ|โบสถ์|教堂
+1604|Pura|Kuil Hindu|Templong Hindu|Đền Hindu|เทวาลัยฮินดู|印度教寺庙
+1605|Vihara|Kuil Buddha|Templong Budista|Chùa Phật giáo|วัดพุทธ|佛寺
+1606|Klenteng|Tokong Cina|Templong Tsino|Miếu Hoa|ศาลเจ้าจีน|华人庙宇
+1607|Perlu internet. Data © kontributor OpenStreetMap (ODbL), jadi tempat yang kecil atau baru mungkin belum ada. Ketuk sebuah tempat untuk melihat rute di CUMIE Darat.|Memerlukan internet. Data © penyumbang OpenStreetMap (ODbL), jadi tempat kecil atau baharu mungkin tiada. Ketik sesuatu tempat untuk laluan dalam CUMIE Darat.|Kailangan ng internet. Data © mga kontributor ng OpenStreetMap (ODbL), kaya maaaring wala pa ang maliliit o bagong lugar. I-tap ang isang lugar para sa ruta sa CUMIE Darat.|Cần internet. Dữ liệu © những người đóng góp OpenStreetMap (ODbL), nên nơi nhỏ hoặc mới có thể chưa có. Chạm vào một nơi để xem đường đi trong CUMIE Darat.|ต้องใช้อินเทอร์เน็ต ข้อมูล © ผู้ร่วมพัฒนา OpenStreetMap (ODbL) สถานที่เล็กหรือใหม่จึงอาจยังไม่มี แตะสถานที่เพื่อดูเส้นทางใน CUMIE Darat|需要网络。数据 © OpenStreetMap 贡献者(ODbL),小型或新的场所可能缺失。点按某个场所即可在 CUMIE Darat 中查看路线。
+1608|Mencari posisi Anda…|Mendapatkan kedudukan anda…|Kinukuha ang iyong posisyon…|Đang lấy vị trí của bạn…|กำลังหาตำแหน่งของคุณ…|正在获取你的位置…
+1609|Mencari di sekitar…|Mencari berdekatan…|Naghahanap sa malapit…|Đang tìm gần đây…|กำลังค้นหาใกล้เคียง…|正在搜索附近…
+1610|Tidak ditemukan di sekitar. Tempatnya mungkin belum ada di OpenStreetMap.|Tiada yang ditemui berdekatan. Tempat itu mungkin belum ada dalam OpenStreetMap.|Walang nahanap sa malapit. Maaaring wala pa sa OpenStreetMap ang lugar.|Không tìm thấy gần đây. Nơi đó có thể chưa có trên OpenStreetMap.|ไม่พบในบริเวณใกล้เคียง สถานที่อาจยังไม่มีใน OpenStreetMap|附近未找到。该场所可能尚未收录在 OpenStreetMap 中。
+1611|Tidak ada koneksi internet.|Tiada sambungan internet.|Walang koneksyon sa internet.|Không có kết nối internet.|ไม่มีการเชื่อมต่ออินเทอร์เน็ต|无网络连接。
+1612|Server pencarian tempat sedang sibuk. Coba lagi sebentar lagi.|Pelayan carian tempat sedang sibuk. Sila cuba lagi sebentar lagi.|Abala ang server ng paghahanap. Subukang muli pagkalipas ng isang minuto.|Máy chủ tìm địa điểm đang bận. Vui lòng thử lại sau một phút.|เซิร์ฟเวอร์ค้นหาสถานที่ไม่ว่าง โปรดลองอีกครั้งในอีกสักครู่|地点搜索服务器繁忙,请稍后再试。
+1613|Rute|Laluan|Ruta|Đường đi|เส้นทาง|路线
+1614|(tanpa nama)|(tiada nama)|(walang pangalan)|(không tên)|(ไม่มีชื่อ)|(无名称)
+1615|Pilih yang ingin dicari.|Pilih apa yang hendak dicari.|Piliin ang hahanapin.|Chọn nơi muốn tìm.|เลือกสิ่งที่ต้องการค้นหา|选择要查找的场所。
+1616|Tempat ibadah terdekat, kiblat, dan waktu Maghrib|Tempat ibadat berdekatan, kiblat dan waktu Maghrib|Malapit na bahay-sambahan, Qibla at oras ng Maghrib|Nơi thờ tự gần đây, hướng Qibla và giờ Maghrib|ศาสนสถานใกล้เคียง ทิศกิบลัต และเวลามัฆริบ|附近宗教场所、朝向和昏礼时间
+1617|Tempat ibadah terdekat (Ibadah)|Tempat ibadat berdekatan (Ibadah)|Malapit na bahay-sambahan (Ibadah)|Nơi thờ tự gần đây (Ibadah)|ศาสนสถานใกล้เคียง (Ibadah)|附近宗教场所(Ibadah)
+1618|Data OpenStreetMap (ODbL) lewat Overpass API publik (overpass-api.de, FOSSGIS; cadangan overpass.private.coffee).|Data OpenStreetMap (ODbL) melalui Overpass API awam (overpass-api.de, FOSSGIS; sandaran overpass.private.coffee).|Data ng OpenStreetMap (ODbL) sa pampublikong Overpass API (overpass-api.de, FOSSGIS; reserba overpass.private.coffee).|Dữ liệu OpenStreetMap (ODbL) qua Overpass API công khai (overpass-api.de, FOSSGIS; dự phòng overpass.private.coffee).|ข้อมูล OpenStreetMap (ODbL) ผ่าน Overpass API สาธารณะ (overpass-api.de, FOSSGIS; สำรอง overpass.private.coffee)|OpenStreetMap 数据(ODbL),通过公共 Overpass API 获取(overpass-api.de,FOSSGIS;备用 overpass.private.coffee)。
