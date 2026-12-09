@@ -1,5 +1,5 @@
 /*
- * MEIKO core — prayer time (Maghrib)
+ * CUMIE core — prayer time (Maghrib)
  *
  * Maghrib begins at sunset. Methods differ in (a) the Sun altitude used for "sunset" and
  * (b) a precautionary offset (ihtiyat) added afterwards.

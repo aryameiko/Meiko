@@ -1,5 +1,5 @@
 /*
- * MEIKO core — unit conversion
+ * CUMIE core — unit conversion
  * Every linear quantity is converted through an SI base unit using exact defined factors where they exist.
  *   1 nautical mile (international, 1929)   = 1852 m              (exact)
  *   1 cable                                  = 0.1 NM = 185.2 m    (international cable; the old

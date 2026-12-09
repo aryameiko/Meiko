@@ -1,5 +1,5 @@
 /*
- * MEIKO — Position & GPS UI.
+ * CUMIE — Position & GPS UI.
  * Shows only real fixes from the device. Never displays placeholder or fake coordinates.
  */
 (function () {
@@ -31,10 +31,10 @@
         '<div data-ext-err></div><div data-ext-status></div>' +
         '<details class="help" style="margin-top:0"><summary>' + icon('i-info') + 'Which receivers work?</summary><div class="body">' +
           '<p><b>Phone / tablet GPS</b> works in every browser. Many external receivers can also be used this way: receivers that pair with iPhone/iPad and supply iOS Location Services, or on Android a Bluetooth GPS shared through a “mock location” app. The browser then reports their position as the phone\'s own — keep the source on <b>Auto</b> or <b>Phone / tablet</b>.</p>' +
-          '<p><b>Direct connection</b> (MEIKO reads NMEA 0183 itself: GGA, RMC, GLL, VTG):</p><ul>' +
+          '<p><b>Direct connection</b> (CUMIE reads NMEA 0183 itself: GGA, RMC, GLL, VTG):</p><ul>' +
           '<li><b>USB / serial</b> — USB GPS dongles, or a USB-to-serial (RS-232/RS-422) adapter on the ship\'s NMEA output. Needs Chrome or Edge with Web Serial (desktop, Chromebook; Android support depends on the Chrome version). NMEA 0183 standard speed is 4800 baud; many modern receivers use 9600 or higher.</li>' +
           '<li><b>Bluetooth LE</b> — receivers or bridges (e.g. ESP32-based) that send NMEA over the Bluetooth LE UART service (Nordic UART, NUS). Needs Chrome/Edge on Android or desktop. Classic Bluetooth (SPP) receivers cannot be opened directly by a browser — use the phone-GPS route above for those.</li>' +
-          '<li><b>Network (Wi-Fi)</b> — a Signal K server or Wi-Fi NMEA gateway that offers a WebSocket. Signal K JSON and raw NMEA lines are both understood. <b>Works in every browser, including Safari on iPhone/iPad.</b> Because MEIKO runs on https, the address must be <b>wss://</b> (secure); plain ws:// is blocked by the browser.</li>' +
+          '<li><b>Network (Wi-Fi)</b> — a Signal K server or Wi-Fi NMEA gateway that offers a WebSocket. Signal K JSON and raw NMEA lines are both understood. <b>Works in every browser, including Safari on iPhone/iPad.</b> Because CUMIE runs on https, the address must be <b>wss://</b> (secure); plain ws:// is blocked by the browser.</li>' +
           '<li>Safari on iPhone/iPad and Firefox do not support Web Serial or Web Bluetooth. On iPad/iPhone use an iOS-compatible receiver through Location Services, or the Network option.</li></ul>' +
           '<p>Accuracy for external receivers is <b>estimated</b> as HDOP × 5 m because NMEA does not report it directly. Never connect an RS-422 ship bus without the correct isolated adapter.</p></div></details>' +
         '<details class="help" style="margin-top:0" data-monitor><summary>' + icon('i-book') + 'NMEA monitor</summary><div class="body"><div class="mono small" data-log style="max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all">No data yet.</div></div></details>' +

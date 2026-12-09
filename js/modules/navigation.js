@@ -1,5 +1,5 @@
 /*
- * MEIKO — Navigation tools UI
+ * CUMIE — Navigation tools UI
  *  distance · ports · rhumb · course · eta · dst · coords
  * All maths lives in js/core (tested). This file only reads inputs, validates and renders.
  */
@@ -81,7 +81,7 @@
             ['Final bearing', r.coincident ? '—' : ui.bearing(r.finalBearing) + ' <small>T</small>'],
             r.ellipsoidal ? ['Ellipsoidal (WGS-84)', ui.num(r.ellipsoidal.distanceNM, 2) + ' <small>NM</small>'] : null
           ])), { copy: true, icon: 'i-ruler', foot: GC_NOTE });
-        var txt = 'MEIKO · Great circle\nFrom ' + ui.coordPair(p.lat, p.lon) + '\nTo ' + ui.coordPair(q.lat, q.lon) +
+        var txt = 'CUMIE · Great circle\nFrom ' + ui.coordPair(p.lat, p.lon) + '\nTo ' + ui.coordPair(q.lat, q.lon) +
           '\nDistance: ' + ui.num(r.distanceNM, 2) + ' NM / ' + ui.num(r.distanceKm, 2) + ' km / ' + ui.num(r.distanceM, 0) + ' m' +
           '\nInitial bearing: ' + ui.bearing(r.initialBearing) + ' T\nFinal bearing: ' + ui.bearing(r.finalBearing) + ' T\n(Straight-line distance, not a navigable route)';
         ui.showResult(out, html, txt);
@@ -141,7 +141,7 @@
         actions('Calculate', '<button class="btn btn-ghost" type="button" data-swap>' + icon('i-swap') + 'Swap</button>'),
         ui.empty('i-anchor', 'Choose two ports', 'Results show the estimated sea distance, straight-line distance and bearings.'),
         ui.help('About these distances',
-          '<p><b>Estimated sea distance</b> is computed by MEIKO: the shortest path over water between the two harbours on the Natural Earth 1:10m coastline. It avoids land, but not shallows, reefs or traffic separation schemes, and small islands may be missing, so real passages are often somewhat longer.</p>' +
+          '<p><b>Estimated sea distance</b> is computed by CUMIE: the shortest path over water between the two harbours on the Natural Earth 1:10m coastline. It avoids land, but not shallows, reefs or traffic separation schemes, and small islands may be missing, so real passages are often somewhat longer.</p>' +
           '<p><b>Straight-line distance</b> is the great circle between approximate harbour positions. Actual voyages follow routes that avoid land, shallows, restricted areas and traffic separation schemes. Plan passages with official charts and sailing directions.</p>') +
         ui.disclaimer());
       var form = ui.$('form', view), out = ui.$('[data-out]', view);
@@ -161,7 +161,7 @@
         if (!A || !B) { if (!silent) ui.showError(out, 'Select both a departure and a destination port.'); return; }
         if (A.value === B.value) { if (!silent) ui.showError(out, 'Departure and destination are the same port.'); return; }
         var gc = A.port && B.port ? C.geo.greatCircle(A.port.lat, A.port.lon, B.port.lat, B.port.lon) : null;
-        var body = '', copy = 'MEIKO · Port to port\n' + A.name + ' → ' + B.name, warn = [], est = null;
+        var body = '', copy = 'CUMIE · Port to port\n' + A.name + ' → ' + B.name, warn = [], est = null;
         if (A.key && B.key) {
           est = S2.best(A.key, B.key);
           if (est == null) { var rr = S2.route(A.key, B.key); if (rr) { est = rr.nm; warn.push('Estimated through ' + rr.path.slice(1, -1).map(function (k) { return S2.byKey[k].name; }).join(', ') + '.'); } }
@@ -268,213 +268,13 @@
             ['Great circle initial bearing', gc.coincident ? '—' : ui.bearing(gc.initialBearing) + ' <small>T</small>'],
             ['Extra distance on rhumb line', ui.num(diff / 1852, 2) + ' <small>NM (' + ui.num(pct, 2) + ' %)</small>']
           ]), { copy: true, icon: 'i-route', foot: 'Spherical Earth model. ' + GC_NOTE });
-        ui.showResult(out, html, 'MEIKO · Rhumb line\nCourse: ' + ui.bearing(rl.bearing) + ' T\nRhumb distance: ' + ui.num(rl.distanceM / 1852, 2) + ' NM\nGreat circle: ' + ui.num(gc.distanceNM, 2) + ' NM\nDifference: ' + ui.num(diff / 1852, 2) + ' NM');
+        ui.showResult(out, html, 'CUMIE · Rhumb line\nCourse: ' + ui.bearing(rl.bearing) + ' T\nRhumb distance: ' + ui.num(rl.distanceM / 1852, 2) + ' NM\nGreat circle: ' + ui.num(gc.distanceNM, 2) + ' NM\nDifference: ' + ui.num(diff / 1852, 2) + ' NM');
         void pd;
       }
       function auto() { if (!a.isEmpty() && !b.isEmpty()) calc(true); }
       form.addEventListener('submit', function (e) { e.preventDefault(); calc(false); });
       ui.$('[data-reset]', form).addEventListener('click', function () { a.clear(); b.clear(); store.clear(); out.innerHTML = ui.empty('i-route', 'No result yet', 'Enter two positions.'); });
       auto();
-    }
-  });
-
-  /* ======================= D. Course & bearing ======================= */
-  reg({
-    id: 'course', cat: 'navigation', order: 2, icon: 'i-course', title: 'Course & Bearing',
-    desc: 'True course, final bearing and reciprocal', keywords: 'heading direction azimuth reciprocal',
-    lead: 'Course to steer (true, 000°–360°) from one position to another.',
-    render: function (view) {
-      view.innerHTML = layout(this, ui.coordField('a', 'From') + ui.coordField('b', 'To') +
-        '<div class="port-map-wrap"><div class="map-box port-map" data-cmap></div><small class="hint" data-cmap-hint>Tap the map to set the departure (A), then the destination (B).</small></div>' + actions('Calculate'),
-        ui.empty('i-course', 'No course yet', 'Enter both positions to see the course.'),
-        ui.help('Conventions', '<p>All directions are <b>true</b> bearings measured clockwise from true north, 000° to 360°. To steer by a magnetic compass apply variation and deviation from your chart and deviation card.</p>' +
-          '<p><b>Great circle course</b> is the initial course; it changes along the track. <b>Rhumb line course</b> stays constant. <b>Reciprocal</b> = course ± 180°.</p>') + ui.disclaimer());
-      var form = ui.$('form', view), out = ui.$('[data-out]', view);
-      var a = ui.bindCoord(form, 'a', { onChange: auto }), b = ui.bindCoord(form, 'b', { onChange: auto });
-      var store = ui.persist(form, 'course');
-      function calc(silent) {
-        var p = a.get(), q = b.get();
-        if (!p.ok || !q.ok) { if (!silent) ui.showError(out, (p.ok ? '' : 'From ' + p.error + ' ') + (q.ok ? '' : 'To ' + q.error)); return; }
-        var gc = C.geo.greatCircle(p.lat, p.lon, q.lat, q.lon);
-        if (gc.coincident) { ui.showError(out, 'Both positions are the same — there is no course.'); return; }
-        var rl = C.geo.rhumb(p.lat, p.lon, q.lat, q.lon);
-        var html = ui.resultCard('Course', dial(gc.initialBearing, 'Initial course') +
-          ui.big('Course (great circle, initial)', ui.bearing(gc.initialBearing), 'T', C.geo.compassPoint(gc.initialBearing)) +
-          ui.kv([
-            ['Final bearing', ui.bearing(gc.finalBearing) + ' <small>T</small>'],
-            ['Rhumb line course', ui.bearing(rl.bearing) + ' <small>T</small>'],
-            ['Reciprocal of initial course', ui.bearing(gc.initialBearing + 180) + ' <small>T</small>'],
-            ['Distance (great circle)', ui.num(gc.distanceNM, 2) + ' <small>NM · ' + ui.num(gc.distanceKm, 2) + ' km</small>']
-          ]), { copy: true, icon: 'i-course' });
-        ui.showResult(out, html, 'MEIKO · Course\nInitial course: ' + ui.bearing(gc.initialBearing) + ' T\nFinal bearing: ' + ui.bearing(gc.finalBearing) + ' T\nRhumb line course: ' + ui.bearing(rl.bearing) + ' T\nDistance: ' + ui.num(gc.distanceNM, 2) + ' NM');
-      }
-      /* ---- map: A/B, great circle (solid), rhumb line (dashed), direction arrows; tap to set A then B ---- */
-      var cm = null, cmLayers = [];
-      function pos(f) { if (f.isEmpty()) return null; var v = f.get(); return v.ok ? v : null; }
-      function initMap() {
-        if (cm || !MEIKO.map || !window.L) return;
-        cm = MEIKO.map.create(ui.$('[data-cmap]', form), { markers: false, noRemember: true, center: [-2.5, 118], zoom: 4,
-          onMapClick: function (lat, lon) {
-            var P = pos(a), Q = pos(b);
-            if (!P || Q) { a.set(+lat.toFixed(5), +lon.toFixed(5)); b.clear(); }
-            else b.set(+lat.toFixed(5), +lon.toFixed(5));
-            auto(); updateMap(true); return false;
-          } });
-        if (!cm) return;
-        updateMap(true);
-      }
-      function arrow(L, ll, deg) {
-        return L.marker(ll, { icon: L.divIcon({ className: 'cm-arrow', html: '<svg viewBox="0 0 20 20" style="transform:rotate(' + deg.toFixed(1) + 'deg)"><path d="M10 2 L17 17 L10 13 L3 17 Z"/></svg>', iconSize: [20, 20], iconAnchor: [10, 10] }), interactive: false, keyboard: false, zIndexOffset: 500 });
-      }
-      function screenDeg(p1, p2) { var m = cm.map, x = m.latLngToLayerPoint(p1), y = m.latLngToLayerPoint(p2); return Math.atan2(y.x - x.x, -(y.y - x.y)) * 180 / Math.PI; }
-      function updateMap(fit) {
-        if (!cm) return;
-        var L = cm.L, P = pos(a), Q = pos(b), pts = [];
-        cmLayers.forEach(function (l) { cm.map.removeLayer(l); }); cmLayers = [];
-        var gc = P && Q ? C.geo.greatCircle(P.lat, P.lon, Q.lat, Q.lon) : null;
-        if (gc && !gc.coincident) {
-          var line = MEIKO.map.gcPoints({ lat: P.lat, lon: P.lon }, { lat: Q.lat, lon: Q.lon });
-          cmLayers.push(L.polyline([[P.lat, P.lon], [Q.lat, Q.lon]], { className: 'cm-rhumb', interactive: false }).addTo(cm.map));
-          cmLayers.push(L.polyline(line, { className: 'cm-gc', interactive: false }).addTo(cm.map));
-          var n = line.length, i1 = Math.max(1, Math.round(n * 0.3)), i2 = Math.min(n - 2, Math.round(n * 0.7));
-          if (n > 3) [i1, i2].forEach(function (i) { cmLayers.push(arrow(L, line[i], screenDeg(line[i - 1], line[i + 1])).addTo(cm.map)); });
-        }
-        function dir(k) { if (!P || !Q) return 'right'; var north = Q.lat >= P.lat; return (k === 'B') === north ? 'top' : 'bottom'; }
-        [[P, 'A', 'pm-a', gc && !gc.coincident ? ' · ' + ui.bearing(gc.initialBearing) + ' T' : ''], [Q, 'B', 'pm-b', gc && !gc.coincident ? ' · final ' + ui.bearing(gc.finalBearing) + ' T' : '']].forEach(function (x) {
-          if (!x[0]) return;
-          var ll = [x[0].lat, x[0].lon]; pts.push(ll);
-          cmLayers.push(L.marker(ll, { icon: L.divIcon({ className: 'mk pm-end ' + x[2], html: x[1], iconSize: [28, 28], iconAnchor: [14, 14] }), zIndexOffset: 1000, keyboard: false, interactive: false })
-            .bindTooltip(x[1] + x[3], { permanent: true, direction: dir(x[1]), offset: { top: [0, -14], bottom: [0, 14], right: [12, 0] }[dir(x[1])], className: 'pm-label' }).addTo(cm.map));
-        });
-        var hint = ui.$('[data-cmap-hint]', form);
-        if (hint) hint.textContent = !P ? 'Tap the map to set the departure (A), then the destination (B).' : !Q ? 'Now tap the destination (B).' : 'Solid line: great circle (shortest). Dashed: rhumb line (constant course). Arrows show the direction. Tap again to start over.';
-        if (fit) cm.map.invalidateSize();
-        if (fit && pts.length === 2 && !(gc && gc.coincident)) cm.map.fitBounds(L.latLngBounds(pts).extend(L.latLngBounds(gc ? MEIKO.map.gcPoints({ lat: P.lat, lon: P.lon }, { lat: Q.lat, lon: Q.lon }) : pts)), { padding: [40, 40], maxZoom: 10 });
-        else if (fit && pts.length === 1 && !cm.map.getBounds().contains(pts[0])) cm.map.panTo(pts[0]);
-      }
-      var mapT = null;
-      function auto() { if (!a.isEmpty() && !b.isEmpty()) calc(true); clearTimeout(mapT); mapT = setTimeout(function () { updateMap(true); }, 400); }
-      form.addEventListener('submit', function (e) { e.preventDefault(); calc(false); updateMap(true); });
-      ui.$('[data-reset]', form).addEventListener('click', function () { a.clear(); b.clear(); store.clear(); updateMap(false); out.innerHTML = ui.empty('i-course', 'No course yet', 'Enter both positions.'); });
-      setTimeout(initMap, 0);
-      auto();
-    }
-  });
-
-  /* ======================= E. ETA ======================= */
-  reg({
-    id: 'eta', cat: 'calculator', order: 4, icon: 'i-clock', title: 'ETA Calculator',
-    desc: 'Estimated time of arrival from distance and speed', keywords: 'arrival time passage voyage',
-    lead: 'Time = Distance ÷ Speed. Enter departure, distance and speed to get the estimated arrival.',
-    render: function (view) {
-      var tz = S('tz');
-      view.innerHTML = layout(this,
-        '<div class="row"><label class="field"><span>Departure date & time</span><input type="datetime-local" name="dep"></label>' +
-        '<label class="field"><span>Departure time zone</span><select name="tz">' + ui.tzOptions(tz) + '</select></label></div>' +
-        '<div><button type="button" class="chip" data-now>' + icon('i-clock') + 'Now</button></div>' +
-        '<div class="row unit"><label class="field"><span>Distance</span><input name="dist" inputmode="decimal" placeholder="e.g. 525"><small class="hint"></small></label>' +
-        '<label class="field"><span>Unit</span><select name="du">' + ui.options({ nm: 'NM', km: 'km' }, S('distUnit')) + '</select></label></div>' +
-        '<div class="row unit"><label class="field"><span>Speed</span><input name="spd" inputmode="decimal" placeholder="e.g. 14"><small class="hint"></small></label>' +
-        '<label class="field"><span>Unit</span><select name="su">' + ui.options(ui.SPEED_UNITS, S('speedUnit')) + '</select></label></div>' +
-        '<label class="field"><span>Show arrival in time zone</span><select name="atz">' + ui.tzOptions(tz) + '</select></label>' +
-        actions('Calculate ETA'),
-        ui.empty('i-clock', 'No ETA yet', 'Enter distance and speed. Departure defaults to now.'),
-        ui.help('Method', '<span class="formula">Time (h) = Distance (NM) ÷ Speed (kn)\nETA = Departure + Time</span><p>Assumes a constant speed over ground. Currents, weather, speed changes and stops are not included — add a margin for planning.</p>') + ui.disclaimer());
-      var form = ui.$('form', view), out = ui.$('[data-out]', view);
-      var dep = ui.$('[name=dep]', form);
-      var store = ui.persist(form, 'eta');
-      if (!dep.value) dep.value = ui.nowLocalISO(+ui.$('[name=tz]', form).value);
-      ui.$('[data-now]', form).addEventListener('click', function () { dep.value = ui.nowLocalISO(+ui.$('[name=tz]', form).value); form.dispatchEvent(new Event('change')); });
-      function field(name) { return ui.$('[name=' + name + ']', form); }
-      function calc(silent) {
-        var dTz = +field('tz').value, aTz = +field('atz').value;
-        var depMs = ui.parseLocalDateTime(dep.value, dTz);
-        var d = ui.readNum(field('dist')), s = ui.readNum(field('spd'));
-        try {
-          if (depMs == null) throw new Error('Enter a valid departure date and time.');
-          if (!d.ok) throw new Error('Enter the distance.');
-          if (!s.ok) throw new Error('Enter the speed.');
-          if (d.value < 0) throw new Error('Distance cannot be negative.');
-          if (s.value <= 0) throw new Error('Speed must be greater than zero — a vessel that is not moving has no ETA.');
-          var nm = C.units.distance.toNM(d.value, field('du').value), kn = C.units.speed.toKn(s.value, field('su').value);
-          var r = C.navcalc.eta(depMs, nm, kn);
-        } catch (e) { if (!silent) ui.showError(out, e.message); return; }
-        var html = ui.resultCard('Estimated time of arrival',
-          ui.big('ETA', ui.time(r.arrivalUtcMs, aTz), ui.tzLabel(aTz), ui.date(r.arrivalUtcMs, aTz, true)) +
-          ui.kv([
-            ['Travel time', C.navcalc.formatDuration(r.hours)],
-            ['Travel time (decimal)', ui.num(r.hours, 2) + ' <small>h</small>'],
-            ['Departure', ui.date(depMs, dTz) + ' ' + ui.time(depMs, dTz) + ' <small>' + ui.tzLabel(dTz) + '</small>'],
-            ['Arrival (UTC)', ui.date(r.arrivalUtcMs, 0) + ' ' + ui.time(r.arrivalUtcMs, 0, { format: '24' }) + ' <small>UTC</small>'],
-            ['Distance · speed', ui.num(nm, 2) + ' NM · ' + ui.num(kn, 2) + ' kn']
-          ]), { copy: true, icon: 'i-clock', foot: 'Assumes constant speed. Not adjusted for current, weather or stops.' });
-        ui.showResult(out, html, 'MEIKO · ETA\nDeparture: ' + ui.date(depMs, dTz) + ' ' + ui.time(depMs, dTz) + ' ' + ui.tzLabel(dTz) +
-          '\nDistance: ' + ui.num(nm, 2) + ' NM at ' + ui.num(kn, 2) + ' kn\nTravel time: ' + C.navcalc.formatDuration(r.hours) +
-          '\nETA: ' + ui.date(r.arrivalUtcMs, aTz) + ' ' + ui.time(r.arrivalUtcMs, aTz) + ' ' + ui.tzLabel(aTz));
-      }
-      form.addEventListener('input', function () { calc(true); });
-      form.addEventListener('change', function () { calc(true); });
-      form.addEventListener('submit', function (e) { e.preventDefault(); calc(false); });
-      ui.$('[data-reset]', form).addEventListener('click', function () { store.clear(); MEIKO.app.rerender(); });
-      calc(true);
-    }
-  });
-
-  /* ======================= F. Speed / distance / time ======================= */
-  reg({
-    id: 'dst', cat: 'calculator', order: 5, icon: 'i-gauge', title: 'Speed · Distance · Time',
-    desc: 'Solve D = S × T for any one value', keywords: 'speed distance time knots formula navigation calculator',
-    lead: 'Solve for distance, speed or time. Maritime units by default.',
-    render: function (view) {
-      view.innerHTML = layout(this,
-        '<div class="seg" role="tablist"><button type="button" data-mode="distance" class="on">Distance</button><button type="button" data-mode="speed">Speed</button><button type="button" data-mode="time">Time</button></div>' +
-        '<div class="formula" data-formula style="margin:0"></div>' +
-        '<div data-fields class="form-gap"></div>' + actions('Calculate'),
-        ui.empty('i-gauge', 'Choose what to solve for', 'Fill in the two known values.'),
-        ui.help('Formulas', '<span class="formula">Distance = Speed × Time\nSpeed    = Distance ÷ Time\nTime     = Distance ÷ Speed</span><p>1 knot = 1 nautical mile per hour, so with NM, knots and hours no conversion factor is needed. Other units are converted exactly (1 NM = 1 852 m).</p>'));
-      var form = ui.$('form', view), out = ui.$('[data-out]', view), fields = ui.$('[data-fields]', form);
-      var mode = MEIKO.storage.get('dst:mode', 'distance');
-      var DU = { nm: 'NM', km: 'km', m: 'm' };
-      var TU = { h: 'hours', min: 'minutes', s: 'seconds', d: 'days' };
-      var DEF = { dist: S('distUnit'), spd: S('speedUnit'), time: 'h' };
-      var row = function (name, label, unitMap, unitSel) {
-        return '<div class="row unit"><label class="field"><span>' + label + '</span><input name="' + name + '" inputmode="decimal"></label>' +
-          '<label class="field"><span>Unit</span><select name="' + name + 'U">' + ui.options(unitMap, unitSel) + '</select></label></div>';
-      };
-      var outRow = function (unitMap, sel) { return '<label class="field"><span>Show result in</span><select name="outU">' + ui.options(unitMap, sel) + '</select></label>'; };
-      function build() {
-        ui.$$('[data-mode]', form).forEach(function (b) { b.classList.toggle('on', b.dataset.mode === mode); });
-        var f = ui.$('[data-formula]', form);
-        if (mode === 'distance') { f.textContent = 'Distance = Speed × Time'; fields.innerHTML = row('spd', 'Speed', ui.SPEED_UNITS, DEF.spd) + row('time', 'Time', TU, DEF.time) + outRow(DU, DEF.dist); }
-        if (mode === 'speed') { f.textContent = 'Speed = Distance ÷ Time'; fields.innerHTML = row('dist', 'Distance', DU, DEF.dist) + row('time', 'Time', TU, DEF.time) + outRow(ui.SPEED_UNITS, DEF.spd); }
-        if (mode === 'time') { f.textContent = 'Time = Distance ÷ Speed'; fields.innerHTML = row('dist', 'Distance', DU, DEF.dist) + row('spd', 'Speed', ui.SPEED_UNITS, DEF.spd) + outRow(TU, 'h'); }
-        out.innerHTML = ui.empty('i-gauge', 'Enter the two known values', 'The result updates as you type.');
-      }
-      function v(name) { var el = ui.$('[name=' + name + ']', form); return el ? ui.readNum(el) : { ok: false }; }
-      function u(name) { return ui.$('[name=' + name + ']', form).value; }
-      function calc(silent) {
-        var res, unitLabel, text;
-        try {
-          if (mode === 'distance') {
-            var s = v('spd'), t = v('time'); if (!s.ok || !t.ok) throw new Error('Enter both speed and time.');
-            res = C.navcalc.distance(s.value, u('spdU'), t.value, u('timeU'), u('outU')); unitLabel = DU[u('outU')];
-          } else if (mode === 'speed') {
-            var d = v('dist'), t2 = v('time'); if (!d.ok || !t2.ok) throw new Error('Enter both distance and time.');
-            res = C.navcalc.speed(d.value, u('distU'), t2.value, u('timeU'), u('outU')); unitLabel = ui.SPEED_UNITS[u('outU')];
-          } else {
-            var d2 = v('dist'), s2 = v('spd'); if (!d2.ok || !s2.ok) throw new Error('Enter both distance and speed.');
-            res = C.navcalc.time(d2.value, u('distU'), s2.value, u('spdU'), u('outU')); unitLabel = TU[u('outU')];
-          }
-        } catch (e) { if (!silent) ui.showError(out, e.message); else if (!/Enter/.test(e.message)) ui.showError(out, e.message); return; }
-        var extra = mode === 'time' ? C.navcalc.formatDuration(C.navcalc.toHours(res, u('outU'))) : '';
-        text = mode.charAt(0).toUpperCase() + mode.slice(1) + ' = ' + ui.num(res, 4, { trim: true }) + ' ' + unitLabel;
-        ui.showResult(out, ui.resultCard('Result', ui.big(mode.charAt(0).toUpperCase() + mode.slice(1), ui.num(res, 4, { trim: true }), unitLabel, extra), { copy: true, icon: 'i-gauge' }), 'MEIKO · ' + text);
-      }
-      ui.$$('[data-mode]', form).forEach(function (b) { b.addEventListener('click', function () { mode = b.dataset.mode; MEIKO.storage.set('dst:mode', mode); build(); }); });
-      form.addEventListener('input', function () { calc(true); }); form.addEventListener('change', function () { calc(true); });
-      form.addEventListener('submit', function (e) { e.preventDefault(); calc(false); });
-      ui.$('[data-reset]', form).addEventListener('click', build);
-      build();
     }
   });
 

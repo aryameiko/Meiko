@@ -1,5 +1,5 @@
 /*
- * MEIKO — countries for registration (ISO 3166-1 alpha-2). Names come from the browser (Intl.DisplayNames)
+ * CUMIE — countries for registration (ISO 3166-1 alpha-2). Names come from the browser (Intl.DisplayNames)
  * in the chosen app language, so no country-name list has to be shipped. 'ZZ' = prefer not to say.
  */
 (function () {
@@ -36,7 +36,7 @@
   function options(selected) {
     var loc = (MEIKO.i18n && MEIKO.i18n.locale()) || 'en';
     var list = CODES.map(function (c) { return { c: c, n: name(c) }; }).sort(function (a, b) { return a.n.localeCompare(b.n, loc); });
-    var top = ['ID', 'MY', 'SG', 'PH', 'TH', 'VN', 'TL', 'BN', 'CN']; // the region MEIKO is made for comes first
+    var top = ['ID', 'MY', 'SG', 'PH', 'TH', 'VN', 'TL', 'BN', 'CN']; // the region CUMIE is made for comes first
     var esc = MEIKO.ui.esc, opt = function (x) { return '<option translate="no" value="' + x.c + '"' + (x.c === selected ? ' selected' : '') + '>' + flag(x.c) + ' ' + esc(x.n) + '</option>'; };
     return '<option value="">Choose your country…</option>' +
       '<optgroup label="Southeast Asia">' + top.map(function (c) { return opt({ c: c, n: name(c) }); }).join('') + '</optgroup>' +

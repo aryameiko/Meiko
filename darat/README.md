@@ -1,8 +1,8 @@
-# Cumie Darat 🦑
+# CUMIE Navigasi Darat 🦑 (dulu Cumie Darat)
 
 Aplikasi peta (PWA) seperti peta navigasi biasa, ditambah **obrolan** dan **posisi semua pengguna yang sedang online**.
 
-Live: https://aryameiko.github.io/cumie-darat/
+Sekarang bagian dari CUMIE: https://aryameiko.github.io/Meiko/darat/ (Navigasi Darat). Akun, avatar, dan Chat ada di halaman awal CUMIE.
 
 ## Fitur (v0.2)
 - Peta darat (MapLibre GL + OpenFreeMap, data OpenStreetMap), tombol lokasi saya + mode ikuti.

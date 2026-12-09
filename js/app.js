@@ -1,42 +1,52 @@
 /*
- * MEIKO — application shell: navigation, routing, dashboard, install & offline handling.
- * Routes:  #/  ·  #/c/<category>  ·  #/t/<tool>
+ * CUMIE (formerly CUMIE) — application shell: navigation, routing, home screens, install & offline handling.
+ * Routes:  #/ = CUMIE home (Navigasi Darat → darat/, Navigasi Laut, Ibadah, Chat)
+ *          #/laut = Navigasi Laut home (the former CUMIE dashboard) · #/c/<category> · #/t/<tool>
  */
 (function () {
   'use strict';
-  MEIKO.VERSION = '1.16.2';
+  MEIKO.VERSION = '2.0.0';
   var ui = MEIKO.ui, F = MEIKO.features, icon = ui.icon, C = window.MeikoCore;
   var view = ui.$('#view'), cleanup = null, clockTimer = null, deferredInstall = null;
 
   /* ---------- Navigation chrome ---------- */
   function catHref(cat) { var tools = F.inCategory(cat.id); return tools.length === 1 ? '#/t/' + tools[0].id : '#/c/' + cat.id; }
+  var SEA_CATS = ['navigation', 'calculator', 'converter', 'astronomy', 'position'];
+  function seaCats() { return F.CATEGORIES.filter(function (c) { return SEA_CATS.indexOf(c.id) >= 0; }); }
+  /** Tools reached from the CUMIE home (Ibadah, Chat), not from Navigasi Laut: their back button returns home. */
+  function homeTool(id) { var t = F.get(id); return !!t && (t.cat === 'prayer' || t.cat === 'chat'); }
 
   function buildSidebar() {
-    var html = '<a class="brand" href="#/"><svg class="logo"><use href="#logo"/></svg><span class="wordmark"><b>MEIKO</b><small>' + ui.esc(MEIKO.t('tagline')) + '</small></span></a>';
+    var html = '<a class="brand" href="#/"><svg class="logo"><use href="#logo"/></svg><span class="wordmark"><b translate="no">CUMIE</b><small>' + ui.esc(MEIKO.t('tagline')) + '</small></span></a>';
     html += '<div class="nav-group" data-group="home"><a href="#/" data-nav="home">' + icon('i-home') + MEIKO.t('nav.home') + '</a></div>';
-    F.CATEGORIES.forEach(function (c) {
+    html += '<div class="nav-group" data-group="darat"><a href="darat/" data-nav="darat">' + icon('i-route') + 'Land Navigation</a></div>';
+    html += '<div class="nav-group" data-group="laut"><a href="#/laut" data-nav="laut">' + icon('i-anchor') + 'Sea Navigation</a></div>';
+    seaCats().forEach(function (c) {
       var tools = F.inCategory(c.id);
       html += '<div class="nav-group" data-group="' + c.id + '"><a href="' + catHref(c) + '" data-nav="' + c.id + '">' + icon(c.icon) + ui.esc(MEIKO.t('cat.' + c.id)) + '</a>';
       if (tools.length > 1) html += '<div class="nav-sub">' + tools.map(function (t) { return '<a href="#/t/' + t.id + '" data-tool="' + t.id + '">' + ui.esc(t.title) + '</a>'; }).join('') + '</div>';
       html += '</div>';
     });
+    html += '<div class="nav-group" data-group="prayer"><a href="#/t/ibadah" data-nav="prayer">' + icon('i-kaaba') + 'Prayer</a></div>';
+    html += '<div class="nav-group" data-group="chat"><a href="#/t/fleet" data-nav="chat">' + icon('i-chat') + 'Chat</a></div>';
+    html += '<div class="nav-group" data-group="settings"><a href="#/c/settings" data-nav="settings">' + icon('i-settings') + ui.esc(MEIKO.t('cat.settings')) + '</a></div>';
     html += '<div class="side-foot">Calculation aid only — not a substitute for official charts, publications or professional judgement.<br><span style="opacity:.7">v' + MEIKO.VERSION + '</span></div>';
     ui.$('#sidebar').innerHTML = html;
   }
   function buildBottomNav() {
-    var items = [['#/', 'i-home', 'nav.home', 'home'], ['#/c/navigation', 'i-nav', 'nav.navigate', 'navigation'], ['#/t/qibla', 'i-kaaba', 'nav.qibla', 'qibla'], ['#/t/gps', 'i-gps', 'nav.gps', 'gps'], ['#/t/settings', 'i-settings', 'nav.settings', 'settings']];
-    ui.$('#bottomNav').innerHTML = items.map(function (i) { return '<a href="' + i[0] + '" data-bn="' + i[3] + '">' + icon(i[1]) + '<span>' + MEIKO.t(i[2]) + '</span></a>'; }).join('');
+    var items = [['#/', 'i-home', MEIKO.t('nav.home'), 'home'], ['#/laut', 'i-anchor', 'Sea', 'laut'], ['#/t/ibadah', 'i-kaaba', 'Prayer', 'prayer'], ['#/t/fleet', 'i-chat', 'Chat', 'chat'], ['#/t/settings', 'i-settings', MEIKO.t('nav.settings'), 'settings']];
+    ui.$('#bottomNav').innerHTML = items.map(function (i) { return '<a href="' + i[0] + '" data-bn="' + i[3] + '">' + icon(i[1]) + '<span>' + i[2] + '</span></a>'; }).join('');
   }
   function setActive(route) {
     var cat = route.cat || (route.tool && F.get(route.tool) ? F.get(route.tool).cat : null);
-    ui.$$('#sidebar [data-nav]').forEach(function (a) { a.classList.toggle('active', route.name === 'home' ? a.dataset.nav === 'home' : a.dataset.nav === cat); });
+    ui.$$('#sidebar [data-nav]').forEach(function (a) { a.classList.toggle('active', route.name === 'home' ? a.dataset.nav === 'home' : route.name === 'laut' ? a.dataset.nav === 'laut' : a.dataset.nav === cat); });
     ui.$$('#sidebar .nav-group').forEach(function (g) { g.classList.toggle('open', g.dataset.group === cat); });
     ui.$$('#sidebar [data-tool]').forEach(function (a) { a.classList.toggle('active', a.dataset.tool === route.tool); });
     ui.$$('#bottomNav [data-bn]').forEach(function (a) {
       var k = a.dataset.bn, on = false;
-      if (k === 'home') on = route.name === 'home' || (route.name !== 'home' && ['calculator', 'converter', 'astronomy'].indexOf(cat) !== -1) || (cat === 'prayer' && route.tool !== 'qibla') || (cat === 'position' && route.tool !== 'gps');
-      else if (k === 'navigation') on = cat === 'navigation';
-      else on = route.tool === k;
+      if (k === 'home') on = route.name === 'home';
+      else if (k === 'laut') on = route.name === 'laut' || SEA_CATS.indexOf(cat) !== -1;
+      else on = cat === k;
       a.classList.toggle('active', on);
     });
   }
@@ -47,27 +57,30 @@
     var parts = h.split('/');
     if (parts[0] === 'c' && F.category(parts[1])) return { name: 'cat', cat: parts[1] };
     if (parts[0] === 't' && F.get(parts[1])) return { name: 'tool', tool: parts[1] };
+    if (parts[0] === 'laut') return { name: 'laut' };
     return { name: 'home' };
   }
   function render() {
     if (typeof cleanup === 'function') { try { cleanup(); } catch (e) {} }
     cleanup = null; clearInterval(clockTimer);
-    var route = parse(), title = 'MEIKO';
+    var route = parse(), title = 'CUMIE';
     if (route.name === 'cat') {
       var tools = F.inCategory(route.cat);
       if (tools.length === 1) { location.replace('#/t/' + tools[0].id); return; }
       title = MEIKO.t('cat.' + route.cat); renderCategory(route.cat);
     } else if (route.name === 'tool') {
       var tool = F.get(route.tool); title = tool.title;
-      if (!F.entitlements.canUse(tool)) { view.innerHTML = ui.notice('warn', 'This tool is part of MEIKO Pro.'); }
+      if (!F.entitlements.canUse(tool)) { view.innerHTML = ui.notice('warn', 'This tool is part of CUMIE Pro.'); }
       else {
         try { cleanup = tool.render.call(tool, view); }
         catch (e) { console.error(e); view.innerHTML = ui.notice('err', '<b>Something went wrong loading this tool.</b> ' + ui.esc(e.message)); }
       }
       MEIKO.storage.set('recent', [route.tool].concat((MEIKO.storage.get('recent', []) || []).filter(function (x) { return x !== route.tool; })).slice(0, 4));
-    } else renderHome();
-    ui.$('#pageTitle').textContent = route.name === 'home' ? 'MEIKO' : title;
-    document.title = route.name === 'home' ? 'MEIKO — Navigate • Calculate • Explore' : MEIKO.i18n.tr(title) + ' · MEIKO';
+    } else if (route.name === 'laut') { title = 'Sea Navigation'; renderLaut(); }
+    else renderHome();
+    document.body.classList.toggle('is-home', route.name === 'home');
+    ui.$('#pageTitle').textContent = route.name === 'home' ? 'CUMIE' : title;
+    document.title = route.name === 'home' ? 'CUMIE' : MEIKO.i18n.tr(title) + ' · CUMIE';
     ui.$('#backBtn').hidden = route.name === 'home';
     ui.$('#brandMini').style.display = route.name === 'home' ? '' : 'none';
     setActive(route);
@@ -75,16 +88,42 @@
   }
   ui.$('#backBtn').addEventListener('click', function () {
     var r = parse();
-    if (r.name === 'tool') { var t = F.get(r.tool); location.hash = F.inCategory(t.cat).length > 1 ? '#/c/' + t.cat : '#/'; }
+    if (r.name === 'tool') { var t = F.get(r.tool); location.hash = homeTool(r.tool) ? '#/' : F.inCategory(t.cat).length > 1 ? '#/c/' + t.cat : SEA_CATS.indexOf(t.cat) !== -1 ? '#/laut' : '#/'; }
+    else if (r.name === 'cat' && SEA_CATS.indexOf(r.cat) !== -1) location.hash = '#/laut';
     else location.hash = '#/';
   });
 
-  /* ---------- Dashboard ---------- */
-  var QUICK = ['map', 'track', 'distance', 'ports', 'eta', 'course', 'qibla', 'maghrib'];
+  /* ---------- CUMIE home: the four choices ---------- */
+  function renderHome() {
+    var nick = MEIKO.auth && MEIKO.auth.nickname && MEIKO.auth.nickname(), v = MEIKO.vessel && MEIKO.vessel.get();
+    var big = [
+      ['darat/', 'home-darat', '🚗', 'Land Navigation', 'Road map, routes, people online'],
+      ['#/laut', 'home-laut', '⚓', 'Sea Navigation', 'Sea map, track planner, ports, GPS'],
+      ['#/t/ibadah', 'home-ibadah', '🕋', 'Prayer', 'Qibla finder and Maghrib time'],
+      ['#/t/fleet', 'home-chat', '💬', 'Chat', 'Group chat and private messages']
+    ];
+    view.innerHTML =
+      '<section class="cumie-hero">' +
+        '<img class="cumie-logo" src="assets/icons/icon.svg" alt="" width="64" height="64">' +
+        '<div class="cumie-hi"><div class="cumie-name" translate="no">CUMIE</div>' + (nick ? '<div class="cumie-greet"><span>Hello</span>, <b translate="no">' + ui.esc(nick) + '</b></div>' : '') + '</div>' +
+        (v ? '<a class="cumie-av" href="#/t/vessel" aria-label="My Avatar">' + MEIKO.vessel.side(v.type, v, { noWater: v.type === 'animal' }) + '</a>' : '') +
+      '</section>' +
+      '<div class="cumie-grid">' + big.map(function (b) {
+        return '<a class="cumie-choice ' + b[1] + '" href="' + b[0] + '"><span class="cc-ico" aria-hidden="true">' + b[2] + '</span><b>' + ui.esc(b[3]) + '</b><small>' + ui.esc(b[4]) + '</small>' + (b[1] === 'home-chat' ? '<span class="cc-badge" data-chat-n hidden></span>' : '') + '</a>';
+      }).join('') + '</div>' +
+      '<div class="cumie-links"><a href="#/t/account">' + icon('i-pin') + 'Account</a><a href="#/t/vessel">' + icon('i-anchor') + 'My Avatar</a><a href="#/t/settings">' + icon('i-globe') + 'Language &amp; settings</a></div>';
+    if (MEIKO.fleet && MEIKO.fleet.state) {
+      var st = MEIKO.fleet.state, n = Object.keys(st.unread || {}).reduce(function (s, k) { return s + (st.unread[k] || 0); }, 0), b = ui.$('[data-chat-n]', view);
+      if (b && n) { b.hidden = false; b.textContent = n > 99 ? '99+' : n; }
+    }
+  }
+
+  /* ---------- Navigasi Laut home (the former CUMIE dashboard) ---------- */
+  var QUICK = ['map', 'track', 'distance', 'ports', 'rhumb', 'gps', 'merpass', 'sun'];
   function tile(t) { return '<a class="tile" href="#/t/' + t.id + '"><div class="ico">' + icon(t.icon) + '</div><b>' + ui.esc(t.title) + '</b><span>' + ui.esc(t.desc) + '</span></a>'; }
 
-  function renderHome() {
-    var cats = F.CATEGORIES.map(function (c) {
+  function renderLaut() {
+    var cats = seaCats().map(function (c) {
       var n = F.inCategory(c.id).length;
       return '<a class="cat" href="' + catHref(c) + '"><div class="ico">' + icon(c.icon) + '</div><div class="txt"><b>' + ui.esc(MEIKO.t('cat.' + c.id)) + '</b><small>' + ui.esc(c.desc) + '</small></div>' + (n > 1 ? '<span class="badge info">' + n + '</span>' : '') + icon('i-chev', 'chev') + '</a>';
     }).join('');
@@ -195,11 +234,11 @@
     var ios = '<div class="section-title" style="margin-top:4px">iPhone / iPad (Safari)</div><ol class="small" style="padding-left:18px;line-height:1.6;margin:0">' +
       '<li>Open <b>Settings → Privacy &amp; Security → Location Services</b> and switch it <b>on</b>.</li>' +
       '<li>On the same screen tap <b>Safari Websites</b> → choose <b>While Using the App</b> (or <b>Ask Next Time</b>) and turn on <b>Precise Location</b>.</li>' +
-      '<li>In Safari, with MEIKO open, tap the page-settings button (<b>aA</b>) in the address bar → <b>Website Settings</b> → <b>Location</b> → <b>Allow</b> or <b>Ask</b>.</li>' +
-      '<li>Come back and tap <b>Allow location access</b>. If MEIKO on the Home Screen still does not ask, open it once in Safari, allow there, then reopen it.</li></ol>' +
+      '<li>In Safari, with CUMIE open, tap the page-settings button (<b>aA</b>) in the address bar → <b>Website Settings</b> → <b>Location</b> → <b>Allow</b> or <b>Ask</b>.</li>' +
+      '<li>Come back and tap <b>Allow location access</b>. If CUMIE on the Home Screen still does not ask, open it once in Safari, allow there, then reopen it.</li></ol>' +
       '<div class="section-title">External GPS receiver on iPad / iPhone</div>' +
       '<p class="small">Safari cannot open Bluetooth or USB devices itself (Apple does not support Web Bluetooth or Web Serial). Two routes work:</p><ul class="small" style="padding-left:18px;line-height:1.6;margin:6px 0 0">' +
-      '<li><b>iOS-compatible receiver (recommended):</b> receivers sold as working with iPhone/iPad location (e.g. Bad Elf, Garmin GLO 2, Dual XGPS series — check the maker\'s iOS support) feed <b>iOS Location Services</b>. Pair it in Settings → Bluetooth or in the maker\'s app, keep MEIKO\'s GPS source on <b>Auto</b> or <b>Phone / tablet</b>, and allow location as above. Safari and MEIKO then receive the receiver\'s position automatically.</li>' +
+      '<li><b>iOS-compatible receiver (recommended):</b> receivers sold as working with iPhone/iPad location (e.g. Bad Elf, Garmin GLO 2, Dual XGPS series — check the maker\'s iOS support) feed <b>iOS Location Services</b>. Pair it in Settings → Bluetooth or in the maker\'s app, keep CUMIE\'s GPS source on <b>Auto</b> or <b>Phone / tablet</b>, and allow location as above. Safari and CUMIE then receive the receiver\'s position automatically.</li>' +
       '<li><b>Wi-Fi network:</b> if the boat has a Signal K server or a Wi-Fi gateway that offers NMEA/Signal K over <b>wss://</b> (WebSocket), connect it under <b>GPS source → Network (Wi-Fi)</b>.</li></ul>' +
       '<p class="small muted mt-8">Wi-Fi-only iPads have no GPS chip; without an external receiver their location comes from Wi-Fi networks and is usually unavailable at sea.</p>';
     var android = '<div class="section-title" style="margin-top:4px">Android (Chrome)</div><ol class="small" style="padding-left:18px;line-height:1.6;margin:0">' +
@@ -209,15 +248,15 @@
     var desktop = '<div class="section-title" style="margin-top:4px">Computer</div><p class="small">Click the icon left of the address bar → <b>Location</b> → <b>Allow</b>, then reload. On macOS/Windows also allow the browser in the system privacy settings.</p>';
     var order = pf.ios ? [ios, android, desktop] : pf.android ? [android, ios, desktop] : [desktop, ios, android];
     return order[0] + '<details class="help"><summary>' + icon('i-info') + 'Other devices</summary><div class="body">' + order[1] + order[2] + '</div></details>' +
-      '<p class="small muted mt-12">Location needs https. MEIKO asks only when you tap a GPS button and never sends your position anywhere. All tools also accept typed coordinates.</p>';
+      '<p class="small muted mt-12">Location needs https. CUMIE asks only when you tap a GPS button and never sends your position anywhere. All tools also accept typed coordinates.</p>';
   }
   function showLocationHelp() { ui.sheet({ title: 'Allow location access', html: locationHelpHTML() }); }
 
   var PERM = {
-    granted: ['ok', 'Allowed', 'Location access is allowed for MEIKO.'],
+    granted: ['ok', 'Allowed', 'Location access is allowed for CUMIE.'],
     prompt: ['info', 'Not asked yet', 'Tap “Allow location access” — your browser will ask once.'],
     denied: ['warn', 'Blocked', 'Location is blocked for this site. Tap “How to allow” for the steps to switch it back on.'],
-    insecure: ['warn', 'Needs https', 'Location only works when MEIKO is opened over https (or localhost).'],
+    insecure: ['warn', 'Needs https', 'Location only works when CUMIE is opened over https (or localhost).'],
     unsupported: ['warn', 'Not supported', 'This browser has no location support. Use an external receiver or type coordinates.'],
     unknown: ['info', 'Unknown', 'This browser does not report the permission state. Tap “Allow location access” to check.']
   };
@@ -253,7 +292,7 @@
 
   /* ---------- Install / offline / service worker ---------- */
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; });
-  window.addEventListener('appinstalled', function () { deferredInstall = null; ui.toast('MEIKO installed'); });
+  window.addEventListener('appinstalled', function () { deferredInstall = null; ui.toast('CUMIE installed'); });
   function syncOnline() { document.body.classList.toggle('offline', !navigator.onLine); }
   window.addEventListener('online', function () { syncOnline(); ui.toast('Back online'); });
   window.addEventListener('offline', function () { syncOnline(); ui.toast('Offline — calculators keep working'); });
@@ -276,7 +315,7 @@
         document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
         setInterval(check, 30 * 60 * 1000);
       }).catch(function () { /* e.g. sandboxed preview: app still works online */ });
-      try { if (sessionStorage.getItem('meiko:updated')) { sessionStorage.removeItem('meiko:updated'); setTimeout(function () { ui.toast('MEIKO updated to v' + MEIKO.VERSION); }, 600); } } catch (e) {}
+      try { if (sessionStorage.getItem('meiko:updated')) { sessionStorage.removeItem('meiko:updated'); setTimeout(function () { ui.toast('CUMIE updated to v' + MEIKO.VERSION); }, 600); } } catch (e) {}
     });
   }
 

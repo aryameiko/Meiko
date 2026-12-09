@@ -1,5 +1,5 @@
 /*
- * MEIKO — shared UI helpers and components (formatting, coordinate field, sheets, toasts, copy).
+ * CUMIE — shared UI helpers and components (formatting, coordinate field, sheets, toasts, copy).
  */
 (function () {
   'use strict';
@@ -188,7 +188,7 @@
   function big(k, v, unit, sub) {
     return '<div class="result-big"><div class="k">' + k + '</div><div class="v">' + v + (unit ? '<small>' + unit + '</small>' : '') + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>';
   }
-  var NAV_DISCLAIMER = 'MEIKO is a calculation aid. It does not replace official nautical charts, approved navigation systems, official nautical publications or professional navigational judgement.';
+  var NAV_DISCLAIMER = 'CUMIE is a calculation aid. It does not replace official nautical charts, approved navigation systems, official nautical publications or professional navigational judgement.';
   function disclaimer(text) { return '<p class="disclaimer">' + icon('i-info') + '<span>' + esc(text || NAV_DISCLAIMER) + '</span></p>'; }
 
   /** Render a result into container and wire its copy button with plain text. */

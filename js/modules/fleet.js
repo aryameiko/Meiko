@@ -1,8 +1,8 @@
 /*
- * MEIKO — Fleet & Chat.
+ * CUMIE — Fleet & Chat.
  * Every signed-in user joins the public fleet automatically (v1.13.0), so online vessels see each other on a map
  * (name, avatar, COG/SOG, last seen) and can start a private chat. A private group with its own code is optional.
- * No MEIKO server: messages go through public Nostr relays, encrypted with a key derived from the group code
+ * No CUMIE server: messages go through public Nostr relays, encrypted with a key derived from the group code
  * (js/core/fleet.js; the public fleet's code is public). Sharing your position is off until you agree.
  * Storage: 'fleet' = { code (private group), joined (in that group), share, shareAsked, publicOff, name, relays },
  * 'fleet:sk' = this device's random signing key,
@@ -21,7 +21,7 @@
   /** In the public fleet (everyone), not a private group. */
   function isPublic() { return !!PUB && st.code === PUB; }
   function loadPub(force) {
-    if (!MEIKO.auth || !MEIKO.auth.fleetKey) return Promise.reject(new Error('The public fleet needs a MEIKO account.'));
+    if (!MEIKO.auth || !MEIKO.auth.fleetKey) return Promise.reject(new Error('The public fleet needs a CUMIE account.'));
     return MEIKO.auth.fleetKey(force).then(function (k) {
       var c = C.fleet.normCode(k); if (!C.fleet.codeOk(c)) throw new Error('The public fleet key is not valid. Please tell the app owner.');
       PUB = c; pubErr = ''; pubCheck = Date.now(); return c;
@@ -56,7 +56,7 @@
     var v = MEIKO.vessel && MEIKO.vessel.get(), c = cfg();
     var pr = MEIKO.auth && MEIKO.auth.profile && MEIKO.auth.profile();
     var cc = pr && pr.country && pr.country !== 'ZZ' ? pr.country : '', lang = (pr && pr.country === 'ZZ') ? '' : ((pr && pr.lang) || (MEIKO.i18n && MEIKO.i18n.lang()) || '');
-    return { name: (c.name || (MEIKO.auth && MEIKO.auth.nickname()) || (v && v.name) || 'Unnamed vessel').slice(0, 40), callsign: v && v.callsign ? v.callsign.slice(0, 16) : '', cc: cc, lang: lang, v: v ? { type: v.type, h: v.h, s: v.s, a: v.a } : null };
+    return { name: (c.name || (MEIKO.auth && MEIKO.auth.nickname()) || (v && v.name) || 'Unnamed vessel').slice(0, 40), callsign: v && v.callsign ? v.callsign.slice(0, 16) : '', cc: cc, lang: lang, v: v ? (v.type === 'animal' ? { type: 'animal', e: v.e, h: v.h } : { type: v.type, h: v.h, s: v.s, a: v.a }) : null };
   }
   /** Flag and spoken language a vessel chose at sign-up (sent with its presence), so others know how to talk to it. */
   function flagOf(x) { var cc = x && (x.cc || (st.peers[x.from] && st.peers[x.from].cc)); return cc && MEIKO.region ? MEIKO.region.flag(cc) + ' ' : ''; }
@@ -160,7 +160,7 @@
   function putFile(key, rec) { return db().then(function (d) { return new Promise(function (res, rej) { var tx = d.transaction('files', 'readwrite'); tx.objectStore('files').put(rec, key); tx.oncomplete = res; tx.onerror = function () { rej(tx.error); }; }); }); }
   function getFile(key) { return db().then(function (d) { return new Promise(function (res) { var q = d.transaction('files').objectStore('files').get(key); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { res(null); }; }); }, function () { return null; }); }
   /* A file from another vessel is only shown as a photo or video; anything else is handled as a plain download,
-     so a received web page or script can never run inside MEIKO. */
+     so a received web page or script can never run inside CUMIE. */
   function safeMime(m) { return /^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime|3gpp))$/.test(String(m || '')) ? m : 'application/octet-stream'; }
   function fileURL(key) {
     if (urls[key]) return Promise.resolve(urls[key]);
@@ -392,8 +392,8 @@
     st.noticing = true;
     setShare(true);
     ui.sheet({ title: 'Your vessel is visible on the map', html:
-      '<p>All MEIKO vessels that are online now see each other automatically on the Map and in Fleet &amp; Chat, without a group code.</p>' +
-      '<p>Other users see your position, course (COG), speed (SOG), nickname and vessel avatar, updated every 30 seconds while MEIKO is open. Your email is never shown.</p>' +
+      '<p>All CUMIE vessels that are online now see each other automatically on the Map and in Fleet &amp; Chat, without a group code.</p>' +
+      '<p>Other users see your position, course (COG), speed (SOG), nickname and vessel avatar, updated every 30 seconds while CUMIE is open. Your email is never shown.</p>' +
       '<p class="small muted">You can hide your position at any time in Fleet &amp; Chat → Share my position. Private chats are end-to-end encrypted. See the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>' +
       '<div class="actions"><button class="btn btn-primary" data-ok>' + icon('i-check') + 'Got it</button><button class="btn btn-ghost" data-hide>Hide my position</button></div>',
       onMount: function (body, close) {
@@ -416,7 +416,7 @@
     setTimeout(beat, 3000);
   }
   window.addEventListener('online', wake);
-  // Phones close the connections while MEIKO is in the background: reconnect as soon as it is opened again.
+  // Phones close the connections while CUMIE is in the background: reconnect as soon as it is opened again.
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') wake(); });
 
   MEIKO.fleet = { attachMap: attachMap, isPublic: isPublic, setGeneral: setGeneral, setBlocked: setBlocked, join: join, leave: leave, setShare: setShare, sendChat: sendChat, sendDM: sendDM, sendAttachment: sendAttachment, fileURL: fileURL, state: st, cfg: cfg, subscribe: function (fn) { subs.push(fn); return function () { subs = subs.filter(function (x) { return x !== fn; }); }; } };
@@ -427,14 +427,10 @@
     if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago';
     if (s < 86400) return Math.floor(s / 3600) + ' h ago'; return Math.floor(s / 86400) + ' d ago';
   }
-  function vesselOf(p) {
-    if (!p.vessel || !MEIKO.vessel) return null;
-    var t = MEIKO.vessel.types.filter(function (x) { return x.id === p.vessel.type; })[0]; if (!t) return null;
-    return { type: t.id, h: p.vessel.h || t.def.h, s: p.vessel.s || t.def.s, a: p.vessel.a || t.def.a };
-  }
+  function vesselOf(p) { return p.vessel && MEIKO.vessel ? MEIKO.vessel.normalize(p.vessel) : null; }
   function online(p) { return !p.left && Date.now() - p.at < ONLINE_MS; }
   function nsBadge(p) { var x = p.ns != null && C.fleet.navStatus(p.ns); return x ? '<span class="ns-badge ns-' + x.code + '">' + x.icon + ' ' + esc(x.short) + '</span>' : ''; }
-  /** Markers for the other vessels on a MEIKO map controller (Fleet page or the main Map). Tap → onTap(id). */
+  /** Markers for the other vessels on a CUMIE map controller (Fleet page or the main Map). Tap → onTap(id). */
   function markerLayer(fm, onTap) {
     var markers = {};
     function paint(fit) {
@@ -443,7 +439,8 @@
         if (!p.pos) return;
         keep[p.id] = 1;
         var v = vesselOf(p), moving = p.pos.sog == null || p.pos.sog > 0.5, hdg = moving ? p.pos.cog : null;
-        var icon = v ? L.divIcon({ className: 'mk vsl-mk' + (online(p) ? '' : ' stale'), html: MEIKO.vessel.markerHTML(v, hdg), iconSize: hdg != null ? [34, 68] : [76, 46], iconAnchor: hdg != null ? [17, 34] : [38, 39] })
+        var sz = v && MEIKO.vessel.markerSize(v, hdg);
+        var icon = v ? L.divIcon({ className: 'mk vsl-mk' + (online(p) ? '' : ' stale'), html: MEIKO.vessel.markerHTML(v, hdg), iconSize: sz.size, iconAnchor: sz.anchor })
           : L.divIcon({ className: 'mk pm-dot fleet-dot' + (online(p) ? '' : ' stale'), iconSize: [16, 16], iconAnchor: [8, 8] });
         var tip = '<b translate="no">' + flagOf(p) + esc(p.name) + '</b> ' + nsBadge(p) + ' · ' + (online(p) ? 'online' : ago(p.pos.seen || p.at)) + '<br>COG ' + deg(p.pos.cog) + ' · SOG ' + kn(p.pos.sog);
         var ll = [p.pos.lat, p.pos.lon]; pts.push(ll);
@@ -460,14 +457,14 @@
   /** Tap a vessel (map icon or list): its data, plus Chat and (optionally) Show on map. */
   function vesselSheet(id, opts) {
     var p = st.peers[id] || (/^[0-9a-f]{64}$/.test(id) ? { id: id, name: peerName(id), at: 0, left: true } : null); if (!p) return;
-    var v = vesselOf(p), t = v && MEIKO.vessel.types.filter(function (x) { return x.id === v.type; })[0], rows = [];
+    var v = vesselOf(p), rows = [];
     var nsx = p.ns != null && C.fleet.navStatus(p.ns);
     rows.push(['Nav status', nsx ? '<span class="ns-badge ns-' + nsx.code + '">' + nsx.icon + ' ' + esc(nsx.label) + '</span>' : 'Not set']);
     rows.push(['Online', online(p) ? '<span class="dot ok"></span> online' : p.at ? (p.left ? 'left · ' : 'last seen ') + ago(p.at) : 'not seen yet']);
     if (p.cc) rows.push(['Country', '<span translate="no">' + flagOf(p) + esc(MEIKO.region.name(p.cc)) + '</span>']);
     if (langOf(p)) rows.push(['Speaks', '<span translate="no">' + esc(langOf(p)) + '</span>']);
     rows.push(['ID', C.fleet.shortId(id)]);
-    if (t) rows.push(['Vessel type', esc(t.label)]);
+    if (v) rows.push([v.type === 'animal' ? 'Avatar' : 'Vessel type', esc(MEIKO.vessel.label(v))]);
     if (p.callsign) rows.push(['Call sign', esc(p.callsign)]);
     if (p.pos) {
       rows.push(['Position', esc(ui.coord(p.pos.lat, 'lat')) + '<br>' + esc(ui.coord(p.pos.lon, 'lon'))]);
@@ -480,7 +477,7 @@
       '<div class="actions"><button class="btn btn-primary" data-chatnow>' + icon('i-chat') + 'Chat' + (st.unread[id] ? ' <span class="badge-n">' + st.unread[id] + '</span>' : '') + '</button>' +
       (p.pos && opts.onMap ? '<button class="btn btn-ghost" data-mapnow>' + icon('i-map') + 'Show on map</button>' : '') + '</div>' +
       '<div class="actions fs-mod"><button class="btn btn-ghost btn-sm" data-block>' + icon('i-x') + 'Block</button><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + reportURL(id, p.name) + '">' + icon('i-info') + 'Report</a></div>' +
-      '<small class="muted">Block hides this vessel and its messages on this phone. Report opens a form for the MEIKO team (needs a GitHub account); include the ID.</small></div>',
+      '<small class="muted">Block hides this vessel and its messages on this phone. Report opens a form for the CUMIE team (needs a GitHub account); include the ID.</small></div>',
       onMount: function (body, close) {
         ui.$('[data-block]', body).addEventListener('click', function () { close(); setBlocked(id, true); ui.toast(p.name + ' blocked'); });
         ui.$('[data-chatnow]', body).addEventListener('click', function () { close(); opts.onChat(id); });
@@ -508,7 +505,7 @@
     function paint() {
       lay.paint(false);
       var n = peersSorted().filter(function (p) { return p.pos && online(p); }).length;
-      if (btn) { btn.hidden = !n; btn.innerHTML = icon('i-chat') + n + ' vessel' + (n === 1 ? '' : 's') + ' online'; btn.title = 'Show the other MEIKO vessels online'; }
+      if (btn) { btn.hidden = !n; btn.innerHTML = icon('i-chat') + n + ' vessel' + (n === 1 ? '' : 's') + ' online'; btn.title = 'Show the other CUMIE vessels online'; }
     }
     paint();
     var off = MEIKO.fleet.subscribe(function (w) { if (w === 'peers' || w === 'all') paint(); });
@@ -519,17 +516,20 @@
   function deg(v) { return v == null ? '—' : ui.bearing(v) + ' T'; }
 
   MEIKO.features.register({
-    id: 'fleet', cat: 'navigation', order: 4, icon: 'i-chat', title: 'Fleet & Chat',
-    desc: 'See other MEIKO vessels online and chat with them', keywords: 'chat fleet group armada kapal lain posisi teman pesan message',
-    lead: 'See the other MEIKO vessels that are online on the map and chat with them privately. No code needed. Only your nickname and vessel are shown, never your email.',
+    id: 'fleet', cat: 'chat', order: 4, icon: 'i-chat', title: 'Chat',
+    desc: 'Group chat and private messages with everyone on CUMIE, on land and at sea', keywords: 'chat obrolan fleet group armada kapal lain posisi teman pesan message darat laut',
+    lead: 'One chat for all of CUMIE: Navigasi Darat and Navigasi Laut users see each other on the maps and talk here. No code needed. Only your nickname and avatar are shown, never your email.',
     render: function (view) {
-      var c = cfg();
+      var c = cfg(), handover = null;
+      try { handover = JSON.parse(sessionStorage.getItem('cumie:chat') || 'null'); sessionStorage.removeItem('cumie:chat'); } catch (e) {}
+      if (handover && typeof handover.to === 'string' && /^[0-9a-f]{64}$/.test(handover.to)) { st.view = handover.to; st.focusChat = true; }
+      else if (handover && handover.to === 'group') st.view = 'group';
       var setup = '<div class="card card-pad form-gap" data-setup>' +
-        '<div data-pubjoin-box><p class="small">You are not in the public fleet. Join it to see all MEIKO vessels that are online.</p><p class="small" data-puberr hidden></p><div class="actions"><button type="button" class="btn btn-primary" data-pubjoin>' + icon('i-check') + 'Join the public fleet</button></div></div>' +
+        '<div data-pubjoin-box><p class="small">You are not in the public fleet. Join it to see all CUMIE vessels that are online.</p><p class="small" data-puberr hidden></p><div class="actions"><button type="button" class="btn btn-primary" data-pubjoin>' + icon('i-check') + 'Join the public fleet</button></div></div>' +
         '<div class="card-title" data-setup-title>' + icon('i-lock') + 'Private group (optional)</div>' +
         '<p class="small muted">Only vessels that enter the same code see each other there; you leave the public fleet while you are in a group.</p>' +
         '<label class="field"><span>Your name on the map</span><input data-name maxlength="40" placeholder="' + esc(me().name) + '" value="' + esc(c.name || '') + '"></label>' +
-        '<label class="field"><span>Group code</span><input data-code autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="e.g. MEIKO-7KQP-29XD" value="' + esc(c.code || '') + '"><small class="hint">Everyone who uses the same code is in the same group. Treat it like a password.</small></label>' +
+        '<label class="field"><span>Group code</span><input data-code autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="e.g. CUMIE-7KQP-29XD" value="' + esc(c.code || '') + '"><small class="hint">Everyone who uses the same code is in the same group. Treat it like a password.</small></label>' +
         '<div class="actions"><button type="button" class="btn btn-primary" data-join>' + icon('i-check') + 'Join group</button><button type="button" class="btn btn-ghost" data-new>' + icon('i-plus') + 'New code</button></div>' +
         '<div data-offline-note></div></div>';
       var live = '<div class="card card-pad form-gap fleet-live" data-live hidden>' +
@@ -548,9 +548,9 @@
         '<div class="actions"><button type="button" class="btn btn-ghost" data-leave>' + icon('i-x') + '<span data-leave-label>Leave group</span></button></div></div>';
       view.innerHTML = ui.pageHead(this) + '<div data-fleet-page class="fleet-page">' + live + setup +
         ui.notice('warn', '<b>Not a safety system.</b> Fleet & Chat needs internet on both sides and uses free public relays that can be slow or down. For distress and collision avoidance use VHF (Ch 16 / DSC) and AIS.') +
-        ui.help('How it works and privacy', '<p><b>Public fleet.</b> Everyone signed in to MEIKO joins it automatically, so vessels that are online see each other without a code. Anyone using MEIKO can see the nickname, vessel and (only if you share it) position of the vessels in it. Your position is shared by default; switch <b>Share my position</b> off to hide it. <b>General Group</b> is one chat room for everyone, no code: join it under Chat. It is not private and not moderated; tap a name to <b>Block</b> or <b>Report</b> a vessel.</p>' +
-          '<p>MEIKO has no server of its own. Messages travel through free public <b>Nostr relays</b>, encrypted, so the relays see only scrambled data. In a <b>private group</b> the key is made from the group code: anyone who knows the code can read the group, so share it only with people you trust. The public fleet\'s key is given only to signed-in MEIKO accounts (it is not in the app\'s code), so people without a MEIKO account cannot read positions or General Group. Anyone who creates a MEIKO account can.</p>' +
-          '<p>Your position is sent only while <b>Share my position</b> is on, every 30 seconds, and only while MEIKO is open. Phones pause web apps in the background, so others may see you as offline. <b>Private chat</b>: tap a vessel on the map or in the list, then <b>Chat</b>. No extra code is needed. It is encrypted a second time with a key only your device and theirs can compute, so nobody else, including other vessels in the fleet, can read it. For very sensitive information you can optionally compare the number under <i>Verify</i> by VHF or phone. Relays and group members can still see <i>that</i> you sent a private message and when, but not to whom or what it says. Anyone who gets hold of an unlocked phone can read its messages.</p><p>Positions are not stored by the relays; recent chat (up to 2 days) is, so people who join later can read it. The last 100 messages are also kept on this device.</p><p><b>Photos and files</b> (the paperclip) are encrypted like messages (private ones end-to-end) and sent in small parts of 16 KB, because public relays refuse large messages. Photos are compressed to about 300 KB; other files can be up to 512 KB. A 300 KB photo takes about 20 parts and roughly 6–10 seconds; keep MEIKO open until it says sent. Some relays limit how fast you may send, so a large file can arrive incomplete. Received files are kept in this browser\'s storage for 3 days.</p>' +
+        ui.help('How it works and privacy', '<p><b>Public fleet.</b> Everyone signed in to CUMIE joins it automatically, so vessels that are online see each other without a code. Anyone using CUMIE can see the nickname, vessel and (only if you share it) position of the vessels in it. Your position is shared by default; switch <b>Share my position</b> off to hide it. <b>General Group</b> is one chat room for everyone, no code: join it under Chat. It is not private and not moderated; tap a name to <b>Block</b> or <b>Report</b> a vessel.</p>' +
+          '<p>CUMIE has no server of its own. Messages travel through free public <b>Nostr relays</b>, encrypted, so the relays see only scrambled data. In a <b>private group</b> the key is made from the group code: anyone who knows the code can read the group, so share it only with people you trust. The public fleet\'s key is given only to signed-in CUMIE accounts (it is not in the app\'s code), so people without a CUMIE account cannot read positions or General Group. Anyone who creates a CUMIE account can.</p>' +
+          '<p>Your position is sent only while <b>Share my position</b> is on, every 30 seconds, and only while CUMIE is open. Phones pause web apps in the background, so others may see you as offline. <b>Private chat</b>: tap a vessel on the map or in the list, then <b>Chat</b>. No extra code is needed. It is encrypted a second time with a key only your device and theirs can compute, so nobody else, including other vessels in the fleet, can read it. For very sensitive information you can optionally compare the number under <i>Verify</i> by VHF or phone. Relays and group members can still see <i>that</i> you sent a private message and when, but not to whom or what it says. Anyone who gets hold of an unlocked phone can read its messages.</p><p>Positions are not stored by the relays; recent chat (up to 2 days) is, so people who join later can read it. The last 100 messages are also kept on this device.</p><p><b>Photos and files</b> (the paperclip) are encrypted like messages (private ones end-to-end) and sent in small parts of 16 KB, because public relays refuse large messages. Photos are compressed to about 300 KB; other files can be up to 512 KB. A 300 KB photo takes about 20 parts and roughly 6–10 seconds; keep CUMIE open until it says sent. Some relays limit how fast you may send, so a large file can arrive incomplete. Received files are kept in this browser\'s storage for 3 days.</p>' +
           '<p>Vessels show as online if they sent something in the last 3 minutes; otherwise you see when they were last seen.</p>' +
           '<p><button type="button" class="btn btn-ghost btn-sm" data-unblock>Unblock all vessels</button></p>' +
           '<label class="field"><span>Relays (advanced)</span><textarea data-relays rows="3" placeholder="' + esc(C.fleet.DEFAULT_RELAYS.join('\n')) + '">' + esc(c.relays || '') + '</textarea><small class="hint">Leave empty for the defaults. One wss:// address per line. Everyone in a group needs at least one relay in common.</small></label>') + '</div>';
@@ -571,7 +571,7 @@
         $('[data-offline-note]').innerHTML = navigator.onLine === false ? ui.notice('warn', 'You are offline. Fleet & Chat needs an internet connection.', 'i-wifi-off') : '';
         if (joined) {
           $('[data-codelabel]').textContent = pub ? 'Fleet' : 'Private group';
-          $('[data-codeview]').textContent = pub ? 'All MEIKO vessels online' : st.code;
+          $('[data-codeview]').textContent = pub ? 'All CUMIE vessels online' : st.code;
           $('[data-share-code]').hidden = pub;
           $('[data-leave-label]').textContent = pub ? 'Go offline (leave the public fleet)' : cfg().publicOff ? 'Leave group' : 'Leave group (back to the public fleet)';
           initMap();
@@ -593,7 +593,7 @@
           else if (cs.sog != null && cs.sog > 2 && (cns === 1 || cns === 5 || cns === 6)) sug = '<div class="ns-sug">You are moving (' + kn(cs.sog) + '). Set status to <button type="button" class="chip" data-setns="0">▶ Under way</button> <button type="button" class="chip" data-setns="8">⛵ Sailing</button></div>';
         }
         $('[data-ns-suggest]').innerHTML = sug;
-        var who = isPublic() ? 'All MEIKO users online' : 'Others in this group';
+        var who = isPublic() ? 'All CUMIE users online' : 'Others in this group';
         $('[data-share-hint]').textContent = sh ? (st.fix ? 'On. ' + who + ' see your position, COG and SOG.' : 'On. Waiting for a GPS fix…') : 'Off. Others see your name only, not where you are. Your vessel is not on their map.';
       }
       function peerRow(p) {
@@ -661,12 +661,12 @@
         } else {
           list = st.chat.filter(function (m) { return !blocked(m.from); });
           $('[data-msg]').placeholder = isPublic() ? 'Message to everyone in General Group' : 'Message to the whole group';
-          $('[data-dmhead]').innerHTML = isPublic() && cfg().general ? '<div class="dm-head gen-head">' + icon('i-chat') + '<div><b>General Group</b><small>Open to every MEIKO user, no code. Not private and not moderated: be polite, and tap a name to block or report a vessel.</small> <button type="button" class="btn btn-ghost btn-sm" data-genleave>Leave General Group</button></div></div>' : '';
+          $('[data-dmhead]').innerHTML = isPublic() && cfg().general ? '<div class="dm-head gen-head">' + icon('i-chat') + '<div><b>General Group</b><small>Open to every CUMIE user, no code. Not private and not moderated: be polite, and tap a name to block or report a vessel.</small> <button type="button" class="btn btn-ghost btn-sm" data-genleave>Leave General Group</button></div></div>' : '';
         }
         var noGroup = !dm && !groupOn();
         $('[data-chatform]').hidden = noGroup;
         box.classList.toggle('dm', dm);
-        if (noGroup) { box.innerHTML = '<div class="gen-join"><p><b>General Group</b>: one chat room for every MEIKO user, no code needed. Anyone online can read what is written there.</p><p class="small muted">For a private chat, tap a vessel on the map or in the list, then <b>Chat</b>.</p><button type="button" class="btn btn-primary" data-genjoin>' + icon('i-check') + 'Join General Group</button></div>'; return; }
+        if (noGroup) { box.innerHTML = '<div class="gen-join"><p><b>General Group</b>: one chat room for every CUMIE user, no code needed. Anyone online can read what is written there.</p><p class="small muted">For a private chat, tap a vessel on the map or in the list, then <b>Chat</b>.</p><button type="button" class="btn btn-primary" data-genjoin>' + icon('i-check') + 'Join General Group</button></div>'; return; }
         box.innerHTML = list.length ? list.map(function (m) { return msgHTML(m, !dm); }).join('') : '<p class="small muted">' + (dm ? 'No private messages yet.' : 'No messages yet.') + '</p>';
         if (atBottom || list.length && list[list.length - 1].me) { box.scrollTop = box.scrollHeight; box.dataset.stick = '1'; } else delete box.dataset.stick;
         hydrate();
@@ -712,8 +712,8 @@
       function setNS(v) { saveCfg({ ns: v }); beat(); paintStatus(); var x = v != null && C.fleet.navStatus(v); ui.toast(x ? 'Status: ' + x.label : 'Status cleared'); }
       $('[data-share]').addEventListener('change', function (e) { setShare(e.target.checked); });
       $('[data-share-code]').addEventListener('click', function () {
-        var code = cfg().code, text = 'Join my MEIKO group: open Fleet & Chat at ' + location.origin + location.pathname + ' and enter the code ' + code;
-        if (navigator.share) navigator.share({ title: 'MEIKO group', text: text }).catch(function () {}); else ui.copy(code);
+        var code = cfg().code, text = 'Join my CUMIE group: open Fleet & Chat at ' + location.origin + location.pathname + ' and enter the code ' + code;
+        if (navigator.share) navigator.share({ title: 'CUMIE group', text: text }).catch(function () {}); else ui.copy(code);
       });
       $('[data-chatform]').addEventListener('submit', function (e) {
         e.preventDefault(); var inp = $('[data-msg]'), t = inp.value;
@@ -722,8 +722,8 @@
       });
       /* ---- attachments: camera / gallery / document, with permission guidance ---- */
       function permHelp(what) {
-        return '<p>Your browser blocked access to the ' + what + ' for MEIKO. To allow it:</p><ul class="small">' +
-          '<li><b>Android (Chrome):</b> tap the icon left of the address bar → Permissions → ' + (what === 'camera' ? 'Camera' : 'Files and media') + ' → Allow. If MEIKO is installed, also check Android Settings → Apps → Chrome → Permissions.</li>' +
+        return '<p>Your browser blocked access to the ' + what + ' for CUMIE. To allow it:</p><ul class="small">' +
+          '<li><b>Android (Chrome):</b> tap the icon left of the address bar → Permissions → ' + (what === 'camera' ? 'Camera' : 'Files and media') + ' → Allow. If CUMIE is installed, also check Android Settings → Apps → Chrome → Permissions.</li>' +
           '<li><b>iPhone / iPad (Safari):</b> Settings → Safari → ' + (what === 'camera' ? 'Camera' : 'Photos') + ' → Ask or Allow, and Settings → Privacy & Security → ' + (what === 'camera' ? 'Camera' : 'Photos') + '.</li></ul>';
       }
       function pick(kind) {
@@ -741,7 +741,7 @@
         if (!st.client) return;
         var where = st.view === 'group' ? 'everyone in this group' : peerName(st.view) + ' only (private, end-to-end encrypted)';
         ui.sheet({ title: 'Send a photo, video or file', html:
-          '<p class="small muted">To: <b>' + esc(where) + '</b>. Your phone may ask for permission to use the camera or your files. Choose <b>Allow</b>; MEIKO only reads the photo, video or file you pick.</p>' +
+          '<p class="small muted">To: <b>' + esc(where) + '</b>. Your phone may ask for permission to use the camera or your files. Choose <b>Allow</b>; CUMIE only reads the photo, video or file you pick.</p>' +
           '<div class="att-pick"><button class="btn btn-primary" data-k="camera">' + icon('i-camera') + 'Take photo</button><button class="btn btn-primary" data-k="vcam">' + icon('i-video') + 'Record video</button><button class="btn btn-ghost" data-k="gallery">' + icon('i-image') + 'Photo from gallery</button><button class="btn btn-ghost" data-k="vgallery">' + icon('i-video') + 'Video from gallery</button><button class="btn btn-ghost" data-k="file">' + icon('i-file') + 'Document / file</button></div>' +
           '<p class="small muted mt-12">Photos are compressed to about 300 KB. Videos are cut to the first ' + VIDEO_MAX_S + ' seconds and compressed on this phone to under 1 MB (480p); compressing takes as long as the clip. Other files: up to ' + Math.round(MAX_DOC / 1024) + ' KB. Text typed in the message box is sent as the caption.</p>',
           onMount: function (body, close) { ui.$$('[data-k]', body).forEach(function (b) { b.addEventListener('click', function () { close(); pick(b.dataset.k); }); }); } });
@@ -751,8 +751,8 @@
           var f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
           var to = st.view, msg = $('[data-msg]'), cap = msg.value.trim(), pr = $('[data-sendprog]'), att = $('[data-attach]');
           pr.hidden = false; pr.textContent = 'Preparing ' + (f.name || 'file') + '…'; att.disabled = true;
-          sendAttachment(to, f, cap, function (i, n) { pr.textContent = 'Sending… ' + Math.round(i / n * 100) + '% (' + i + '/' + n + ' parts). Keep MEIKO open.'; },
-            function (x) { pr.textContent = 'Compressing video… ' + Math.round(x * 100) + '%. Keep MEIKO open.'; })
+          sendAttachment(to, f, cap, function (i, n) { pr.textContent = 'Sending… ' + Math.round(i / n * 100) + '% (' + i + '/' + n + ' parts). Keep CUMIE open.'; },
+            function (x) { pr.textContent = 'Compressing video… ' + Math.round(x * 100) + '%. Keep CUMIE open.'; })
             .then(function (r) { msg.value = ''; pr.hidden = true; att.disabled = false; if (!r.sent) ui.toast('Not connected to any relay; the file was not delivered.'); else if (r.cut) ui.toast('Video sent (first ' + VIDEO_MAX_S + ' seconds, ' + r.kb + ' KB).'); paintChat(); },
               function (er) { pr.hidden = true; att.disabled = false; ui.sheet({ title: 'Could not send', html: '<p>' + esc(er.message) + '</p><div class="actions"><button class="btn btn-ghost" data-close>OK</button></div>' }); });
         });
@@ -766,7 +766,7 @@
         var b = e.target.closest('[data-peer]'); if (b) tapVessel(b.dataset.peer);
       });
       /* Files other than photos and videos can carry viruses (an Android app, a document with macros, a web
-       * page). MEIKO cannot scan them, so the user confirms before saving, with a stronger warning for
+       * page). CUMIE cannot scan them, so the user confirms before saving, with a stronger warning for
        * file types that run code. */
       function fileWarning(a) {
         var name = a.getAttribute('download') || 'file', ext = (name.match(/\.([a-z0-9]{1,8})$/i) || [])[1] || '';
@@ -774,7 +774,7 @@
         ui.sheet({ title: danger ? 'Dangerous file type' : 'Save this file?', html:
           ui.notice(danger ? 'err' : 'warn', '<b>' + esc(name) + '</b><br>' + (danger
             ? 'This kind of file can install or run a program on your phone or computer. It can be a virus that steals your data or accounts. Do not open it unless you know the sender in person and expected exactly this file.'
-            : 'Files from other people can contain harmful content. MEIKO does not check files for viruses. Open it only if you know and trust the sender.')) +
+            : 'Files from other people can contain harmful content. CUMIE does not check files for viruses. Open it only if you know and trust the sender.')) +
           '<div class="actions"><button class="btn btn-ghost" data-close>Cancel</button><button class="btn ' + (danger ? 'btn-ghost' : 'btn-primary') + '" data-save>' + icon('i-download') + (danger ? 'Save anyway' : 'Save') + '</button></div>',
           onMount: function (body, close) { ui.$('[data-save]', body).addEventListener('click', function () { close(); a.dataset.ok = '1'; a.click(); delete a.dataset.ok; }); } });
       }
@@ -783,6 +783,7 @@
       }
       paintMode();
       if (st.focusChat && st.client && st.view !== 'group') { st.focusChat = false; setTimeout(function () { if (alive()) openDM(st.view); }, 150); }
+      if (handover && typeof handover.text === 'string' && handover.text) setTimeout(function () { var m = alive() && $('[data-msg]'); if (m && !m.value) { m.value = handover.text.slice(0, 500); m.focus({ preventScroll: true }); } }, 200);
     }
   });
 })();

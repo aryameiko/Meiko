@@ -1,5 +1,5 @@
 /*
- * MEIKO — local storage wrapper.
+ * CUMIE — local storage wrapper.
  * All keys are namespaced ("meiko:v1:") so a future schema change can migrate cleanly.
  * Every access is wrapped in try/catch: private browsing or blocked storage must never break the app.
  * Future cloud sync can hook in at set()/remove() via MEIKO.storage.onChange.

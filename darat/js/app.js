@@ -1,20 +1,22 @@
 /*
- * CUMIE Navigasi Darat (formerly Cumie Darat) — map, search, routes, and live positions + chat of everyone online.
- * Map: MapLibre GL + OpenFreeMap (OpenStreetMap data). Search: Photon. Routes: OSRM on routing.openstreetmap.de.
- * Positions and chat: encrypted events on public Nostr relays (js/core/live.js), no server of our own.
- * Storage keys (localStorage, prefix 'cd:'): profile, sk, view, mode, dm, blocked, pub.
+ * CUMIE Navigasi Darat (formerly Cumie Darat) — map, search, routes, and the live positions of everyone online.
+ * Map: MapLibre GL + OpenFreeMap (OpenStreetMap data). Search: Photon. Routes: Valhalla (FOSSGIS), OSRM fallback.
+ * Positions: the same encrypted CUMIE network as Navigasi Laut (../js/core/fleet.js, public key from the CUMIE
+ * account, same device key), so land and sea users see each other. Chat is the one CUMIE Chat (../#/t/fleet).
+ * Account, nickname and avatar come from the CUMIE start page (js/account.js, storage prefix 'meiko:v1:').
+ * Own storage (prefix 'cd:'): profile (vehicle, speed and rest warnings), view, mode, drive.
  */
 (function () {
   'use strict';
   if (window.CUMIE_ACCOUNT === false) return; // not signed in: js/account.js is sending the user to the CUMIE start page
-  var G = CD.geo, L = CD.live, nc = window.MeikoNostrCrypto;
+  var G = CD.geo, FL = window.MeikoCore.fleet, AV = window.MeikoCore.avatar, nc = window.MeikoNostrCrypto;
   var CFG = Object.assign({
     style: 'https://tiles.openfreemap.org/styles/liberty',
     photon: 'https://photon.komoot.io',
     osrm: 'https://routing.openstreetmap.de',
     valhalla: 'https://valhalla1.openstreetmap.de',
-    publicCode: 'CUMIE-DARAT-PUBLIC-V1',
-    relays: L.DEFAULT_RELAYS,
+    publicCode: '', // tests only; the app uses the CUMIE account's network key
+    relays: null,
     liveEveryMs: 15000
   }, window.CD_CONFIG || {});
   var PEER_TTL = 3 * 60 * 1000, PEER_STALE = 75 * 1000;
@@ -26,6 +28,8 @@
   var VEH_MODE = { moto: 'moto', bike: 'bike', foot: 'foot', g1: 'car', g2: 'car', g3: 'car', g4: 'car', g5: 'car' };
   function vehOf(pr) { return pr.veh || (pr.gol ? 'g' + pr.gol : 'moto'); }
   function seaEmoji(e) { return EMOJIS.indexOf(e) >= 0 ? e : '🐟'; }
+  /** Short text icon for lists: the animal, or a ship for a vessel avatar. */
+  function avEmoji(av) { return av && av.type === 'animal' ? seaEmoji(av.e) : '⛴️'; }
   var COLORS = ['#0e7c86', '#1a73e8', '#8e44ad', '#e84393', '#d63031', '#e67e22', '#f1c40f', '#27ae60', '#2d3436', '#6d4c41'];
 
   /* ---------------- helpers ---------------- */
@@ -36,7 +40,20 @@
   function clean(s, max) { return String(s || '').replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, ' ').trim().slice(0, max); }
   var toastT;
   function toast(msg, ms) { var t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, ms || 2600); }
-  function avHTML(av, cls) { av = av || {}; return '<span class="av ' + (cls || '') + '" style="background:' + esc(av.c || '#0e7c86') + '"><span class="sw"><span class="em">' + esc(seaEmoji(av.e)) + '</span></span></span>'; }
+  /** Avatar disc: a sea animal (emoji) or a vessel (side view, js/core/avatar.js). av = normalized avatar or null. */
+  function avHTML(av, cls) {
+    if (av && av.type !== 'animal') return '<span class="av ship ' + (cls || '') + '"><span class="sw"><span class="em">' + AV.side(av.type, av, { noWater: true }) + '</span></span></span>';
+    av = av || { e: '🐟', h: '#9aa7b5' };
+    return '<span class="av ' + (cls || '') + '" style="background:' + esc(AV.okColor(av.h)) + '"><span class="sw"><span class="em">' + esc(seaEmoji(av.e)) + '</span></span></span>';
+  }
+  /* CUMIE account data saved by the start page (same origin). */
+  function mget(k, d) { try { var v = localStorage.getItem('meiko:v1:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function mset(k, v) { try { localStorage.setItem('meiko:v1:' + k, JSON.stringify(v)); } catch (e) {} }
+  function fcfg() { var c = mget('fleet', null); return c && typeof c === 'object' ? c : {}; }
+  function setFcfg(patch) { mset('fleet', Object.assign(fcfg(), patch)); }
+  function myAv() { return AV.normalize(mget('vessel', null)) || { type: 'animal', e: '🦑', h: '#0e7c86', s: '#FFFFFF', a: '#FFFFFF' }; }
+  function myName() { var c = fcfg(), a = window.CUMIE_ACCOUNT; return clean(c.name || (a && a.nickname) || 'Tanpa nama', 40); }
+  function isBlocked(k) { var b = fcfg().blocked; return Array.isArray(b) && b.indexOf(k) >= 0; }
   function hhmm(ms) { var d = new Date(ms); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function debounce(fn, ms) { var t; return function () { var a = arguments, s = this; clearTimeout(t); t = setTimeout(function () { fn.apply(s, a); }, ms); }; }
   function fetchJSON(url, ms) {
@@ -45,14 +62,10 @@
   }
 
   /* ---------------- state ---------------- */
-  var profile = get('profile', null);
-  if (profile && EMOJIS.indexOf(profile.e) < 0) { profile.e = '🦑'; set('profile', profile); }
+  var profile = get('profile', null) || { veh: 'moto', gol: 1, spdLim: 100, restMin: 240 };
   var me = { pos: null, follow: false };
   var peers = {};        // pub -> { name, av, pos, at, st }
-  var pubMsgs = [];      // public chat
-  var dms = get('dm', {}); // pub -> { name, av, msgs: [{id, me, text, at}], unread }
-  var blocked = get('blocked', {});
-  var unreadPub = 0, chatOpen = null; // null | 'pub' | 'list' | pub-hex
+  var unreadDM = 0;
   var client = null, myPub = null;
   var place = null, placeMarker = null, route = null, nav = null;
 
@@ -105,7 +118,7 @@
   /* ---------------- my location ---------------- */
   var meEl = document.createElement('div'); meEl.className = 'me-mk';
   function renderMeMarker() {
-    meEl.innerHTML = '<span class="hd" hidden></span>' + avHTML(profile ? { e: profile.e, c: profile.c } : null) + '<span class="lb">Saya</span>';
+    meEl.innerHTML = '<span class="hd" hidden></span>' + avHTML(myAv()) + '<span class="lb">Saya</span>';
     if (me && me.pos) pose(meEl, me.pos.hdg, me.pos.spd != null && me.pos.spd > 2);
   }
   renderMeMarker();
@@ -180,7 +193,7 @@
   function quickHTML(w) {
     var people = Object.keys(peers).filter(function (k) { return peers[k].pos; }).slice(0, 5);
     return '<li data-a="me"><div class="t">📍 Posisi saat ini</div></li><li data-a="map"><div class="t">🗺️ Pilih di peta</div></li>' +
-      people.map(function (k) { return '<li data-a="peer" data-k="' + k + '"><div class="t">' + esc(seaEmoji(peers[k].av && peers[k].av.e)) + ' ' + esc(peers[k].name) + '</div><div class="s">Posisi orang ini sekarang</div></li>'; }).join('');
+      people.map(function (k) { return '<li data-a="peer" data-k="' + k + '"><div class="t">' + esc(avEmoji(peers[k].av)) + ' ' + esc(peers[k].name) + '</div><div class="s">Posisi orang ini sekarang</div></li>'; }).join('');
   }
   function showList(extra) { results.innerHTML = (extra != null ? extra : '') ; results.hidden = false; }
   function openField(w) { field = w; var v = inputOf(w).value.trim(); if (v.length < 3 || isName(w, v)) { found = []; showList(quickHTML(w)); } else showResults(); }
@@ -246,10 +259,9 @@
       '<div class="row"><button class="btn primary" id="pRoute">🧭 Rute ke sini</button><button class="btn" id="pFrom">🟢 Dari sini</button><button class="btn" id="pShare">📤 Bagikan</button></div>', 'place');
     $('pRoute').onclick = function () { routeTo(p); };
     $('pFrom').onclick = function () { setEnd('from', p); };
-    $('pShare').onclick = function () { pickChatTarget(function (to) { sendText(to, locText(p.name, p)); }); };
+    $('pShare').onclick = function () { goChat('group', locText(p.name, p)); };
   }
   function locText(name, p) { return '📍 ' + clean(name, 80) + '\nhttps://www.openstreetmap.org/?mlat=' + p.lat.toFixed(5) + '&mlon=' + p.lon.toFixed(5) + '#map=17/' + p.lat.toFixed(5) + '/' + p.lon.toFixed(5); }
-  var LOC_RE = /https:\/\/www\.openstreetmap\.org\/\?mlat=(-?\d+(?:\.\d+)?)&mlon=(-?\d+(?:\.\d+)?)/;
 
   /* ---------------- routing ---------------- */
   var mode = get('mode', 'moto');
@@ -463,88 +475,106 @@
     $('sheet').hidden = true; document.body.classList.remove('sheet-open');
     if (sheetKind === 'place') clearPlace();
     if (sheetKind === 'route' && !nav) { clearRoute(); clearPlace(); if (fromMarker) fromMarker.remove(); mapPick = null; rt = { from: ME, to: null }; syncOD(); }
-    sheetKind = null; chatOpen = null;
+    sheetKind = null;
   }
   $('sheetClose').onclick = closeSheet;
   function openModal(html) { $('modalBody').innerHTML = html; $('modal').hidden = false; }
   function closeModal() { $('modal').hidden = true; }
 
-  /* ---------------- profile ---------------- */
-  function renderMeBtn() { if (typeof renderMeMarker === 'function') renderMeMarker(); var b = $('btnMe'); b.textContent = profile ? profile.e : '🙂'; b.style.background = profile ? profile.c : '#ccc'; }
-  function profileForm(first) {
-    var acct = window.CUMIE_ACCOUNT || null;
-    var pr = profile || { name: acct ? acct.nickname : '', e: EMOJIS[0], c: COLORS[0], share: true, offline: false, gol: 1 };
-    var sel = { e: pr.e, c: pr.c };
-    openModal((first ? '<h1>Navigasi Darat 🦑</h1><p class="sub">Peta, rute, dan obrolan bersama semua pengguna yang sedang online. Pilih hewan laut untuk avatar Anda di peta.</p>' : '<h1>Profil saya</h1>') +
-      '<label class="field"><span>Nama panggilan</span><input type="text" id="fName" maxlength="30" value="' + esc(pr.name) + '" placeholder="mis. Arya"></label>' +
-      '<div class="field"><span>Pilih hewan laut Anda</span><div class="emojis" id="fEm">' + EMOJIS.map(function (e) { return '<button type="button" data-e="' + e + '" title="' + SEA_NAMES[e] + '" aria-label="' + SEA_NAMES[e] + '" class="' + (e === sel.e ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div></div>' +
-      '<div class="field"><span>Warna</span><div class="colors" id="fCo">' + COLORS.map(function (c) { return '<button type="button" data-c="' + c + '" style="background:' + c + '" class="' + (c === sel.c ? 'on' : '') + '" aria-label="Warna ' + c + '"></button>'; }).join('') + '</div></div>' +
+  /* ---------------- settings (account, avatar and name live on the CUMIE start page) ---------------- */
+  function renderMeBtn() {
+    if (typeof renderMeMarker === 'function') renderMeMarker();
+    var b = $('btnMe'), av = myAv();
+    if (av.type === 'animal') { b.textContent = av.e; b.style.background = AV.okColor(av.h); b.classList.remove('ship'); }
+    else { b.innerHTML = AV.side(av.type, av, { noWater: true }); b.style.background = '#fff'; b.classList.add('ship'); }
+  }
+  function profileForm() {
+    var pr = profile, c = fcfg(), av = myAv();
+    openModal('<h1>Pengaturan Navigasi Darat</h1>' +
+      '<div class="row me-card" style="align-items:center">' + avHTML(av, 'lg') + '<div style="min-width:0"><b>' + esc(myName()) + '</b><div class="sub" style="margin:2px 0 0">' + esc(AV.label(av, 'id')) + '</div></div>' +
+      '<a class="btn" href="../#/t/vessel" style="margin-left:auto">Ubah avatar</a></div>' +
       '<label class="field"><span>Kendaraan utama (jadi pilihan awal rute & golongan tol)</span><select id="fVeh">' + VEHICLES.map(function (v) { return '<option value="' + v[0] + '"' + (vehOf(pr) === v[0] ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('') + '</select></label>' +
       '<div class="row" style="gap:10px"><label class="field" style="flex:1;margin:0"><span>Peringatan kecepatan di atas</span><select id="fSpd">' + [[80, '80 km/j'], [100, '100 km/j'], [120, '120 km/j'], [0, 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + ((pr.spdLim != null ? pr.spdLim : 100) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<label class="field" style="flex:1;margin:0"><span>Ingatkan istirahat setelah</span><select id="fRest">' + [[120, '2 jam'], [180, '3 jam'], [240, '4 jam (sesuai UU, bawaan)'], [0, 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + ((pr.restMin != null ? pr.restMin : 240) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
-      '<label class="check"><input type="checkbox" id="fShare"' + (pr.share ? ' checked' : '') + '><span><b>Tampilkan posisi saya di peta</b><br>Posisi Anda terlihat oleh <b>semua pengguna Navigasi Darat yang online</b>. Matikan kapan saja.</span></label>' +
-      (first ? '<div class="warn">Jangan bagikan posisi saat di rumah jika tidak ingin alamat Anda diketahui orang lain. Obrolan umum bisa dibaca semua pengguna; obrolan pribadi terenkripsi antar dua perangkat.</div>' :
-        '<label class="check"><input type="checkbox" id="fOff"' + (pr.offline ? ' checked' : '') + '><span><b>Mode tidak terlihat</b><br>Putus dari jaringan: Anda tidak terlihat dan tidak menerima pesan.</span></label>') +
-      '<label class="check"><input type="checkbox" id="fAge"' + (first && !acct ? '' : ' checked') + '><span>Saya berusia 13 tahun ke atas dan akan sopan di obrolan.</span></label>' +
-      '<div class="row"><button class="btn primary" id="fSave">' + (first ? 'Mulai' : 'Simpan') + '</button>' + (first ? '' : '<button class="btn" id="fCancel">Batal</button>') + '</div>' +
-      (first ? '' : '<hr><div class="row"><button class="btn danger" id="fWipe">Hapus data di perangkat ini</button></div>' +
-        '<p class="note">ID perangkat: ' + esc(myPub ? L.shortId(myPub) : '–') + '<br>Peta © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">kontributor OpenStreetMap</a>. Pencarian: Photon (komoot). Rute: Valhalla (FOSSGIS), cadangan OSRM. Obrolan: relay Nostr publik.</p>'));
-    $('fEm').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; sel.e = b.dataset.e; Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); }); };
-    $('fCo').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; sel.c = b.dataset.c; Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); }); };
+      '<label class="check"><input type="checkbox" id="fShare"' + (c.share ? ' checked' : '') + '><span><b>Tampilkan posisi saya di peta</b><br>Posisi Anda terlihat oleh <b>semua pengguna CUMIE yang online</b> (darat dan laut). Pengaturan yang sama dengan Chat.</span></label>' +
+      '<label class="check"><input type="checkbox" id="fOff"' + (c.publicOff ? ' checked' : '') + '><span><b>Mode tidak terlihat</b><br>Putus dari jaringan CUMIE: Anda tidak terlihat dan tidak melihat orang lain.</span></label>' +
+      '<div class="row"><button class="btn primary" id="fSave">Simpan</button><button class="btn" id="fCancel">Batal</button></div>' +
+      '<hr><div class="row"><a class="btn" href="../#/">⌂ Menu CUMIE</a><a class="btn" href="../#/t/account">Akun</a><button class="btn danger" id="fWipe">Hapus data darat</button></div>' +
+      '<p class="note">ID perangkat: ' + esc(myPub ? FL.shortId(myPub) : '–') + '<br>Peta © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">kontributor OpenStreetMap</a>. Pencarian: Photon (komoot). Rute: Valhalla (FOSSGIS), cadangan OSRM. Posisi: relay Nostr publik, terenkripsi.</p>');
     $('fSave').onclick = function () {
-      var name = clean($('fName').value, 30);
-      if (name.length < 2) { toast('Isi nama panggilan (minimal 2 huruf).'); $('fName').focus(); return; }
-      if (!$('fAge').checked) { toast('Centang pernyataan usia dulu.'); return; }
-      var wasOff = profile && profile.offline;
-      profile = { name: name, e: sel.e, c: sel.c, spdLim: +$('fSpd').value, restMin: +$('fRest').value, veh: $('fVeh').value, gol: /^g\d$/.test($('fVeh').value) ? +$('fVeh').value.slice(1) : (pr.gol || 1), share: $('fShare').checked, offline: first ? false : $('fOff').checked };
-      set('profile', profile); renderMeBtn(); closeModal();
-      mode = VEH_MODE[profile.veh] || 'car'; set('mode', mode); drive.set('speedLimit', profile.spdLim); drive.set('restAfterMin', profile.restMin);
-      if (first) { boot(); return; }
-      if (profile.offline && client) { sendBye(); client.stop(); client = null; updateNet(); }
-      else if (!profile.offline && (wasOff || !client)) startLive();
+      var wasOff = !!fcfg().publicOff, off = $('fOff').checked;
+      profile = { spdLim: +$('fSpd').value, restMin: +$('fRest').value, veh: $('fVeh').value, gol: /^g\d$/.test($('fVeh').value) ? +$('fVeh').value.slice(1) : (pr.gol || 1) };
+      set('profile', profile); setFcfg({ share: $('fShare').checked, shareAsked: true, publicOff: off }); closeModal();
+      mode = VEH_MODE[profile.veh] || 'car'; set('mode', mode); wireModes(); drive.set('speedLimit', profile.spdLim); drive.set('restAfterMin', profile.restMin);
+      if (off && client) { sendBye(); client.stop(); client = null; peers = {}; renderPeers(); netNote('Mode tidak terlihat'); }
+      else if (!off && (wasOff || !client)) startLive();
       else sendLive();
     };
-    if (!first) {
-      $('fCancel').onclick = closeModal;
-      $('fWipe').onclick = function () {
-        if (!confirm('Hapus profil, obrolan pribadi, dan kunci perangkat dari HP ini?')) return;
-        sendBye(); Object.keys(localStorage).filter(function (k) { return k.indexOf('cd:') === 0; }).forEach(function (k) { localStorage.removeItem(k); });
-        location.reload();
-      };
-    }
+    $('fCancel').onclick = closeModal;
+    $('fWipe').onclick = function () {
+      if (!confirm('Hapus pengaturan Navigasi Darat (kendaraan, peringatan, tampilan peta) dari HP ini? Akun dan avatar CUMIE tidak terhapus.')) return;
+      Object.keys(localStorage).filter(function (k) { return k.indexOf('cd:') === 0; }).forEach(function (k) { localStorage.removeItem(k); });
+      location.reload();
+    };
   }
-  $('btnMe').onclick = function () { profileForm(false); };
+  /** First visit: positions are shared by default (like Navigasi Laut); say so once and offer to hide. */
+  function shareNotice() {
+    openModal('<h1>Navigasi Darat 🚗</h1><p class="sub">Peta jalan, rute, dan posisi semua pengguna CUMIE yang sedang online, di darat maupun di laut.</p>' +
+      '<div class="warn">Posisi Anda terlihat oleh semua pengguna CUMIE yang online. Jangan tampilkan posisi saat di rumah jika tidak ingin alamat Anda diketahui orang lain. Bisa diubah kapan saja lewat tombol avatar.</div>' +
+      '<div class="row"><button class="btn primary" id="snShow">Tampilkan posisi saya</button><button class="btn" id="snHide">Sembunyikan posisi saya</button></div>');
+    function done(share) { setFcfg({ share: share, shareAsked: true }); closeModal(); sendLive(); }
+    $('snShow').onclick = function () { done(true); };
+    $('snHide').onclick = function () { done(false); };
+  }
+  $('btnMe').onclick = function () { profileForm(); };
 
-  /* ---------------- live (positions + chat) ---------------- */
+  /* ---------------- live positions (the CUMIE network, shared with Navigasi Laut) ---------------- */
   function deviceKey() {
-    var h = get('sk', null);
-    if (!h || !/^[0-9a-f]{64}$/.test(h)) { h = nc.bytesToHex(nc.randomBytes(32)); set('sk', h); }
+    var h = mget('fleet:sk', null);
+    if (!h || !/^[0-9a-f]{64}$/.test(h)) { h = nc.bytesToHex(nc.randomBytes(32)); mset('fleet:sk', h); }
     return nc.hexToBytes(h);
   }
+  /** The room: the private group the user joined in Chat, else the public CUMIE network (key from the account). */
+  function roomCode() {
+    if (CFG.publicCode) return CFG.publicCode;
+    var c = fcfg(); if (c.joined && c.code && FL.codeOk(c.code)) return FL.normCode(c.code);
+    var k = mget('fleetKey', null); return k && typeof k.k === 'string' && FL.codeOk(k.k) ? FL.normCode(k.k) : null;
+  }
+  function relays() {
+    if (CFG.relays) return CFG.relays;
+    var custom = String(fcfg().relays || '').split(/[\s,]+/).filter(function (u) { return /^wss:\/\/[^\s]+$/i.test(u); });
+    return custom.length ? custom : FL.DEFAULT_RELAYS;
+  }
   function startLive() {
-    if (client || !profile || profile.offline) return;
+    if (client || fcfg().publicOff) return;
     if (!window.crypto || !crypto.subtle) { toast('Browser ini tidak mendukung enkripsi (butuh HTTPS).'); return; }
-    client = L.createClient({
-      relays: CFG.relays, code: CFG.publicCode, sk: deviceKey(), WebSocket: window.WebSocket, nc: nc, subtle: crypto.subtle,
-      onLive: onLive, onChat: onChat, onDM: onDM, onStatus: updateNet
+    var code = roomCode();
+    if (!code) { netNote('Belum tersambung ke pengguna lain. Buka Chat di menu CUMIE sekali saat ada internet.'); return; }
+    client = FL.createClient({
+      relays: relays(), code: code, sk: deviceKey(), WebSocket: window.WebSocket, nc: nc, subtle: crypto.subtle,
+      onLive: onLive, onChat: function () {}, onDM: onDM, onStatus: updateNet
     });
     myPub = client.pubkey;
-    client.start().then(function () { setTimeout(sendLive, 1500); });
+    client.start().then(function () { setTimeout(sendLive, 1500); }, function () { client = null; });
   }
-  function meInfo() { return { name: profile.name, av: { e: profile.e, c: profile.c } }; }
+  function meInfo() {
+    var acc = mget('profile', null) || {}, av = myAv();
+    var cc = acc.country && acc.country !== 'ZZ' ? acc.country : '', lang = acc.country === 'ZZ' ? '' : (acc.lang || acc.language || '');
+    return { name: myName(), callsign: '', cc: cc, lang: lang, v: av.type === 'animal' ? { type: 'animal', e: av.e, h: av.h } : { type: av.type, h: av.h, s: av.s, a: av.a } };
+  }
   function sendLive() {
-    if (!client || !profile) return;
-    var p = meInfo();
-    if (profile.share && me.pos && Date.now() - me.pos.t < 120000) p.pos = { lat: +me.pos.lat.toFixed(6), lon: +me.pos.lon.toFixed(6), acc: me.pos.acc, hdg: me.pos.hdg, spd: me.pos.spd, t: me.pos.t };
+    if (!client) return;
+    var p = meInfo(); p.k = 'live';
+    if (fcfg().share && me.pos && Date.now() - me.pos.t < 120000) p.pos = { lat: Math.round(me.pos.lat * 1e5) / 1e5, lon: Math.round(me.pos.lon * 1e5) / 1e5, cog: me.pos.hdg != null ? me.pos.hdg : null, sog: me.pos.spd != null ? Math.round(me.pos.spd / 1.852 * 10) / 10 : null, t: me.pos.t, acc: me.pos.acc };
     client.sendLive(p).catch(function () {});
   }
-  function sendBye() { if (client) client.sendLive({ k: 'bye', name: profile && profile.name }).catch(function () {}); }
+  function sendBye() { if (client) client.sendLive({ k: 'bye', name: myName() }).catch(function () {}); }
   setInterval(sendLive, CFG.liveEveryMs);
   var netWas = null;
   function updateNet() {
     var s = client ? client.status() : { connected: 0 }, ok = s.connected > 0;
-    if (profile && profile.offline) netNote('Mode tidak terlihat');
-    else if (netWas === true && !ok) netNote('Koneksi obrolan terputus, menyambung ulang…');
+    if (fcfg().publicOff) netNote('Mode tidak terlihat');
+    else if (netWas === true && !ok) netNote('Koneksi terputus, menyambung ulang…');
     netWas = ok;
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && client) { client.reconnect(); sendLive(); } });
@@ -552,18 +582,18 @@
   window.addEventListener('online', function () { if (client) { client.reconnect(); sendLive(); } });
 
   function onLive(p) {
-    if (p.me || blocked[p.from]) return;
+    if (p.me || isBlocked(p.from)) return;
     if (p.k === 'bye') { delete peers[p.from]; renderPeers(); return; }
     var old = peers[p.from];
     if (old && old.at > p.at) return;
-    var pos = p.pos || null;
+    // Network positions: cog (° true) and sog (knots); here: hdg and spd (km/h).
+    var pos = p.pos ? { lat: p.pos.lat, lon: p.pos.lon, acc: p.pos.acc, hdg: p.pos.cog, spd: p.pos.sog != null ? +(p.pos.sog * 1.852).toFixed(1) : null, t: p.pos.t } : null;
     if (pos && pos.hdg == null && old && old.pos) {
       var mv = G.dist(old.pos, pos);
       pos.hdg = mv > 5 ? Math.round(G.bearing(old.pos, pos)) : old.pos.hdg;
       if (pos.spd == null && mv > 5 && p.at > old.at) pos.spd = +(mv / ((p.at - old.at) / 1000) * 3.6).toFixed(1);
     }
-    peers[p.from] = { name: p.name, av: p.av, pos: pos, at: p.at, st: p.st };
-    if (dms[p.from]) { dms[p.from].name = p.name; dms[p.from].av = p.av; }
+    peers[p.from] = { name: p.name, av: AV.normalize(p.vessel), pos: pos, at: p.at };
     renderPeers();
   }
   var markers = {};
@@ -594,7 +624,7 @@
         m = markers[k] = new maplibregl.Marker({ element: el, anchor: 'top', offset: [0, -19] });
       }
       var el2 = m.getElement();
-      var sig = (p.av && p.av.e) + (p.av && p.av.c) + p.name;
+      var sig = JSON.stringify(p.av) + p.name;
       if (el2._sig !== sig) { el2._sig = sig; el2.innerHTML = '<span class="hd" hidden></span>' + avHTML(p.av) + '<span class="lb">' + esc(p.name) + '</span>'; }
       el2.classList.toggle('stale', now - p.at > PEER_STALE);
       pose(el2, p.pos.hdg, p.pos.spd != null && p.pos.spd > 2 && now - p.at < PEER_STALE);
@@ -618,22 +648,22 @@
       var p = peers[k], d = me.pos && p.pos ? G.fmtDist(G.dist(me.pos, p.pos)) : (p.pos ? '' : 'posisi disembunyikan');
       return '<li data-k="' + k + '">' + avHTML(p.av) + '<div><div class="nm">' + esc(p.name) + '</div><div class="meta"><span class="dot"></span>' + G.ago(p.at) + '</div></div><div class="r">' + esc(d) + '</div></li>';
     }).join('');
-    openSheet('<h2>Orang online (' + ks.length + ')</h2><div class="sub">Semua pengguna Navigasi Darat yang sedang membuka aplikasi.</div>' +
+    openSheet('<h2>Orang online (' + ks.length + ')</h2><div class="sub">Semua pengguna CUMIE yang sedang online, di darat dan di laut.</div>' +
       (ks.length ? '<ul class="people" id="pl">' + html + '</ul>' : '<div class="empty">Belum ada orang lain yang online. Ajak teman memasang CUMIE!</div>'), 'people');
     if ($('pl')) $('pl').onclick = function (e) { var li = e.target.closest('li[data-k]'); if (li) openPerson(li.dataset.k); };
   }
   var personOpen = null;
   function openPerson(k, refresh) {
-    var p = peers[k] || (dms[k] && { name: dms[k].name, av: dms[k].av, pos: null, at: 0 });
+    var p = peers[k];
     if (!p) { toast('Orang ini sudah offline.'); return; }
     personOpen = k;
     var online = peers[k] && Date.now() - p.at < PEER_TTL;
     var d = me.pos && p.pos ? G.fmtDist(G.dist(me.pos, p.pos)) + ' dari Anda' : p.pos ? '' : 'Posisi disembunyikan';
-    openSheet('<div class="row" style="align-items:center">' + avHTML(p.av, 'lg') + '<div><h2>' + esc(p.name) + '</h2><div class="sub" style="margin:0"><span class="dot' + (online ? '' : ' off') + '"></span>' + (online ? 'Online · ' + G.ago(p.at) : 'Offline') + ' · ID ' + esc(L.shortId(k)) + '</div></div></div>' +
+    openSheet('<div class="row" style="align-items:center">' + avHTML(p.av, 'lg') + '<div><h2>' + esc(p.name) + '</h2><div class="sub" style="margin:0"><span class="dot' + (online ? '' : ' off') + '"></span>' + (online ? 'Online · ' + G.ago(p.at) : 'Offline') + ' · ID ' + esc(FL.shortId(k)) + '</div></div></div>' +
       '<div class="sub">' + esc(d) + (p.pos && p.pos.spd ? ' · ' + Math.round(p.pos.spd) + ' km/j' : '') + '</div>' +
       '<div class="row"><button class="btn primary" id="psChat">💬 Chat</button>' + (p.pos ? '<button class="btn" id="psShow">📍 Lihat</button><button class="btn" id="psRoute">🧭 Rute ke sini</button>' : '') + '</div>' +
       '<div class="row"><button class="btn danger" id="psBlock">🚫 Blokir</button></div>', 'person');
-    $('psChat').onclick = function () { openChat(k); };
+    $('psChat').onclick = function () { goChat(k); };
     if (p.pos) {
       $('psShow').onclick = function () { map.flyTo({ center: [p.pos.lon, p.pos.lat], zoom: Math.max(map.getZoom(), 16) }); };
       $('psRoute').onclick = function () { routeTo({ lat: p.pos.lat, lon: p.pos.lon, name: p.name, peer: k }); };
@@ -641,120 +671,38 @@
     }
     $('psBlock').onclick = function () {
       if (!confirm('Blokir ' + p.name + '? Posisi dan pesannya tidak akan tampil lagi di HP ini.')) return;
-      blocked[k] = 1; set('blocked', blocked); delete peers[k]; delete dms[k]; set('dm', dms);
-      pubMsgs = pubMsgs.filter(function (m) { return m.from !== k; }); closeSheet(); renderPeers(); toast('Diblokir');
+      var b = fcfg().blocked; b = Array.isArray(b) ? b : []; if (b.indexOf(k) < 0) b.push(k); setFcfg({ blocked: b });
+      delete peers[k]; closeSheet(); renderPeers(); toast('Diblokir');
     };
   }
 
-  /* ---------------- chat ---------------- */
-  function onChat(m) {
-    if (blocked[m.from] || pubMsgs.some(function (x) { return x.id === m.id; })) return;
-    pubMsgs.push({ id: m.id, from: m.from, me: m.me, name: m.name, av: m.av, text: m.text, at: m.at });
-    pubMsgs.sort(function (a, b) { return a.at - b.at; }); if (pubMsgs.length > 300) pubMsgs.shift();
-    if (chatOpen === 'pub') renderConv(); else if (!m.me && Date.now() - m.at < 10 * 60000) { unreadPub++; badge(); }
+  /* ---------------- chat: the one CUMIE Chat on the start page ---------------- */
+  /** Open CUMIE Chat (to = 'group' or a person's id; text = a draft, e.g. a shared place). */
+  function goChat(to, text) {
+    if (nav && !confirm('Navigasi akan berhenti saat membuka Chat. Lanjutkan?')) return;
+    try { sessionStorage.setItem('cumie:chat', JSON.stringify({ to: to || 'group', text: text || '' })); } catch (e) {}
+    location.href = '../#/t/fleet';
   }
   function onDM(m) {
-    var k = m.me ? m.to : m.from; if (blocked[k] || !k) return;
-    var t = dms[k] || (dms[k] = { name: m.name || (peers[k] && peers[k].name) || 'Tanpa nama', av: m.av || (peers[k] && peers[k].av), msgs: [], unread: 0 });
-    if (t.msgs.some(function (x) { return x.id === m.id; })) return;
-    if (!m.me) { t.name = m.name || t.name; t.av = m.av || t.av; }
-    t.msgs.push({ id: m.id, me: !!m.me, text: m.text || '', at: m.at });
-    t.msgs.sort(function (a, b) { return a.at - b.at; }); if (t.msgs.length > 200) t.msgs.shift();
-    if (chatOpen === k) renderConv(); else if (!m.me) { t.unread++; if (chatOpen === 'list') renderList(); }
-    set('dm', dms); badge();
+    if (m.me || isBlocked(m.peer) || Date.now() - m.at > 10 * 60000) return;
+    unreadDM++; badge();
+    toast('🔒 Pesan dari ' + ((peers[m.peer] && peers[m.peer].name) || m.name || 'seseorang') + '. Buka 💬 Chat untuk membaca.', 4000);
   }
-  function dmUnread() { return Object.keys(dms).reduce(function (s, k) { return s + (dms[k].unread || 0); }, 0); }
-  function badge() {
-    var n = unreadPub + dmUnread(), b = $('chatBadge'); b.hidden = !n; b.textContent = n > 99 ? '99+' : n;
-    var tb = document.getElementById('tabDmN'); if (tb) { var d = dmUnread(); tb.hidden = !d; tb.textContent = d; }
-    var tp = document.getElementById('tabPubN'); if (tp) { tp.hidden = !unreadPub; tp.textContent = unreadPub; }
-  }
-  $('btnChat').onclick = function () { openChat(dmUnread() && !unreadPub ? 'list' : 'pub'); };
-  function chatShell(inner, active) {
-    return '<div class="tabs"><button id="tabPub" class="' + (active === 'pub' ? 'on' : '') + '">Umum<span class="badge" id="tabPubN" hidden></span></button>' +
-      '<button id="tabDm" class="' + (active !== 'pub' ? 'on' : '') + '">Pribadi<span class="badge" id="tabDmN" hidden></span></button></div>' + inner;
-  }
-  function wireTabs() { $('tabPub').onclick = function () { openChat('pub'); }; $('tabDm').onclick = function () { openChat('list'); }; badge(); }
-  function openChat(target) {
-    if (!client) { if (profile && profile.offline) { toast('Matikan mode tidak terlihat di profil untuk mengobrol.'); return; } startLive(); }
-    chatOpen = target;
-    if (target === 'list') return renderList();
-    var head = target === 'pub' ? '' : '<div class="row" style="align-items:center;margin:0 0 4px"><button class="link" id="cBack">‹ Kembali</button>' + avHTML(dms[target] && dms[target].av || (peers[target] && peers[target].av)) +
-      '<b id="cWho" style="cursor:pointer">' + esc((dms[target] && dms[target].name) || (peers[target] && peers[target].name) || '') + '</b></div><div class="note">🔒 Pesan pribadi terenkripsi, hanya bisa dibaca kalian berdua.</div>';
-    openSheet(chatShell(head + '<div class="msgs" id="msgs"></div><div class="compose"><button class="loc" id="cLoc" title="Kirim lokasi saya" aria-label="Kirim lokasi saya">📍</button><textarea id="cText" maxlength="500" placeholder="Tulis pesan…"></textarea><button id="cSend" aria-label="Kirim">➤</button></div>', target), 'chat');
-    wireTabs();
-    if (target !== 'pub') { $('cBack').onclick = function () { openChat('list'); }; $('cWho').onclick = function () { openPerson(target); }; }
-    var ta = $('cText');
-    $('cSend').onclick = function () { var t = clean(ta.value, 500); if (!t) return; ta.value = ''; sendText(target, t); };
-    ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('cSend').onclick(); } });
-    $('cLoc').onclick = function () { if (!me.pos) { startGPS(); toast('Lokasi Anda belum ditemukan.'); return; } sendText(target, locText('Lokasi ' + profile.name, me.pos)); };
-    $('msgs').onclick = function (e) {
-      var w = e.target.closest('[data-who]'); if (w) { openPerson(w.dataset.who); return; }
-      var lb = e.target.closest('[data-lat]'); if (lb) { var p = { lat: +lb.dataset.lat, lon: +lb.dataset.lon, name: lb.dataset.name || 'Lokasi dibagikan', addr: (+lb.dataset.lat).toFixed(5) + ', ' + (+lb.dataset.lon).toFixed(5) }; showPlace(p, true); }
-    };
-    renderConv();
-  }
-  function msgHTML(m, showWho) {
-    var body = esc(m.text), loc = LOC_RE.exec(m.text || '');
-    if (loc) {
-      var title = m.text.slice(0, m.text.indexOf('https://')).replace(/^📍\s*/, '').trim();
-      body = '📍 ' + esc(title) + '<button class="locbtn" data-lat="' + esc(loc[1]) + '" data-lon="' + esc(loc[2]) + '" data-name="' + esc(title) + '">Lihat di peta</button>';
-    }
-    return '<div class="msg' + (m.me ? ' me' : '') + '">' + (showWho && !m.me ? '<div class="who" data-who="' + esc(m.from) + '">' + esc(m.av && m.av.e || '') + ' ' + esc(m.name) + '</div>' : '') + body + '<div class="tm">' + hhmm(m.at) + '</div></div>';
-  }
-  function renderConv() {
-    var box = $('msgs'); if (!box) return;
-    var list = chatOpen === 'pub' ? pubMsgs : (dms[chatOpen] ? dms[chatOpen].msgs : []);
-    var atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
-    box.innerHTML = list.length ? list.map(function (m) { return msgHTML(m, chatOpen === 'pub'); }).join('') :
-      '<div class="empty">' + (chatOpen === 'pub' ? 'Obrolan umum: semua pengguna online bisa membaca. Sapa yang lain! 👋' : 'Belum ada pesan. Mulai obrolan pribadi.') + '</div>';
-    if (atBottom || !box.dataset.init) { box.scrollTop = box.scrollHeight; box.dataset.init = 1; }
-    if (chatOpen === 'pub') unreadPub = 0; else if (dms[chatOpen]) { dms[chatOpen].unread = 0; set('dm', dms); }
-    badge();
-  }
-  function renderList() {
-    var ks = Object.keys(dms).sort(function (a, b) { var x = dms[a].msgs, y = dms[b].msgs; return (y.length ? y[y.length - 1].at : 0) - (x.length ? x[x.length - 1].at : 0); });
-    var html = ks.map(function (k) {
-      var t = dms[k], last = t.msgs[t.msgs.length - 1], on = peers[k] ? '<span class="dot"></span>' : '<span class="dot off"></span>';
-      return '<li data-k="' + k + '">' + avHTML(t.av) + '<div style="min-width:0"><div class="nm">' + on + esc(t.name) + '</div><div class="meta" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
-        esc(last ? (last.me ? 'Anda: ' : '') + (LOC_RE.test(last.text) ? '📍 Lokasi' : last.text) : '') + '</div></div><div class="r">' + (last ? hhmm(last.at) : '') + (t.unread ? '<br><span class="badge" style="position:static">' + t.unread + '</span>' : '') + '</div></li>';
-    }).join('');
-    openSheet(chatShell(ks.length ? '<ul class="people" id="dl">' + html + '</ul>' : '<div class="empty">Belum ada obrolan pribadi. Ketuk orang di peta atau di daftar online, lalu pilih 💬 Chat.</div>', 'list'), 'chat');
-    wireTabs(); chatOpen = 'list';
-    if ($('dl')) $('dl').onclick = function (e) { var li = e.target.closest('li[data-k]'); if (li) openChat(li.dataset.k); };
-  }
-  var lastSend = 0;
-  function sendText(to, text) {
-    if (!client) { toast('Belum tersambung.'); return; }
-    if (Date.now() - lastSend < 1000) { toast('Pelan-pelan ya 🙂'); return; }
-    lastSend = Date.now();
-    var pr = to === 'pub' ? client.sendChat(text, meInfo()) : client.sendDM(to, text, meInfo());
-    pr.then(function (r) {
-      if (!r || !r.sent) toast('Pesan belum terkirim: tidak ada koneksi ke relay.');
-      else if (to !== chatOpen) toast(to === 'pub' ? 'Terkirim ke obrolan umum' : 'Terkirim');
-    }).catch(function () { toast('Gagal mengirim.'); });
-  }
-  function pickChatTarget(cb) {
-    var ks = Object.keys(dms).concat(Object.keys(peers).filter(function (k) { return !dms[k]; })).slice(0, 20);
-    openModal('<h1>Bagikan ke…</h1><ul class="people" id="ptl"><li data-k="pub"><span class="av">💬</span><div class="nm">Obrolan umum</div></li>' +
-      ks.map(function (k) { var p = dms[k] || peers[k]; return '<li data-k="' + k + '">' + avHTML(p.av) + '<div class="nm">' + esc(p.name) + '</div></li>'; }).join('') +
-      '</ul><div class="row"><button class="btn" id="ptCancel">Batal</button></div>');
-    $('ptCancel').onclick = closeModal;
-    $('ptl').onclick = function (e) { var li = e.target.closest('li[data-k]'); if (!li) return; closeModal(); cb(li.dataset.k); };
-  }
+  function badge() { var b = $('chatBadge'); b.hidden = !unreadDM; b.textContent = unreadDM > 99 ? '99+' : unreadDM; }
+  $('btnChat').onclick = function () { goChat(unreadDM ? null : 'group'); };
 
   wireModes();
   function topH() { document.documentElement.style.setProperty('--top-h', $('topCard').offsetHeight + 'px'); }
   topH(); window.addEventListener('resize', topH);
   /* ---------------- boot ---------------- */
   function boot() { renderMeBtn(); startGPS(); startLive(); }
-  renderMeBtn();
-  if (!profile) profileForm(true); else boot();
+  boot();
+  if (!fcfg().shareAsked) shareNotice();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('service-worker.js').catch(function () {});
     var reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', function () { if (reloaded || nav) return; reloaded = true; location.reload(); });
   }
-  window.CD.debug = { peers: peers, dms: dms, pubMsgs: function () { return pubMsgs; }, me: me, route: function () { return route; }, client: function () { return client; } };
+  window.CD.debug = { peers: function () { return peers; }, me: me, route: function () { return route; }, client: function () { return client; } };
 })();

@@ -1,5 +1,5 @@
 /*
- * MEIKO — magnetic variation from the World Magnetic Model 2025 (NOAA NCEI / BGS, public domain
+ * CUMIE — magnetic variation from the World Magnetic Model 2025 (NOAA NCEI / BGS, public domain
  * coefficients), using the spherical-harmonic code of the "geomagnetism" package (Apache-2.0,
  * github.com/naturalatlas/geomagnetism). Checked against the 100 official WMM2025 test values
  * (max error 0.005°). Built with esbuild into a single offline file.

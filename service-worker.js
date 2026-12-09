@@ -1,18 +1,18 @@
 /*
- * MEIKO service worker — offline support.
+ * CUMIE (formerly MEIKO) service worker — offline support.
  * Strategy: precache the whole app shell on install (it is small and fully static), then serve
  * cache-first with a background refresh ("stale-while-revalidate") for same-origin GET requests.
  * Bump CACHE_VERSION whenever any file changes so clients pick up the new version.
  */
-var CACHE_VERSION = 'meiko-v1.16.2';
+var CACHE_VERSION = 'meiko-v2.0.0'; // the 'meiko-' prefix is kept so old caches are cleaned up
 var ASSETS = [
   './', 'index.html', 'js/theme-boot.js', 'manifest.json', 'css/style.css',
   'assets/icons/icon.svg', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/icon-maskable-512.png', 'assets/icons/apple-touch-icon.png', 'assets/icons/logo-round.png', 'assets/icons/logo-full.jpg',
-  'js/firebase-config.js', 'js/vendor/firebase-auth.js', 'js/auth.js', 'js/onboarding.js', 'js/modules/account.js', 'js/modules/legal.js', 'privacy.html', 'terms.html', 'css/legal.css', 'js/core/geo.js', 'js/core/coords.js', 'js/core/units.js', 'js/core/navcalc.js', 'js/core/solar.js', 'js/core/prayer.js', 'js/core/qibla.js', 'js/core/calc.js', 'js/core/nmea.js', 'js/core/track.js', 'js/core/wmm.js', 'js/core/livenav.js', 'js/core/celestial.js', 'js/core/platesolve.js', 'js/core/seadist.js', 'js/core/fleet.js', 'js/vendor/nostr-crypto.js',
-  'js/data/ports-data.js', 'js/data/stars-data.js', 'js/data/distance-tables.js',
+  'js/firebase-config.js', 'js/vendor/firebase-auth.js', 'js/auth.js', 'js/onboarding.js', 'js/modules/account.js', 'js/modules/legal.js', 'privacy.html', 'terms.html', 'css/legal.css', 'js/core/geo.js', 'js/core/coords.js', 'js/core/units.js', 'js/core/navcalc.js', 'js/core/solar.js', 'js/core/prayer.js', 'js/core/qibla.js', 'js/core/calc.js', 'js/core/nmea.js', 'js/core/track.js', 'js/core/wmm.js', 'js/core/livenav.js', 'js/core/seadist.js', 'js/core/fleet.js', 'js/core/avatar.js', 'js/vendor/nostr-crypto.js',
+  'js/data/ports-data.js', 'js/data/distance-tables.js',
   'js/i18n.js', 'js/region.js', 'js/lang/strings.js', 'js/lang/id.js', 'js/lang/ms.js', 'js/lang/tl.js', 'js/lang/vi.js', 'js/lang/th.js', 'js/lang/zh.js', 'js/storage.js', 'js/settings.js', 'js/features.js', 'js/ui.js', 'js/gps.js',
   'js/modules/navigation.js', 'js/modules/calculator.js', 'js/modules/converter.js', 'js/modules/astronomy.js',
-  'js/modules/prayer.js', 'js/modules/qibla.js', 'js/modules/position.js', 'js/modules/settings.js', 'js/modules/vessel.js', 'js/modules/track.js', 'js/modules/livenav.js', 'js/modules/stars.js', 'js/modules/map.js', 'js/modules/fleet.js',
+  'js/modules/prayer.js', 'js/modules/qibla.js', 'js/modules/ibadah.js', 'js/modules/position.js', 'js/modules/settings.js', 'js/modules/vessel.js', 'js/modules/track.js', 'js/modules/livenav.js', 'js/modules/map.js', 'js/modules/fleet.js',
   'js/app.js',
   'assets/vendor/leaflet/leaflet.js', 'assets/vendor/leaflet/leaflet.css', 'assets/vendor/topojson/topojson-client.min.js',
   'assets/data/countries-50m.json'
@@ -71,12 +71,15 @@ self.addEventListener('fetch', function (event) {
   var url = new URL(req.url);
   if (TILE_HOSTS.indexOf(url.hostname) !== -1) { event.respondWith(tileResponse(req)); return; }
   if (url.origin !== self.location.origin) return; // never cache other third-party requests
+  var scopePath = new URL(self.registration.scope).pathname;
+  // Navigasi Darat (darat/) has its own service worker and cache ('cd-*'); leave its pages and files to it.
+  if (url.pathname.indexOf(scopePath + 'darat/') === 0) return;
 
   if (req.mode === 'navigate') {
     // App shell: network first (fresh when online), fall back to cached index.html offline.
     // Only a good copy of the app page itself replaces the offline copy: never an error page, a
     // redirect, or another page such as privacy.html (that would show the wrong page offline).
-    var shell = /\/(index\.html)?$/.test(url.pathname);
+    var shell = url.pathname === scopePath || url.pathname === scopePath + 'index.html';
     event.respondWith(fetch(req).then(function (res) {
       if (shell && res.ok && res.type === 'basic' && !res.redirected) { var copy = res.clone(); caches.open(CACHE_VERSION).then(function (c) { c.put('index.html', copy); }); }
       return res;

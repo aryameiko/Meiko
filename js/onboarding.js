@@ -1,9 +1,9 @@
 /*
- * MEIKO — first-run onboarding: Welcome (language) → Account → Nickname → Country & language → Vessel avatar → Done.
+ * CUMIE — first-run onboarding: Welcome (language) → Account → Nickname → Country & language → Vessel avatar → Done.
  * With Firebase configured (js/firebase-config.js) the account step offers a Google account or email +
  * password (no email confirmation), and onboarding is REQUIRED before the app can be used. Without a config
  * it is a device-only preview (?welcome or #/welcome).
- * Offline: once the profile is complete, the gate only reads the profile saved on this device, so MEIKO
+ * Offline: once the profile is complete, the gate only reads the profile saved on this device, so CUMIE
  * opens without internet.
  */
 (function () {
@@ -41,13 +41,13 @@
   function open() {
     if (el) return;
     var p = MEIKO.auth.profile() || {}, v = MEIKO.vessel.get();
-    var t0 = v ? v.type : 'fishing', def = MEIKO.vessel.types.filter(function (x) { return x.id === t0; })[0].def;
-    draft = { email: p.email || '', nick: p.nickname || '', vname: v ? v.name : '', type: t0, h: v ? v.h : def.h, s: v ? v.s : def.s, a: v ? v.a : def.a, country: p.country || MEIKO.region.guess() };
+    var t0 = v ? v.type : 'fishing', def = (MEIKO.vessel.types.filter(function (x) { return x.id === t0; })[0] || MEIKO.vessel.types[6]).def;
+    draft = { email: p.email || '', nick: p.nickname || '', vname: v ? v.name : '', type: t0, e: v && v.e, h: v ? v.h : def.h, s: v ? v.s : def.s, a: v ? v.a : def.a, country: p.country || MEIKO.region.guess() };
     step = resumeStep();
     reconsent = needsConsent();
     regionOnly = needsRegion();
     if (regionOnly) step = STEPS.indexOf('region');
-    el = document.createElement('div'); el.className = 'onb'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Welcome to MEIKO');
+    el = document.createElement('div'); el.className = 'onb'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Welcome to CUMIE');
     document.body.appendChild(el); document.body.classList.add('onb-open');
     MEIKO.legal.wireLinks(el); // once: el stays while the steps repaint
     paint();
@@ -69,19 +69,19 @@
       '<h1>' + title + '</h1>' + (sub ? '<p class="onb-sub">' + sub + '</p>' : '');
   }
   function art() { return '<div class="onb-art">' + MEIKO.vessel.side(draft.type, draft) + '</div>'; }
-  function offlineNote() { return navigator.onLine === false ? '<p class="small onb-warn">' + icon('i-wifi-off') + ' You are offline. Creating an account or signing in needs internet once; after that MEIKO works offline.</p>' : ''; }
+  function offlineNote() { return navigator.onLine === false ? '<p class="small onb-warn">' + icon('i-wifi-off') + ' You are offline. Creating an account or signing in needs internet once; after that CUMIE works offline.</p>' : ''; }
 
   function paint() {
     var s = STEPS[step], h = '';
     if (reconsent) {
       s = 'consent';
-      h = '<div class="onb-hero"><img class="onb-full" src="assets/icons/logo-full.jpg" alt="MEIKO"></div>' +
-        '<h1>Privacy &amp; Terms</h1><p class="onb-sub">The MEIKO Privacy Policy has been updated. New: other MEIKO vessels see your flag and language in Fleet &amp; Chat (choose “Prefer not to say” to hide them). They are also stored with your account to count users per country. The policy also explains the other data MEIKO uses and the important limits for navigation. Please read and agree to continue.</p>' +
+      h = '<div class="onb-hero"><img class="onb-logo" src="assets/icons/icon.svg" alt="" width="96" height="96"><div class="onb-wordmark" translate="no">CUMIE</div></div>' +
+        '<h1>Privacy &amp; Terms</h1><p class="onb-sub">MEIKO is now CUMIE, and the Privacy Policy and Terms have been updated. New: Navigasi Darat (road map, place search and routes from Photon and FOSSGIS servers), sea-animal avatars, and one network where land and sea users see each other on the maps and in Chat. Please read and agree to continue.</p>' +
         consentCheck() + '<small class="hint" data-err></small>' +
         '<button class="btn btn-primary onb-next" data-agree>Agree &amp; continue</button>';
     } else if (s === 'welcome') {
       h = '<label class="onb-lang"><span>' + icon('i-globe') + '<span class="sr-only">Language</span></span><select data-lang aria-label="Language">' + MEIKO.region.langOptions(MEIKO.i18n.lang()) + '</select></label>' +
-        '<div class="onb-hero"><img class="onb-full" src="assets/icons/logo-full.jpg" alt="MEIKO"><div class="onb-tag">Navigate · Calculate · Explore</div></div>' +
+        '<div class="onb-hero"><img class="onb-logo" src="assets/icons/icon.svg" alt="" width="96" height="96"><div class="onb-wordmark" translate="no">CUMIE</div><div class="onb-tag">' + esc(MEIKO.t('tagline')) + '</div></div>' +
         '<h1>Welcome aboard</h1><p class="onb-sub">Register with your email, then choose a nickname and your vessel. Other vessels in Fleet &amp; Chat see your nickname and vessel, never your email.</p>' +
         '<button class="btn btn-primary onb-next" data-next>Get started</button>' +
         (FB ? '<button class="btn btn-ghost onb-alt" data-signin>I already have an account</button>' : '');
@@ -101,7 +101,7 @@
           (isNew ? '' : '<button type="button" class="btn btn-ghost onb-alt" data-forgot>Forgot password?</button>') +
           (MEIKO.FIREBASE_CONFIG && MEIKO.FIREBASE_CONFIG.appCheckSiteKey ? '<p class="small muted onb-recaptcha">Protected from bots by reCAPTCHA. The Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</p>' : '');
       } else {
-        h = head('Your email', 'Used to register you in MEIKO.') +
+        h = head('Your email', 'Used to register you in CUMIE.') +
           '<label class="field"><span>Email</span><input type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" data-email placeholder="name@example.com" value="' + esc(draft.email) + '"><small class="hint" data-err></small></label>' +
           '<p class="small muted">' + icon('i-info') + ' Preview: the email is kept on this device only; no verification email is sent.</p>' + consentCheck() +
           '<button class="btn btn-primary onb-next" data-next>Continue</button>';
@@ -116,18 +116,19 @@
         '<label class="field"><span>App language</span><select data-lang>' + MEIKO.region.langOptions(MEIKO.i18n.lang()) + '</select></label>' +
         '<button class="btn btn-primary onb-next" data-next>' + (regionOnly ? 'Save &amp; continue' : 'Continue') + '</button>';
     } else if (s === 'avatar') {
-      h = head('Your vessel', 'Pick a vessel and colour. This is your avatar on the map.') + art() +
-        '<div class="onb-types">' + MEIKO.vessel.types.map(function (t) { return '<button type="button" class="onb-type' + (t.id === draft.type ? ' on' : '') + '" data-type="' + t.id + '" aria-pressed="' + (t.id === draft.type) + '">' + MEIKO.vessel.side(t.id, t.id === draft.type ? draft : t.def, { noWater: true }) + '<small>' + esc(t.label) + '</small></button>'; }).join('') + '</div>' +
-        '<div class="field"><span>Hull colour</span><div class="swatches">' + MEIKO.vessel.palette.map(function (c) { return '<button type="button" class="sw' + (c.toLowerCase() === String(draft.h).toLowerCase() ? ' on' : '') + '" style="background:' + c + '" data-hull="' + c + '" aria-label="Hull ' + c + '"></button>'; }).join('') + '</div></div>' +
-        '<label class="field"><span>Vessel name (optional)</span><input data-vname maxlength="40" placeholder="e.g. KM Bahari" value="' + esc(draft.vname) + '"></label>' +
+      h = head('Your avatar', 'Pick a vessel or a sea animal. Other users see it on the land and sea maps and in Chat.') + art() +
+        '<div data-onb-picker></div>' +
+        '<label class="field"><span>Avatar name (optional)</span><input data-vname maxlength="40" placeholder="e.g. KM Bahari" value="' + esc(draft.vname) + '"></label>' +
         '<button class="btn btn-primary onb-next" data-next>Finish</button>';
     } else {
-      h = '<div class="onb-done">' + art() + '<h1>All set, ' + esc(draft.nick) + '!</h1><p class="onb-sub">' + esc(draft.vname || draft.nick) + ' is ready. You can change your vessel any time under Settings → My Vessel, and your account under Settings → Account.</p>' +
+      h = '<div class="onb-done">' + art() + '<h1>All set, ' + esc(draft.nick) + '!</h1><p class="onb-sub">' + esc(draft.vname || draft.nick) + ' is ready. You can change your avatar any time under Settings → My Avatar, and your account under Settings → Account.</p>' +
         '<div class="kv onb-kv"><div class="k">Email</div><div class="v">' + esc(draft.email) + (FB && MEIKO.auth.profile() && MEIKO.auth.profile().via === 'google' ? ' <small>· Google</small>' : '') + '</div><div class="k">Nickname</div><div class="v">' + esc(draft.nick) + '</div>' +
         (draft.country ? '<div class="k">Country</div><div class="v" translate="no">' + MEIKO.region.flag(draft.country) + ' ' + esc(MEIKO.region.name(draft.country)) + '</div>' : '') + '</div></div>' +
-        '<button class="btn btn-primary onb-next" data-next>Open MEIKO</button>';
+        '<button class="btn btn-primary onb-next" data-next>Open CUMIE</button>';
     }
     el.innerHTML = '<div class="onb-card onb-step-' + s + '">' + h + '</div>';
+    var pk = el.querySelector('[data-onb-picker]');
+    if (pk) MEIKO.vessel.picker(pk, draft, function () { var a = el.querySelector('.onb-art'); if (a) a.innerHTML = MEIKO.vessel.side(draft.type, draft); });
     bind();
     var f = el.querySelector('input:not([type=checkbox])'); if (f && matchMedia('(pointer:fine)').matches) f.focus();
   }
@@ -143,7 +144,7 @@
     draft.email = p.email || draft.email;
     if (p.nickname) draft.nick = p.nickname; else if (!draft.nick && p.suggestedNick) draft.nick = p.suggestedNick;
     if (p.country) draft.country = p.country;
-    if (p.nickname && p.country && MEIKO.vessel.get()) { step = STEPS.indexOf('done'); var v = MEIKO.vessel.get(); draft.vname = v.name || ''; draft.type = v.type; draft.h = v.h; draft.s = v.s; draft.a = v.a; }
+    if (p.nickname && p.country && MEIKO.vessel.get()) { step = STEPS.indexOf('done'); var v = MEIKO.vessel.get(); draft.vname = v.name || ''; draft.type = v.type; draft.e = v.e; draft.h = v.h; draft.s = v.s; draft.a = v.a; }
     else step = STEPS.indexOf(p.nickname && !p.country ? 'region' : 'nick');
     paint();
   }
@@ -187,7 +188,7 @@
     if (s === 'avatar') {
       draft.vname = el.querySelector('[data-vname]').value.trim();
       var old = MEIKO.storage.get('vessel', null) || {};
-      MEIKO.vessel.set(Object.assign({}, old, { type: draft.type, h: draft.h, s: draft.s, a: draft.a, name: draft.vname || old.name || draft.nick, showOnMap: old.showOnMap !== false }));
+      MEIKO.vessel.set(Object.assign({}, old, MEIKO.vessel.clean(Object.assign({}, draft, { name: draft.vname || old.name || draft.nick, showOnMap: old.showOnMap !== false, callsign: old.callsign, port: old.port }))));
     }
     if (s === 'done') return close();
     step++; paint();

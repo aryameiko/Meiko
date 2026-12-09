@@ -1,5 +1,5 @@
 /*
- * MEIKO core — speed / distance / time and ETA
+ * CUMIE core — speed / distance / time and ETA
  *   Distance = Speed × Time,  Speed = Distance / Time,  Time = Distance / Speed
  * Internally: distance in NM, speed in knots, time in hours (1 kn = 1 NM/h, so no hidden factors).
  */

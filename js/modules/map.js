@@ -1,5 +1,5 @@
 /*
- * MEIKO — Interactive map (Leaflet, no API key).
+ * CUMIE — Interactive map (Leaflet, no API key).
  *
  *  - Base layers: OpenStreetMap (street map, ODbL) and EOxCloudless 2016 (Sentinel-2 satellite mosaic,
  *    CC BY 4.0). Nautical overlay: OpenSeaMap seamarks (CC BY-SA). Only openly licensed sources (v1.16).
@@ -102,7 +102,7 @@
   function pinIcon(L) { return L.divIcon({ className: 'mk mk-pin', html: '<svg><use href="#i-pin"/></svg>', iconSize: [34, 34], iconAnchor: [17, 32] }); }
 
   /**
-   * Create a MEIKO map inside `el`. Returns a controller, or null if Leaflet is unavailable.
+   * Create a CUMIE map inside `el`. Returns a controller, or null if Leaflet is unavailable.
    * opts: { center:[lat,lon], zoom, markers:bool, onPick(lat,lon) }
    */
   function create(el, opts) {
@@ -175,7 +175,8 @@
       if (!v || !v.showOnMap) return dot(L, 'mk-gps', '', 18);
       var moving = f.speed == null || f.speed > 0.5; // m/s; heading is meaningless when stopped
       var hdg = f.heading != null && isFinite(f.heading) && moving ? f.heading : null;
-      return L.divIcon({ className: 'mk vsl-mk', html: MEIKO.vessel.markerHTML(v, hdg), iconSize: hdg != null ? [34, 68] : [76, 46], iconAnchor: hdg != null ? [17, 34] : [38, 39] });
+      var sz = MEIKO.vessel.markerSize(v, hdg);
+      return L.divIcon({ className: 'mk vsl-mk', html: MEIKO.vessel.markerHTML(v, hdg), iconSize: sz.size, iconAnchor: sz.anchor });
     }
     function showFix(f, fly) {
       var ll = [f.lat, f.lon];
@@ -329,7 +330,7 @@
     purgeSaved();
     box.innerHTML = '<div class="card-title">' + icon('i-wifi-off') + 'Offline maps</div>' +
       '<p class="small muted">Without signal the map still opens with a built-in world outline (coastlines and borders), and you can pick points on it. Map and satellite areas you viewed recently stay available on this device.</p>' +
-      '<p class="small muted">Downloading whole areas in advance is not offered: the open map services MEIKO uses do not allow it.</p>';
+      '<p class="small muted">Downloading whole areas in advance is not offered: the open map services CUMIE uses do not allow it.</p>';
   }
 
   /* ---------- Map page (also the Track planner) ---------- */
@@ -387,7 +388,7 @@
       bindLayerBar(view, ctl, locErr);
       trk = MEIKO.trackUI.attach(ctl, panel);
       var lv = MEIKO.liveNav.attach(ctl, ui.$('[data-live-panel]', view));
-      var fleetLayer = MEIKO.fleet && MEIKO.fleet.attachMap ? MEIKO.fleet.attachMap(ctl) : null; // other MEIKO vessels online
+      var fleetLayer = MEIKO.fleet && MEIKO.fleet.attachMap ? MEIKO.fleet.attachMap(ctl) : null; // other CUMIE vessels online
       offlineCard(view, ctl);
 
       var modeSeg = ui.$('[data-mode]', view);

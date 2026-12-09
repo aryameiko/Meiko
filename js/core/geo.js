@@ -1,5 +1,5 @@
 /*
- * MEIKO core — geodesy
+ * CUMIE core — geodesy
  * Pure functions, no DOM. Works in the browser (window.MeikoCore.geo) and in Node (require).
  *
  * Conventions

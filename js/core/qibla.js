@@ -1,7 +1,7 @@
 /*
- * MEIKO core — Qibla direction
+ * CUMIE core — Qibla direction
  * Qibla = initial great-circle bearing from the observer to the Kaaba, degrees clockwise from TRUE north.
- * Kaaba position (approximate, as specified for MEIKO): 21.4225° N, 39.8262° E.
+ * Kaaba position (approximate, as specified for CUMIE): 21.4225° N, 39.8262° E.
  *
  * A phone compass measures MAGNETIC heading. Magnetic bearing = true bearing − magnetic variation
  * (variation east positive). The Qibla page takes it from the bundled WMM2025 model (js/core/wmm.js) unless the user enters the

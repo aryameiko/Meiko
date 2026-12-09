@@ -1,7 +1,24 @@
-# MEIKO — Navigate • Calculate • Explore
+# CUMIE — Navigasi Darat • Navigasi Laut • Ibadah • Chat
 
-Maritime navigation and everyday utility tools as an installable, offline-capable Progressive Web App.
-Plain HTML/CSS/JavaScript, no build step, no dependencies, no backend, no API keys.
+CUMIE (formerly **MEIKO**) is one installable PWA with four choices on its start page (`#/`):
+
+| Choice | What | Where in the code |
+|---|---|---|
+| **Navigasi Darat** | Road map (MapLibre + OpenFreeMap), place search (Photon), routes (Valhalla, OSRM fallback), turn-by-turn, toll estimate, speed and rest warnings, everyone online on the map | `darat/` (its own page and service worker, scope `darat/`; formerly the Cumie Darat app) |
+| **Navigasi Laut** | The former MEIKO tools: sea map, track planner, live nav, ports, distance, rhumb line, GPS, coordinates, astronomy (merpass, sun), calculator, converter | `#/laut`, `js/modules/*` |
+| **Ibadah** | Qibla finder (compass) and Maghrib time on one page | `#/t/ibadah`, `js/modules/ibadah.js` |
+| **Chat** | One chat for everyone (public network, General Group, private E2E messages, private groups) | `#/t/fleet`, `js/modules/fleet.js` |
+
+- **One account** (Firebase, sign-up on the start page) and **one avatar**: a vessel or a sea animal (`js/core/avatar.js`, editor `#/t/vessel`).
+  `darat/js/account.js` reads the account saved by the start page (same origin, `localStorage` prefix `meiko:v1:`) and sends
+  signed-out users to `../#/`.
+- **One position network**: Navigasi Darat uses the same encrypted relay network as Navigasi Laut (`js/core/fleet.js`, public key
+  from the account, same device key `fleet:sk`), so land and sea users see each other on both maps. Speeds travel in knots.
+- Removed in 2.0: Star Photo, Sky Chart, Star Sight Reduction, ETA calculator, Speed·Distance·Time, Course & Bearing.
+- Storage keys and the public fleet code keep their MEIKO names (`meiko:v1:*`, caches `meiko-*`) so existing users keep their data.
+- Tests: `node tests/run-tests.js`, `node tests/fleet-tests.js`, `node darat/tests/run-tests.js`.
+
+Maritime navigation (Navigasi Laut) notes follow; the sections below were written for MEIKO.
 
 ## Run it
 
@@ -20,7 +37,7 @@ open it in Safari/Chrome, then **Add to Home Screen** / **Install app**. After t
 
 | Category | Tools |
 |---|---|
-| Navigation | Distance (great circle + WGS-84 Vincenty), Port-to-Port, Rhumb Line, Course & Bearing, ETA, Speed·Distance·Time, Coordinate Converter (DD/DDM/DMS, also LU/LS/BT/BB) |
+| Navigation | Distance (great circle + WGS-84 Vincenty), Port-to-Port, Rhumb Line, Coordinate Converter (DD/DDM/DMS, also LU/LS/BT/BB) |
 | Calculator | Everyday calculator with %, parentheses, history, keyboard support |
 | Unit Converter | Maritime, speed, length, time, angle, temperature |
 | Astronomy | Merpass / Local Apparent Noon (with EoT, declination, noon altitude), Sunrise & Sunset (+ civil/nautical twilight) |
@@ -114,18 +131,6 @@ The live navigation panel sits under the map, on both the Map page and the Track
 - **Signal loss:** the panel keeps showing the last fix and keeps trying.
 - **Saved state:** the route being followed is stored under `nav:active`, so it survives reloads and works offline.
 
-## Stars & constellations (v1.7)
-
-Three tools under **Astronomy**, all offline:
-
-- **Star Photo · Identify & Position.** Take or choose a night-sky photo. MEIKO detects the stars, matches triangle shapes against an offline Hipparcos catalogue (`js/core/platesolve.js`), and overlays constellation lines and names (with Indonesian names such as Gubuk Penceng, Waluku, Biduk, Kalajengking). It marks the celestial pole, or shows an arrow toward it: the horizon point below the pole is true north or south, and finding it needs no time or position. With the photo time (read from EXIF when present) and an approximate position, it also gives the camera bearing. If the sea horizon is in the photo, the user taps it at two points. Each star then becomes an altitude, corrected for dip and refraction, and a least-squares fix gives a **rough** position (tens of NM).
-  - A match is accepted only when far more catalogue stars land on detections than chance would allow. Random points are rejected rather than guessed.
-  - Planets and the Moon are not identified.
-- **Sky Chart · Constellations.** A polar chart of the sky for a given time and position, plus the navigational stars with their altitude and bearing, and cues from Polaris and Crux.
-- **Star Sight Reduction · Fix.** Enter sextant Hs, time, IE and height of eye for 2 to 8 stars. MEIKO gives Ho, Hc, Zn and the intercept for each, a least-squares fix and a plot of the lines of position.
-
-Star positions use GMST (IAU 1982) and precession (IAU 1976). Nutation, aberration and proper motion are ignored, which leaves an error of about 1′. Data come from d3-celestial (BSD-3, HYG/Hipparcos); see `js/data/LICENSE-d3-celestial`.
-
 ## Registration with Firebase (v1.9.7)
 
 Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONFIG = {...}`). With a config present, onboarding becomes **mandatory**: create an account with email + password (Firebase sends a verification link) or sign in, confirm the email, then nickname and vessel avatar. Firebase Auth (app + auth only) is bundled in `js/vendor/firebase-auth.js`, so no CDN is used. Sign-in needs internet once; afterwards the gate only checks the profile saved on the device, so MEIKO opens offline. *Settings → Account* shows the email, lets users change their nickname and sign out. Without a config the screens stay a device-only preview.
@@ -189,10 +194,6 @@ Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONF
 - **Live navigation:** the *Planned speed* and *Arrival radius* fields no longer reset while you type (the panel was redrawn on every GPS fix).
 - **Qibla live compass:** if the variation field is empty, the magnetic Qibla uses the built-in World Magnetic Model 2025 (works offline). The permission message now covers Chrome as well as Safari.
 - **Map:** leaving the map while *Save visible area* was still downloading no longer causes an error.
-
-## Course & Bearing map (v1.8.5)
-
-**Course & Bearing** has a map under the two positions. Tap the map to set A (departure) and then B (destination), or type the positions. The map shows the great circle (solid, with direction arrows), the rhumb line (dashed), the initial course at A and the final bearing at B. It works offline on the bundled outline map.
 
 ## Port sea distances (v1.16: computed, no third-party tables)
 

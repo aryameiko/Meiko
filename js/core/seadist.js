@@ -1,5 +1,5 @@
 /*
- * MEIKO core — sea distances from the port distance tables (js/data/distance-tables.js).
+ * CUMIE core — sea distances from the port distance tables (js/data/distance-tables.js).
  *  - pair(a, b): every table figure for a pair, both directions (row a → column b and row b → column a).
  *  - route(a, b): when no table lists the pair, the shortest chain of table legs (Dijkstra), clearly an estimate.
  *  - check against the straight line: a table figure shorter than the great-circle distance between the

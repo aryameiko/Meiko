@@ -1,5 +1,5 @@
 /*
- * MEIKO — Settings & About UI.
+ * CUMIE — Settings & About UI.
  */
 (function () {
   'use strict';
@@ -32,12 +32,12 @@
         '</div><div class="results-col stack">' +
         '<div class="card card-pad" data-perm-s></div>' +
         '<div class="card card-pad"><div class="card-title">' + icon('i-info') + 'App</div>' +
-        '<div class="form-gap"><button class="btn btn-gold" data-install hidden style="width:100%">' + icon('i-plus') + 'Install MEIKO on this device</button>' +
+        '<div class="form-gap"><button class="btn btn-gold" data-install hidden style="width:100%">' + icon('i-plus') + 'Install CUMIE on this device</button>' +
         '<div data-install-help class="small muted"></div>' +
         '<div class="flex"><button class="btn btn-ghost btn-sm" data-update>' + icon('i-reset') + 'Check for updates</button><button class="btn btn-danger btn-sm" data-wipe>' + icon('i-trash') + 'Clear all local data</button></div>' +
         '<div class="small muted" data-sw></div></div></div>' +
-        '<div class="card card-pad"><div class="flex" style="gap:14px"><svg class="logo" style="width:52px;height:52px"><use href="#logo"/></svg><div><div style="font-weight:800;letter-spacing:.28em;font-size:20px">MEIKO</div><div class="small muted" style="letter-spacing:.14em;text-transform:uppercase">Navigate • Calculate • Explore</div></div></div>' +
-        '<p class="mt-12 small" style="color:var(--text-2)">Maritime navigation and everyday utility tools. Version ' + MEIKO.VERSION + '. Works offline after the first visit. No ads, no analytics trackers, no paid services. Your account is kept by Firebase (Google); Fleet &amp; Chat is end-to-end encrypted over public relays; everything else stays on this device.</p>' +
+        '<div class="card card-pad"><div class="flex" style="gap:14px"><svg class="logo" style="width:52px;height:52px"><use href="#logo"/></svg><div><div style="font-weight:800;letter-spacing:.28em;font-size:20px">CUMIE</div><div class="small muted" style="letter-spacing:.14em;text-transform:uppercase">Navigate • Calculate • Explore</div></div></div>' +
+        '<p class="mt-12 small" style="color:var(--text-2)">Land and sea navigation, prayer tools and chat (formerly MEIKO). Version ' + MEIKO.VERSION + '. Works offline after the first visit. No ads, no analytics trackers, no paid services. Your account is kept by Firebase (Google); Fleet &amp; Chat is end-to-end encrypted over public relays; everything else stays on this device.</p>' +
         '<p class="small"><a href="#/t/privacy">Privacy Policy</a> · <a href="#/t/terms">Terms of Use</a> · <a href="#/t/licenses">Licences &amp; Attribution</a></p>' +
         '<div class="section-title">Data status</div>' +
         '<ul class="list small">' +
@@ -95,7 +95,7 @@
       function syncInstall() {
         var standalone = window.matchMedia && matchMedia('(display-mode: standalone)').matches || navigator.standalone;
         inst.hidden = !MEIKO.app.canInstall();
-        help.textContent = standalone ? 'MEIKO is running as an installed app.' : MEIKO.app.canInstall() ? '' :
+        help.textContent = standalone ? 'CUMIE is running as an installed app.' : MEIKO.app.canInstall() ? '' :
           'To install: on iPad/iPhone use Safari → Share → “Add to Home Screen”. On Android use the browser menu → “Install app” / “Add to Home screen”.';
       }
       inst.addEventListener('click', function () { MEIKO.app.install().then(syncInstall); });

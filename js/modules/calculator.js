@@ -1,5 +1,5 @@
 /*
- * MEIKO — everyday calculator UI (engine: js/core/calc.js)
+ * CUMIE — everyday calculator UI (engine: js/core/calc.js)
  */
 (function () {
   'use strict';

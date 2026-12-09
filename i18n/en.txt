@@ -53,7 +53,7 @@ Meridian passage, sunrise and sunset
 Maghrib time and Qibla direction
 Your GPS position and saved places
 Theme, units, formats, time zone
-MEIKO is a calculation aid. It does not replace official nautical charts, approved navigation systems, official nautical publications or professional navigational judgement.
+CUMIE is a calculation aid. It does not replace official nautical charts, approved navigation systems, official nautical publications or professional navigational judgement.
 Navigate
 Qibla
 Language
@@ -64,15 +64,15 @@ Get started
 I already have an account
 Main navigation
 Back
-MEIKO home
+CUMIE home
 Date, time and position
 Search tools — e.g. ETA, qibla, knots, sunrise
 Search tools
 Primary
-Welcome to MEIKO
+Welcome to CUMIE
 Category
 Track planner, course & bearing, port to port, fleet & chat.
-See other MEIKO vessels online and chat with them
+See other CUMIE vessels online and chat with them
 Calculator, distance, rhumb line, ETA, speed/distance/time, coordinates.
 Add, subtract, multiply, divide and percentages
 Constant-course distance compared with great circle
@@ -104,7 +104,7 @@ Fathom
 Foot
 Conversion factors
 1 NM = 1 852 m (exact, international) · 1 cable = 0.1 NM = 185.2 m · 1 fathom = 6 ft = 1.8288 m · 1 ft = 0.3048 m · 1 in = 25.4 mm · 1 kn = 1 NM/h = 0.514444 m/s · 1 mph = 0.44704 m/s · 1 rad = 180/π °.
-Note: the historic British Admiralty cable was 608 ft (185.3184 m); MEIKO uses the international 0.1 NM cable.
+Note: the historic British Admiralty cable was 608 ft (185.3184 m); CUMIE uses the international 0.1 NM cable.
 Copy Nautical mile
 Copy Kilometre
 Copy Metre
@@ -122,9 +122,9 @@ Your GPS position and saved places.
 Phone GPS or an external receiver, accuracy, altitude and saved places
 Theme, units, formats, time zone.
 Your email, nickname, country and sign-in
-What data MEIKO uses, where it goes, and your rights (UU PDP)
+What data CUMIE uses, where it goes, and your rights (UU PDP)
 Rules of use, navigation safety limits, Fleet & Chat rules
-Open-source libraries, data and map sources used by MEIKO
+Open-source libraries, data and map sources used by CUMIE
 Theme, units, time format, coordinates, time zone, saved places
 Your vessel avatar: ship type, colours and name
 Great circle distance with initial and final true bearings between two coordinates.
@@ -233,7 +233,7 @@ Today
 Zone from longitude
 Enter your position, the date and your time zone.
 Method & accuracy
-MEIKO solves for the instant the Sun's
+CUMIE solves for the instant the Sun's
 (upper transit), using the NOAA solar equations (after Meeus,
 Astronomical Algorithms
 The Sun's position — including the
@@ -247,7 +247,7 @@ Height of eye above sea level (m, optional)
 Adds horizon dip: a higher observer sees the Sun rise earlier and set later.
 Enter a position (or use GPS), a date and time zone.
 Sunrise/sunset = upper limb of the Sun on the horizon, i.e. Sun's centre at −0.833° (34′ refraction + 16′ semi-diameter), solved iteratively with the NOAA solar equations. Civil twilight: −6°. Nautical twilight: −12°.
-Accuracy is about ±1 minute between latitudes 72° N and 72° S; actual refraction depends on weather. Near the poles the Sun may not rise or set — MEIKO reports polar night or midnight sun instead of a time.
+Accuracy is about ±1 minute between latitudes 72° N and 72° S; actual refraction depends on weather. Near the poles the Sun may not rise or set — CUMIE reports polar night or midnight sun instead of a time.
 Astronomically computed Maghrib time with a configurable calculation method.
 Calculation method
 Muslim World League
@@ -266,7 +266,7 @@ About the methods
 Maghrib begins when the Sun has fully set. Most methods use standard sunset (Sun's upper limb on the horizon). Some add a precautionary
 Shia methods wait until the Sun is 4°–4.5° below the horizon.
 Kementerian Agama RI:
-MEIKO uses parameters commonly cited for Indonesia (Maghrib = sunset + 2 minutes ihtiyat).
+CUMIE uses parameters commonly cited for Indonesia (Maghrib = sunset + 2 minutes ihtiyat).
 These have not yet been verified against an official Kemenag publication
 so results must not be presented as the official schedule.
 Times are rounded
@@ -298,7 +298,7 @@ move the phone slowly in a figure-8 pattern several times, then hold it flat (sc
 Interference:
 metal objects, magnets, phone cases with magnets, speakers, vehicles and especially
 can deflect the sensor by many degrees. On board, prefer the ship's gyro/true heading: steer or face the true bearing shown.
-MEIKO cannot tell whether your sensor is calibrated. Treat the live compass as approximate; the calculated bearing is the reliable figure.
+CUMIE cannot tell whether your sensor is calibrated. Treat the live compass as approximate; the calculated bearing is the reliable figure.
 Without a compass sensor you can still use the bearing: e.g. with the Sun's azimuth, a known landmark, or a properly corrected compass.
 Method: initial great-circle bearing from your position to the Kaaba (21.4225° N, 39.8262° E, approximate).
 Qibla direction is calculated mathematically. Device compass readings are approximate and may be affected by magnetic interference.
@@ -307,7 +307,7 @@ Qibla compass
 Position from your phone/tablet GPS or an external GPS receiver (NMEA 0183), in DD, DDM and DMS. Location is requested only when you tap a button.
 Location permission
 Allowed
-Location access is allowed for MEIKO.
+Location access is allowed for CUMIE.
 Test location now
 How to allow
 Get current position
@@ -324,12 +324,12 @@ Which receivers work?
 Phone / tablet GPS
 works in every browser. Many external receivers can also be used this way: receivers that pair with iPhone/iPad and supply iOS Location Services, or on Android a Bluetooth GPS shared through a “mock location” app. The browser then reports their position as the phone's own — keep the source on
 Direct connection
-(MEIKO reads NMEA 0183 itself: GGA, RMC, GLL, VTG):
+(CUMIE reads NMEA 0183 itself: GGA, RMC, GLL, VTG):
 — USB GPS dongles, or a USB-to-serial (RS-232/RS-422) adapter on the ship's NMEA output. Needs Chrome or Edge with Web Serial (desktop, Chromebook; Android support depends on the Chrome version). NMEA 0183 standard speed is 4800 baud; many modern receivers use 9600 or higher.
 — receivers or bridges (e.g. ESP32-based) that send NMEA over the Bluetooth LE UART service (Nordic UART, NUS). Needs Chrome/Edge on Android or desktop. Classic Bluetooth (SPP) receivers cannot be opened directly by a browser — use the phone-GPS route above for those.
 — a Signal K server or Wi-Fi NMEA gateway that offers a WebSocket. Signal K JSON and raw NMEA lines are both understood.
 Works in every browser, including Safari on iPhone/iPad.
-Because MEIKO runs on https, the address must be
+Because CUMIE runs on https, the address must be
 (secure); plain ws:// is blocked by the browser.
 Safari on iPhone/iPad and Firefox do not support Web Serial or Web Bluetooth. On iPad/iPhone use an iOS-compatible receiver through Location Services, or the Network option.
 Accuracy for external receivers is
@@ -370,7 +370,7 @@ Preferred time zone
 Saved locations
 No saved locations yet.
 App
-Install MEIKO on this device
+Install CUMIE on this device
 To install: on iPad/iPhone use Safari → Share → “Add to Home Screen”. On Android use the browser menu → “Install app” / “Add to Home screen”.
 Check for updates
 Clear all local data
@@ -420,7 +420,7 @@ The circle is the whole sky: the centre is straight overhead (zenith), the edge 
 toward north — east is on the left, as when looking up. Rings mark 30° and 60° altitude.
 Navigational stars between about 15° and 70° altitude are the best for sights (shown bold in the table). Bright planets and the Moon are
 Star positions are computed (Hipparcos catalogue, precessed to date; nutation and aberration ignored, ~1′). Planets and the Moon are not identified. A position from stars is a backup estimate — confirm with every other means available.
-Take or choose a photo of the night sky. MEIKO finds the stars, matches them to its offline catalogue and shows the constellations, which way the camera was pointing and where the celestial pole is. If the sea horizon is in the picture, it can also estimate your position.
+Take or choose a photo of the night sky. CUMIE finds the stars, matches them to its offline catalogue and shows the constellations, which way the camera was pointing and where the celestial pole is. If the sea horizon is in the picture, it can also estimate your position.
 Take or choose a sky photo
 Works offline. For best results: night mode or a few-second exposure, phone held steady or braced, no zoom, at least 8–10 stars visible. For a position, include the
 sea horizon
@@ -430,14 +430,14 @@ Approximate position (last fix or DR — for bearings; optional)
 Height of eye (m)
 How it works & how accurate it is
 Identification.
-MEIKO finds point-like bright spots in the picture, then compares the shapes of triangles between the brightest ones with triangles between catalogue stars (shape does not depend on zoom or rotation). A match is accepted only if many other catalogue stars then land on stars in the photo, far more than chance would give. If a match is uncertain, MEIKO says so instead of guessing. Planets, the Moon, aircraft and satellites are not in the catalogue and are ignored.
+CUMIE finds point-like bright spots in the picture, then compares the shapes of triangles between the brightest ones with triangles between catalogue stars (shape does not depend on zoom or rotation). A match is accepted only if many other catalogue stars then land on stars in the photo, far more than chance would give. If a match is uncertain, CUMIE says so instead of guessing. Planets, the Moon, aircraft and satellites are not in the catalogue and are ignored.
 Direction.
-The celestial poles are fixed in the sky. The horizon point directly below the north celestial pole (near Polaris) is true north; below the south celestial pole (found from Gubuk Penceng / Crux) is true south. This needs no time or position. With the time and an approximate position MEIKO also gives the camera's compass bearing.
+The celestial poles are fixed in the sky. The horizon point directly below the north celestial pole (near Polaris) is true north; below the south celestial pole (found from Gubuk Penceng / Crux) is true south. This needs no time or position. With the time and an approximate position CUMIE also gives the camera's compass bearing.
 Position.
 Marking the sea horizon turns every identified star into a sextant-like altitude, corrected for dip and refraction, and solved by least squares — the same method as a star fix. But a phone photo is far less precise than a sextant: one pixel is several minutes of arc and each minute is one nautical mile, and lens distortion and a tilted horizon line add more. Expect
 tens of nautical miles
 of error, more with few stars or a hazy horizon. It is a rough check when GPS is lost, not a navigational fix. Time matters too: a clock error of 1 minute moves the position 15′ of longitude.
-Enter sextant altitudes of two or more stars with the exact time of each sight. MEIKO computes Hc, Zn and the intercept for each, and the fix where the lines of position meet.
+Enter sextant altitudes of two or more stars with the exact time of each sight. CUMIE computes Hc, Zn and the intercept for each, and the fix where the lines of position meet.
 DR / assumed position
 Date of sights (local)
 Index error (′, + on the arc)
@@ -466,7 +466,7 @@ Live navigation
 Start GPS
 Not following a track.
 Follow a track
-COG/SOG are smoothed over a few seconds. MEIKO is a calculation aid. It does not replace official nautical charts, approved navigation systems, official nautical publications or professional navigational judgement.
+COG/SOG are smoothed over a few seconds. CUMIE is a calculation aid. It does not replace official nautical charts, approved navigation systems, official nautical publications or professional navigational judgement.
 Selected point
 Tap the map, a saved place, a port or your GPS dot to select it.
 Offline maps
@@ -491,11 +491,11 @@ Offline outline
 Natural Earth 1:50 m coastlines and borders, built in. Small islands and harbours are simplified or missing.
 Viewed areas
 Map tiles you have looked at are also kept on this device (about the last 2 000).
-Google Maps and Google Earth open as separate links. MEIKO is a calculation aid. It does not replace official nautical charts, approved navigation systems, official nautical publications or professional navigational judgement.
+Google Maps and Google Earth open as separate links. CUMIE is a calculation aid. It does not replace official nautical charts, approved navigation systems, official nautical publications or professional navigational judgement.
 Go to: -6.104, 106.88
 Go to coordinates
 Go
-Show the other MEIKO vessels online
+Show the other CUMIE vessels online
 Tap the map to add turning points in order. Each leg shows true and magnetic course, distance and ETA. Tracks are saved on this device and work offline.
 New track
 My tracks
@@ -509,7 +509,7 @@ Tap the map to add the first waypoint, then each turning point in order. You can
 e.g. Tanjung Priok – Merak
 Add waypoint: lat, lon
 Add waypoint by coordinates
-See the other MEIKO vessels that are online on the map and chat with them privately. No code needed. Only your nickname and vessel are shown, never your email.
+See the other CUMIE vessels that are online on the map and chat with them privately. No code needed. Only your nickname and vessel are shown, never your email.
 Group
 Share code
 Share my position
@@ -528,7 +528,7 @@ Shown next to your vessel, like AIS.
 Chat
 Send
 Leave group
-You are not in the public fleet. Join it to see all MEIKO vessels that are online.
+You are not in the public fleet. Join it to see all CUMIE vessels that are online.
 Join the public fleet
 Private group (optional)
 Only vessels that enter the same code see each other there; you leave the public fleet while you are in a group.
@@ -541,20 +541,20 @@ Not a safety system.
 Fleet & Chat needs internet on both sides and uses free public relays that can be slow or down. For distress and collision avoidance use VHF (Ch 16 / DSC) and AIS.
 How it works and privacy
 Public fleet.
-Everyone signed in to MEIKO joins it automatically, so vessels that are online see each other without a code. Anyone using MEIKO can see the nickname, vessel and (only if you share it) position of the vessels in it. Your position is shared by default; switch
+Everyone signed in to CUMIE joins it automatically, so vessels that are online see each other without a code. Anyone using CUMIE can see the nickname, vessel and (only if you share it) position of the vessels in it. Your position is shared by default; switch
 off to hide it.
 General Group
 is one chat room for everyone, no code: join it under Chat. It is not private and not moderated; tap a name to
 Block
 Report
 a vessel.
-MEIKO has no server of its own. Messages travel through free public
+CUMIE has no server of its own. Messages travel through free public
 Nostr relays
 encrypted, so the relays see only scrambled data. In a
 private group
-the key is made from the group code: anyone who knows the code can read the group, so share it only with people you trust. The public fleet's key is given only to signed-in MEIKO accounts (it is not in the app's code), so people without a MEIKO account cannot read positions or General Group. Anyone who creates a MEIKO account can.
+the key is made from the group code: anyone who knows the code can read the group, so share it only with people you trust. The public fleet's key is given only to signed-in CUMIE accounts (it is not in the app's code), so people without a CUMIE account cannot read positions or General Group. Anyone who creates a CUMIE account can.
 Your position is sent only while
-is on, every 30 seconds, and only while MEIKO is open. Phones pause web apps in the background, so others may see you as offline.
+is on, every 30 seconds, and only while CUMIE is open. Phones pause web apps in the background, so others may see you as offline.
 Private chat
 tap a vessel on the map or in the list, then
 No extra code is needed. It is encrypted a second time with a key only your device and theirs can compute, so nobody else, including other vessels in the fleet, can read it. For very sensitive information you can optionally compare the number under
@@ -563,14 +563,14 @@ by VHF or phone. Relays and group members can still see
 you sent a private message and when, but not to whom or what it says. Anyone who gets hold of an unlocked phone can read its messages.
 Positions are not stored by the relays; recent chat (up to 2 days) is, so people who join later can read it. The last 100 messages are also kept on this device.
 Photos and files
-(the paperclip) are encrypted like messages (private ones end-to-end) and sent in small parts of 16 KB, because public relays refuse large messages. Photos are compressed to about 300 KB; other files can be up to 512 KB. A 300 KB photo takes about 20 parts and roughly 6–10 seconds; keep MEIKO open until it says sent. Some relays limit how fast you may send, so a large file can arrive incomplete. Received files are kept in this browser's storage for 3 days.
+(the paperclip) are encrypted like messages (private ones end-to-end) and sent in small parts of 16 KB, because public relays refuse large messages. Photos are compressed to about 300 KB; other files can be up to 512 KB. A 300 KB photo takes about 20 parts and roughly 6–10 seconds; keep CUMIE open until it says sent. Some relays limit how fast you may send, so a large file can arrive incomplete. Received files are kept in this browser's storage for 3 days.
 Vessels show as online if they sent something in the last 3 minutes; otherwise you see when they were last seen.
 Unblock all vessels
 Relays (advanced)
 Leave empty for the defaults. One wss:// address per line. Everyone in a group needs at least one relay in common.
 Send a photo or file
 Type a message
-Your MEIKO registration. Your email is never shown to other users.
+Your CUMIE registration. Your email is never shown to other users.
 Email
 Signed in with
 Email & password
@@ -581,15 +581,15 @@ Country & language
 Country
 Choose your country…
 Prefer not to say
-Only the app developer can see this, to know where MEIKO is used.
+Only the app developer can see this, to know where CUMIE is used.
 App language
 Sign out
-After signing out you must sign in again (internet needed) before using MEIKO. Your saved places, tracks and vessel stay on this device.
+After signing out you must sign in again (internet needed) before using CUMIE. Your saved places, tracks and vessel stay on this device.
 Delete account
-Permanently deletes your MEIKO account (on Firebase) and your MEIKO data on this device. Messages already sent to Fleet & Chat stay with the other members and expire from the relays after 3 days.
+Permanently deletes your CUMIE account (on Firebase) and your CUMIE data on this device. Messages already sent to Fleet & Chat stay with the other members and expire from the relays after 3 days.
 See the
 This document is available in Indonesian, which is the official version.
-MEIKO is built on the work of others. Thank you to all of them.
+CUMIE is built on the work of others. Thank you to all of them.
 Maps
 © OpenStreetMap contributors, ODbL. Tiles by the OpenStreetMap Foundation under its tile usage policy (viewing only; no bulk download).
 Satellite & place names
@@ -601,7 +601,7 @@ NOAA NCEI & British Geological Survey · public domain
 World outline (countries-50m)
 world-atlas, ISC · © Michael Bostock; data Natural Earth (public domain). Borders are shown as in the source and are not an official position on any boundary.
 Star catalogue & constellations
-d3-celestial, BSD-3-Clause · © Olaf Frohn. Star positions from the HYG database (© David Nash, CC BY-SA) / ESA Hipparcos. MEIKO's derived star table (js/data/stars-data.js) is shared under the same CC BY-SA terms.
+d3-celestial, BSD-3-Clause · © Olaf Frohn. Star positions from the HYG database (© David Nash, CC BY-SA) / ESA Hipparcos. CUMIE's derived star table (js/data/stars-data.js) is shared under the same CC BY-SA terms.
 Port positions
 SMDG Terminal Code List; Kemenhub/Dephub port points via bennyistanto/geodata; NGA World Port Index (US Government, public domain). Unverified; see each port's source.
 Port distance tables
@@ -613,7 +613,7 @@ licence text
 Full licence notices of the bundled libraries are kept at the end of each file in
 Create your account
 Use your Google account, or an email and a password.
-I am 18 or older (or have permission from a parent or guardian) and I agree to the MEIKO
+I am 18 or older (or have permission from a parent or guardian) and I agree to the CUMIE
 including storage of my account, country and language on Firebase (Google) outside Indonesia.
 Continue with Google
 or with email
@@ -630,15 +630,15 @@ Use your Google account, or the email and password you registered with.
 Sign in with Google
 Forgot password?
 Your password
-One more thing: choose your country and the app language. This helps the developer see where MEIKO is used. Other users do not see it.
+One more thing: choose your country and the app language. This helps the developer see where CUMIE is used. Other users do not see it.
 Save & continue
 Privacy & Terms
-The MEIKO Privacy Policy has been updated. New: you choose your country and the app language, and they are stored with your account so the developer can see in which countries MEIKO is used. They are not shown to other users. The policy also explains the other data MEIKO uses and the important limits for navigation. Please read and agree to continue.
+The CUMIE Privacy Policy has been updated. New: you choose your country and the app language, and they are stored with your account so the developer can see in which countries CUMIE is used. They are not shown to other users. The policy also explains the other data CUMIE uses and the important limits for navigation. Please read and agree to continue.
 Agree & continue
-This tool is part of MEIKO Pro.
+This tool is part of CUMIE Pro.
 Something went wrong loading this tool.
-MEIKO — Navigate • Calculate • Explore
-· MEIKO
+CUMIE — Navigate • Calculate • Explore
+· CUMIE
 · UTC
 No tools found
 Try “distance”, “knots”, “sunrise” or “kiblat”.
@@ -678,7 +678,7 @@ While Using the App
 Ask Next Time
 and turn on
 Precise Location
-In Safari, with MEIKO open, tap the page-settings button (
+In Safari, with CUMIE open, tap the page-settings button (
 in the address bar →
 Website Settings
 Location
@@ -686,14 +686,14 @@ Allow
 Ask
 Come back and tap
 Allow location access
-If MEIKO on the Home Screen still does not ask, open it once in Safari, allow there, then reopen it.
+If CUMIE on the Home Screen still does not ask, open it once in Safari, allow there, then reopen it.
 External GPS receiver on iPad / iPhone
 Safari cannot open Bluetooth or USB devices itself (Apple does not support Web Bluetooth or Web Serial). Two routes work:
 iOS-compatible receiver (recommended):
 receivers sold as working with iPhone/iPad location (e.g. Bad Elf, Garmin GLO 2, Dual XGPS series — check the maker's iOS support) feed
 iOS Location Services
-Pair it in Settings → Bluetooth or in the maker's app, keep MEIKO's GPS source on
-and allow location as above. Safari and MEIKO then receive the receiver's position automatically.
+Pair it in Settings → Bluetooth or in the maker's app, keep CUMIE's GPS source on
+and allow location as above. Safari and CUMIE then receive the receiver's position automatically.
 Wi-Fi network:
 if the boat has a Signal K server or a Wi-Fi gateway that offers NMEA/Signal K over
 (WebSocket), connect it under
@@ -712,23 +712,23 @@ Computer
 Click the icon left of the address bar →
 then reload. On macOS/Windows also allow the browser in the system privacy settings.
 Other devices
-Location needs https. MEIKO asks only when you tap a GPS button and never sends your position anywhere. All tools also accept typed coordinates.
+Location needs https. CUMIE asks only when you tap a GPS button and never sends your position anywhere. All tools also accept typed coordinates.
 Not asked yet
 Tap “Allow location access” — your browser will ask once.
 Blocked
 Location is blocked for this site. Tap “How to allow” for the steps to switch it back on.
 Needs https
-Location only works when MEIKO is opened over https (or localhost).
+Location only works when CUMIE is opened over https (or localhost).
 Not supported
 This browser has no location support. Use an external receiver or type coordinates.
 Unknown
 This browser does not report the permission state. Tap “Allow location access” to check.
 Waiting for the browser… answer “Allow” in the prompt.
 Location works · ±
-MEIKO installed
+CUMIE installed
 Back online
 Offline — calculators keep working
-MEIKO updated to v
+CUMIE updated to v
 Copied
 to clipboard
 Copy not supported on this browser
@@ -755,7 +755,7 @@ No saved positions yet. Save one from Position & GPS or Settings.
 Ports
 sample · unverified
 not a number
-Location needs a secure (https) connection. Open MEIKO over https or from localhost, or enter coordinates manually.
+Location needs a secure (https) connection. Open CUMIE over https or from localhost, or enter coordinates manually.
 This device or browser does not support GPS location. Enter coordinates manually or connect an external GPS receiver.
 Location permission was denied. Allow location for this site in your browser settings, or enter coordinates manually.
 Position unavailable. The device could not get a GPS fix — move to open sky (away from steel structures) and try again.
@@ -770,7 +770,7 @@ Bluetooth GPS needs Chrome or Edge with Web Bluetooth (Android or desktop — no
 Bluetooth GPS disconnected.
 Bluetooth GPS
 Enter a WebSocket address starting with ws:// or wss://, e.g. wss://192.168.1.10:3443/signalk/v1/stream?subscribe=self
-This page is loaded over https, so the browser (including Safari) blocks an unencrypted ws:// connection. Use a wss:// address (enable SSL/TLS on your Signal K or gateway server), or open MEIKO from the boat's own http server.
+This page is loaded over https, so the browser (including Safari) blocks an unencrypted ws:// connection. Use a wss:// address (enable SSL/TLS on your Signal K or gateway server), or open CUMIE from the boat's own http server.
 Invalid address:
 No answer from
 Check that the tablet is on the boat's Wi-Fi, the address/port is right and the server is running.
@@ -781,7 +781,7 @@ Network GPS connection closed.
 Paste at least one NMEA sentence (e.g. $GPGGA… or $GPRMC…).
 NMEA test input
 The pasted sentences contain no valid position fix.
-This Bluetooth device does not offer a Bluetooth LE UART (NUS) data service, so MEIKO cannot read it directly. See “Which receivers work?”.
+This Bluetooth device does not offer a Bluetooth LE UART (NUS) data service, so CUMIE cannot read it directly. See “Which receivers work?”.
 No device was selected.
 The browser blocked access to the device (
 The port is already open in another tab or app. Close it there and try again.
@@ -795,15 +795,15 @@ Fair
 Poor — position may be off by
 m or more
 Please tick the box to agree to the Privacy Policy and Terms of Use first.
-You are offline. Creating an account or signing in needs internet once; after that MEIKO works offline.
+You are offline. Creating an account or signing in needs internet once; after that CUMIE works offline.
 Your email
-Used to register you in MEIKO.
+Used to register you in CUMIE.
 Preview: the email is kept on this device only; no verification email is sent.
 Continue
 Your nickname
 This is how other vessels see you on the map and in chat.
 e.g. Kapten Arya
-Where are you from? This helps the developer see in which countries MEIKO is used. Other users do not see it.
+Where are you from? This helps the developer see in which countries CUMIE is used. Other users do not see it.
 Your vessel
 Pick a vessel and colour. This is your avatar on the map.
 Hull colour
@@ -813,7 +813,7 @@ Finish
 All set,
 is ready. You can change your vessel any time under Settings → My Vessel, and your account under Settings → Account.
 · Google
-Open MEIKO
+Open CUMIE
 Enter a valid email address, e.g. name@example.com
 Password: at least 8 characters.
 The two passwords are not the same.
@@ -826,28 +826,28 @@ This device only
 Password too weak: use at least 8 characters.
 Wrong email or password.
 No account with this email. Choose "Create account".
-MEIKO could not confirm this is a real person using the app (bot check). Reload the page and try again; turn off ad or tracker blockers for this site if it keeps happening.
+CUMIE could not confirm this is a real person using the app (bot check). Reload the page and try again; turn off ad or tracker blockers for this site if it keeps happening.
 Too many attempts. Wait a few minutes and try again.
-No internet connection. The first sign-in needs internet; after that MEIKO works offline.
+No internet connection. The first sign-in needs internet; after that CUMIE works offline.
 This web address is not allowed in Firebase (add it under Authentication → Settings → Authorized domains).
 Email/Password sign-in is not enabled in Firebase yet.
 Registration is not switched on yet (Firebase Authentication not set up). Please tell the app owner.
-MEIKO's Firebase settings are not valid. Please tell the app owner.
+CUMIE's Firebase settings are not valid. Please tell the app owner.
 Something went wrong.
 Google sign-in was cancelled.
 Google sign-in is not switched on yet. Please use email and password for now.
-This email already has a MEIKO account with a password. Sign in with email and password.
+This email already has a CUMIE account with a password. Sign in with email and password.
 Not signed in on this device. Sign in again (internet needed), then delete the account.
 Cancelled. Your account was not deleted.
 Choose the same Google account you signed in with.
-The public fleet needs a MEIKO account.
+The public fleet needs a CUMIE account.
 Sign in again (internet needed) to join the public fleet.
 The public fleet is not set up yet. Please tell the app owner.
 Could not load the public fleet (HTTP
 No internet connection: the public fleet needs internet the first time.
 Users by country
 Owner
-accounts with a country. Accounts made before v1.14 are counted after they open MEIKO again.
+accounts with a country. Accounts made before v1.14 are counted after they open CUMIE again.
 Languages:
 Not registered
 Register with your email to use Fleet & Chat with your nickname.
@@ -855,9 +855,9 @@ Register
 Google account
 This device (saved here only)
 Removes your registration from this device.
-Permanently deletes your MEIKO account
+Permanently deletes your CUMIE account
 (on Firebase)
-and your MEIKO data on this device. Messages already sent to Fleet & Chat stay with the other members and expire from the relays after 3 days.
+and your CUMIE data on this device. Messages already sent to Fleet & Chat stay with the other members and expire from the relays after 3 days.
 Nickname saved
 Saved on this device; it will be sent when you are online
 Delete account?
@@ -892,7 +892,7 @@ Sun's declination
 Sun's altitude at noon
 Sun bears at noon
 Calculation: upper transit solved iteratively with NOAA/Meeus solar position; equation of time and declination evaluated at the transit instant. Accuracy: a few seconds vs almanac.
-MEIKO · Merpass
+CUMIE · Merpass
 Merpass:
 UTC EoT
 Alt
@@ -910,7 +910,7 @@ Sun's declination (noon)
 Time zone
 · height of eye
 NOAA/Meeus algorithm, ±1 min typical.
-MEIKO · Sun
+CUMIE · Sun
 Enter a position, a date and time zone.
 kalkulator arithmetic percent math
 Cannot divide by zero
@@ -919,7 +919,7 @@ Maritime, speed, length, time, angle and temperature
 Enter a valid number
 Enter a value
 Conversions to every unit appear here.
-MEIKO ·
+CUMIE ·
 The public fleet key is not valid. Please tell the app owner.
 Unnamed vessel
 Could not read this photo.
@@ -945,8 +945,8 @@ Vessel
 This browser cannot run Fleet & Chat.
 The group code needs at least 8 letters or digits.
 Your vessel is visible on the map
-All MEIKO vessels that are online now see each other automatically on the Map and in Fleet & Chat, without a group code.
-Other users see your position, course (COG), speed (SOG), nickname and vessel avatar, updated every 30 seconds while MEIKO is open. Your email is never shown.
+All CUMIE vessels that are online now see each other automatically on the Map and in Fleet & Chat, without a group code.
+Other users see your position, course (COG), speed (SOG), nickname and vessel avatar, updated every 30 seconds while CUMIE is open. Your email is never shown.
 You can hide your position at any time in Fleet & Chat → Share my position. Private chats are end-to-end encrypted. See the
 Got it
 Hide my position
@@ -966,11 +966,11 @@ NM ·
 Position time
 Not shared
 Show on map
-Block hides this vessel and its messages on this phone. Report opens a form for the MEIKO team (needs a GitHub account); include the ID.
+Block hides this vessel and its messages on this phone. Report opens a form for the CUMIE team (needs a GitHub account); include the ID.
 You are offline. Fleet & Chat needs an internet connection.
 Fleet
 Private group
-All MEIKO vessels online
+All CUMIE vessels online
 Go offline (leave the public fleet)
 Leave group (back to the public fleet)
 Connecting…
@@ -986,7 +986,7 @@ You are moving (
 Set status to
 ▶ Under way
 ⛵ Sailing
-All MEIKO users online
+All CUMIE users online
 Others in this group
 On.
 see your position, COG and SOG.
@@ -1012,9 +1012,9 @@ Compare it by VHF or phone.
 Private message to
 Message to everyone in General Group
 Message to the whole group
-Open to every MEIKO user, no code. Not private and not moderated: be polite, and tap a name to block or report a vessel.
+Open to every CUMIE user, no code. Not private and not moderated: be polite, and tap a name to block or report a vessel.
 Leave General Group
-one chat room for every MEIKO user, no code needed. Anyone online can read what is written there.
+one chat room for every CUMIE user, no code needed. Anyone online can read what is written there.
 For a private chat, tap a vessel on the map or in the list, then
 Join General Group
 No private messages yet.
@@ -1022,17 +1022,17 @@ No messages yet.
 All vessels unblocked
 Status:
 Status cleared
-Join my MEIKO group: open Fleet & Chat at
+Join my CUMIE group: open Fleet & Chat at
 and enter the code
-MEIKO group
+CUMIE group
 Not connected to any relay yet; the message was not delivered.
 Your browser blocked access to the
-for MEIKO. To allow it:
+for CUMIE. To allow it:
 Android (Chrome):
 tap the icon left of the address bar → Permissions →
 Camera
 Files and media
-→ Allow. If MEIKO is installed, also check Android Settings → Apps → Chrome → Permissions.
+→ Allow. If CUMIE is installed, also check Android Settings → Apps → Chrome → Permissions.
 iPhone / iPad (Safari):
 Settings → Safari →
 Photos
@@ -1043,7 +1043,7 @@ only (private, end-to-end encrypted)
 Send a photo, video or file
 To:
 Your phone may ask for permission to use the camera or your files. Choose
-MEIKO only reads the photo, video or file you pick.
+CUMIE only reads the photo, video or file you pick.
 Take photo
 Record video
 Photo from gallery
@@ -1054,9 +1054,9 @@ seconds and compressed on this phone to under 1 MB (480p); compressing takes as 
 KB. Text typed in the message box is sent as the caption.
 Preparing
 Sending…
-parts). Keep MEIKO open.
+parts). Keep CUMIE open.
 Compressing video…
-%. Keep MEIKO open.
+%. Keep CUMIE open.
 Not connected to any relay; the file was not delivered.
 Video sent (first
 seconds,
@@ -1066,7 +1066,7 @@ Photo
 Dangerous file type
 Save this file?
 This kind of file can install or run a program on your phone or computer. It can be a virus that steals your data or accounts. Do not open it unless you know the sender in person and expected exactly this file.
-Files from other people can contain harmful content. MEIKO does not check files for viruses. Open it only if you know and trust the sender.
+Files from other people can contain harmful content. CUMIE does not check files for viruses. Open it only if you know and trust the sender.
 Save anyway
 could not be loaded (offline?). Open
 when you have internet.
@@ -1134,7 +1134,7 @@ tiles, about
 · zoom
 · zoom out to save more area
 Offline area deleted
-Storage used by MEIKO on this device:
+Storage used by CUMIE on this device:
 You are offline. Connect to the internet to save an area.
 Area too large. Zoom in a little and try again.
 Area near
@@ -1156,7 +1156,7 @@ Destination —
 Initial bearing
 Final bearing
 Ellipsoidal (WGS-84)
-MEIKO · Great circle From
+CUMIE · Great circle From
 Distance:
 NM /
 km /
@@ -1166,7 +1166,7 @@ T (Straight-line distance, not a navigable route)
 Enter two positions and tap Calculate.
 Select both a departure and a destination port.
 Departure and destination are the same port.
-MEIKO · Port to port
+CUMIE · Port to port
 Estimated through
 Estimated sea distance:
 No distance is available for this pair.
@@ -1188,7 +1188,7 @@ Great circle initial bearing
 Extra distance on rhumb line
 NM (
 Spherical Earth model.
-MEIKO · Rhumb line Course:
+CUMIE · Rhumb line Course:
 T Rhumb distance:
 NM Great circle:
 NM Difference:
@@ -1199,7 +1199,7 @@ Initial course
 Course (great circle, initial)
 Reciprocal of initial course
 Distance (great circle)
-MEIKO · Course Initial course:
+CUMIE · Course Initial course:
 T Rhumb line course:
 T Distance:
 · final
@@ -1219,7 +1219,7 @@ Departure
 Arrival (UTC)
 Distance · speed
 Assumes constant speed. Not adjusted for current, weather or stops.
-MEIKO · ETA Departure:
+CUMIE · ETA Departure:
 NM at
 kn Travel time:
 ETA:
@@ -1299,7 +1299,7 @@ Sun altitude used
 Ihtiyat / offset
 Next 7 days
 Not an official schedule.
-MEIKO · Maghrib
+CUMIE · Maghrib
 Maghrib:
 Method:
 (parameters unverified)
@@ -1315,7 +1315,7 @@ Qibla (true)
 Qibla (magnetic, var
 Distance to Kaaba
 km ·
-MEIKO · Qibla Position
+CUMIE · Qibla Position
 True (
 Qibla copied
 Getting position…
@@ -1341,7 +1341,7 @@ Works offline after the first visit. No ads, no analytics trackers, no paid serv
 Example:
 Time zone saved
 Rename
-MEIKO is running as an installed app.
+CUMIE is running as an installed app.
 Offline mode: ready — app files are cached on this device.
 Offline mode is not supported in this browser.
 Checked for updates
@@ -1386,7 +1386,7 @@ Horizon marked. Zoom the screen to check it, and fine-tune if needed.
 Only
 star-like points were found — at least 5, ideally 10 or more, are needed.
 Found
-star-like points, but they could not be matched to the catalogue with confidence, so MEIKO gives no answer rather than a possibly wrong one.
+star-like points, but they could not be matched to the catalogue with confidence, so CUMIE gives no answer rather than a possibly wrong one.
 Stars not identified
 Try: night mode or a longer exposure, brace the phone, no zoom, avoid lights on deck and the Moon, more open sky. Wide (0.5×) lenses also work. Very bright points that are not stars (planets, aircraft) do not count.
 Constellations in the photo
@@ -1429,7 +1429,7 @@ m) and refraction, then a least-squares fix over all identified stars at
 UTC.
 If the
 shows in the photo, tap
-above and tap it at the left and right. MEIKO then measures each star's altitude and estimates your position (roughly).
+above and tap it at the left and right. CUMIE then measures each star's altitude and estimates your position (roughly).
 Enter two or more star sights.
 Enter the DR position (an estimate is fine).
 Enter the date of the sights.
@@ -1450,7 +1450,7 @@ The lines do not meet well (residual
 NM). Check the star names, times, and Hs of each sight.
 Copy fix
 Intercepts from the DR; fix by least squares (iterated). Star positions ~1′; check against the Nautical Almanac when possible.
-MEIKO star fix
+CUMIE star fix
 Plot of lines of position
 Manual variation
 (from your chart)
@@ -1484,7 +1484,7 @@ Reverse
 Great-circle legs: the course changes along the leg.
 Rhumb-line legs: constant true course along each leg.
 Track copied
-MEIKO track
+CUMIE track
 GPX file downloaded
 Insert after WP
 Edit WP
@@ -1517,21 +1517,57 @@ This removes your vessel avatar and name from this device.
 Vessel removed
 and
 Could not delete your data on the server. Check the internet connection and try again.
-including showing my flag and language to other MEIKO vessels and storing my account, country and language on Firebase (Google) outside Indonesia.
+including showing my flag and language to other CUMIE vessels and storing my account, country and language on Firebase (Google) outside Indonesia.
 Other vessels see your flag and language in Fleet & Chat.
 One more thing: choose your country and your language. Other vessels see your flag and language, so you know which language to use with each other.
 Where are you from? Other vessels see your flag and language, so you know which language to use with each other.
-The MEIKO Privacy Policy has been updated. New: other MEIKO vessels see your flag and language in Fleet & Chat (choose “Prefer not to say” to hide them). They are also stored with your account to count users per country. The policy also explains the other data MEIKO uses and the important limits for navigation. Please read and agree to continue.
+The CUMIE Privacy Policy has been updated. New: other CUMIE vessels see your flag and language in Fleet & Chat (choose “Prefer not to say” to hide them). They are also stored with your account to count users per country. The policy also explains the other data CUMIE uses and the important limits for navigation. Please read and agree to continue.
 Speaks
 Showing the built-in world outline. Street or satellite tiles work only for areas you viewed before.
 EOxCloudless 2016: Copernicus Sentinel-2 cloud-free mosaic (2016–2017, 10 m), CC BY 4.0. Harbours and new buildings may be missing.
-Downloading whole areas in advance is not offered: the open map services MEIKO uses do not allow it.
+Downloading whole areas in advance is not offered: the open map services CUMIE uses do not allow it.
 Without signal the map still opens with a built-in world outline (coastlines and borders), and you can pick points on it. Map and satellite areas you viewed recently stay available on this device.
-is computed by MEIKO: the shortest path over water between the two harbours on the Natural Earth 1:10m coastline. It avoids land, but not shallows, reefs or traffic separation schemes, and small islands may be missing, so real passages are often somewhat longer.
-Computed by MEIKO (tools/sea-distances.js): shortest water path on the Natural Earth 1:10m coastline (public domain). No third-party distance tables.
+is computed by CUMIE: the shortest path over water between the two harbours on the Natural Earth 1:10m coastline. It avoids land, but not shallows, reefs or traffic separation schemes, and small islands may be missing, so real passages are often somewhat longer.
+Computed by CUMIE (tools/sea-distances.js): shortest water path on the Natural Earth 1:10m coastline (public domain). No third-party distance tables.
 EOxCloudless 2016 by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017), licensed under CC BY 4.0. Viewing only; no bulk download.
 Port sea distances
-d3-celestial, BSD-3-Clause · © Olaf Frohn. Star positions from the HYG database (© David Nash / astronexus, CC BY-SA 4.0) / ESA Hipparcos. MEIKO's derived star table (js/data/stars-data.js) is shared under the same CC BY-SA terms.
+d3-celestial, BSD-3-Clause · © Olaf Frohn. Star positions from the HYG database (© David Nash / astronexus, CC BY-SA 4.0) / ESA Hipparcos. CUMIE's derived star table (js/data/stars-data.js) is shared under the same CC BY-SA terms.
 © OpenSeaMap contributors: data ODbL, map tiles CC BY-SA 2.0. Community data, not official.
 River port: measured from the nearest coast, so the figure is rough.
-Mostly NGA World Port Index (Pub. 150, US Government, public domain). The rest: Kemenhub/Dephub port points and the SMDG Terminal Code List (coordinates only), or MEIKO estimates. Unverified; see each port's source.
+Mostly NGA World Port Index (Pub. 150, US Government, public domain). The rest: Kemenhub/Dephub port points and the SMDG Terminal Code List (coordinates only), or CUMIE estimates. Unverified; see each port's source.
+Land Navigation
+Sea Navigation
+Prayer
+Sea
+Road map, routes, people online
+Sea map, track planner, ports, GPS
+Qibla finder and Maghrib time
+Group chat and private messages
+Hello
+My Avatar
+Language & settings
+Track planner and port to port
+Calculator, distance, rhumb line, coordinates
+Create your avatar
+A vessel or a sea animal
+Sea animal
+Colour
+Default colours
+Your avatar on both maps and in Chat: a vessel or a sea animal
+Choose a vessel or a sea animal. Other CUMIE users see it on the land and sea maps and in Chat. A vessel turns to your course on the map.
+Avatar
+Avatar name (optional)
+Show my avatar as the GPS marker on the map
+Create avatar
+Stored on this device and sent with your position to other CUMIE users.
+Avatar created
+Avatar saved
+Your avatar
+Pick a vessel or a sea animal. Other users see it on the land and sea maps and in Chat.
+is ready. You can change your avatar any time under Settings → My Avatar, and your account under Settings → Account.
+Group chat and private messages with everyone on CUMIE, on land and at sea
+One chat for all of CUMIE: Navigasi Darat and Navigasi Laut users see each other on the maps and talk here. No code needed. Only your nickname and avatar are shown, never your email.
+e.g. Si Cumi
+Land • Sea • Prayer • Chat
+Land and sea navigation, prayer tools and chat (formerly MEIKO). Version
+MEIKO is now CUMIE, and the Privacy Policy and Terms have been updated. New: Navigasi Darat (road map, place search and routes from Photon and FOSSGIS servers), sea-animal avatars, and one network where land and sea users see each other on the maps and in Chat. Please read and agree to continue.

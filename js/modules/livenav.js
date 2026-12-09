@@ -1,7 +1,7 @@
 /*
- * MEIKO — live navigation panel on the map.
+ * CUMIE — live navigation panel on the map.
  *
- * While "Live" is on, MEIKO watches the GPS (phone or external receiver), smooths COG/SOG and shows
+ * While "Live" is on, CUMIE watches the GPS (phone or external receiver), smooths COG/SOG and shows
  * them with the position. When a track is being followed it shows the next waypoint, BRG, DTW, XTE,
  * VMG and the ETA to the next and the final waypoint (from live SOG, or the planned speed when the
  * vessel is slow or stopped), and advances to the next waypoint on arrival.

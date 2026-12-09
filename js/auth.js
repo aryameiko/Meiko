@@ -1,5 +1,5 @@
 /*
- * MEIKO — account / registration layer (pluggable).
+ * CUMIE — account / registration layer (pluggable).
  * Today: provider 'local' — the email is checked for format and stored on this device only (no server,
  * no verification email). Later a provider such as Firebase Auth can replace `register` / `verify`
  * without touching the onboarding screens: they only call MEIKO.auth.register(email) and read profile().
@@ -31,14 +31,14 @@
       'auth/invalid-email': 'Enter a valid email address, e.g. name@example.com',
       'auth/weak-password': 'Password too weak: use at least 8 characters.',
       'auth/invalid-credential': 'Wrong email or password.', 'auth/wrong-password': 'Wrong email or password.', 'auth/user-not-found': 'No account with this email. Choose "Create account".',
-      'auth/firebase-app-check-token-is-invalid': 'MEIKO could not confirm this is a real person using the app (bot check). Reload the page and try again; turn off ad or tracker blockers for this site if it keeps happening.',
+      'auth/firebase-app-check-token-is-invalid': 'CUMIE could not confirm this is a real person using the app (bot check). Reload the page and try again; turn off ad or tracker blockers for this site if it keeps happening.',
       'auth/too-many-requests': 'Too many attempts. Wait a few minutes and try again.',
-      'auth/network-request-failed': 'No internet connection. The first sign-in needs internet; after that MEIKO works offline.',
+      'auth/network-request-failed': 'No internet connection. The first sign-in needs internet; after that CUMIE works offline.',
       'auth/unauthorized-domain': 'This web address is not allowed in Firebase (add it under Authentication → Settings → Authorized domains).',
       'auth/operation-not-allowed': 'Email/Password sign-in is not enabled in Firebase yet.',
       'auth/configuration-not-found': 'Registration is not switched on yet (Firebase Authentication not set up). Please tell the app owner.'
     };
-    if (/api-key-not-valid|invalid-api-key/.test(c)) return new Error('MEIKO\'s Firebase settings are not valid. Please tell the app owner.');
+    if (/api-key-not-valid|invalid-api-key/.test(c)) return new Error('CUMIE\'s Firebase settings are not valid. Please tell the app owner.');
     return new Error(map[c] || (e && e.message) || 'Something went wrong.');
   }
   function initFirebase() {
@@ -46,7 +46,7 @@
     if (!F || !cfg || !cfg.apiKey) return false;
     try {
       var app = F.initializeApp(cfg);
-      /* Firebase App Check with reCAPTCHA Enterprise (Google Cloud Fraud Defense; reCAPTCHA v3 "classic" is deprecated): proves requests come from the real MEIKO page used by a person,
+      /* Firebase App Check with reCAPTCHA Enterprise (Google Cloud Fraud Defense; reCAPTCHA v3 "classic" is deprecated): proves requests come from the real CUMIE page used by a person,
        * not a bot calling Firebase directly. Enforced per service in the Firebase console (Authentication,
        * Cloud Firestore). Must start before Auth so Auth attaches its token. Off while appCheckSiteKey is empty. */
       if (cfg.appCheckSiteKey && F.initializeAppCheck) {
@@ -74,12 +74,12 @@
           if (/popup-blocked|operation-not-supported-in-this-environment/.test(c)) return F.signInWithRedirect(fbAuth, google()).then(function () { return new Promise(function () {}); });
           if (/popup-closed-by-user|cancelled-popup-request|user-cancelled/.test(c)) { var x = new Error('Google sign-in was cancelled.'); x.cancelled = true; throw x; }
           if (/operation-not-allowed/.test(c)) throw new Error('Google sign-in is not switched on yet. Please use email and password for now.');
-          if (/account-exists-with-different-credential/.test(c)) throw new Error('This email already has a MEIKO account with a password. Sign in with email and password.');
+          if (/account-exists-with-different-credential/.test(c)) throw new Error('This email already has a CUMIE account with a password. Sign in with email and password.');
           throw fbErr(e);
         });
       },
       redirected: function () { return redirected; },
-      /** ID token of the signed-in Firebase user (proves to Firestore that this is a MEIKO account), or null. */
+      /** ID token of the signed-in Firebase user (proves to Firestore that this is a CUMIE account), or null. */
       /** App Check token for direct REST calls (Firestore), or '' when App Check is off or unavailable. */
       appCheckToken: function () { return appCheck && F.getAppCheckToken ? F.getAppCheckToken(appCheck, false).then(function (r) { return r && r.token || ''; }, function () { return ''; }) : Promise.resolve(''); },
       idToken: function () {
@@ -142,16 +142,16 @@
     resetPassword: function (email) { return providers[active].reset(String(email || '').trim().toLowerCase()); },
     signOut: function () { var pv = providers[active]; MEIKO.storage.remove(KEY); MEIKO.storage.remove('fleetKey'); return pv.signOut ? pv.signOut() : Promise.resolve(); },
     /**
-     * Key of the public fleet. It is not in MEIKO's code (anyone can download that); it is kept in Firestore
-     * (config/fleet, field "key") where the security rules let only signed-in MEIKO accounts read it, so people
-     * without a MEIKO account cannot read the positions in the public fleet. Kept on this device for offline
+     * Key of the public fleet. It is not in CUMIE's code (anyone can download that); it is kept in Firestore
+     * (config/fleet, field "key") where the security rules let only signed-in CUMIE accounts read it, so people
+     * without a CUMIE account cannot read the positions in the public fleet. Kept on this device for offline
      * restarts and refreshed every 6 hours (force = refresh now). Resolves the key or rejects.
      */
     fleetKey: function (force) {
       var p = profile(), c = MEIKO.storage.get('fleetKey', null), cfg = MEIKO.FIREBASE_CONFIG, pv = providers[active];
       var mine = c && p && c.uid === p.uid && typeof c.k === 'string' ? c.k : null;
       if (mine && !force && Date.now() - (c.at || 0) < 6 * 3600 * 1000) return Promise.resolve(mine);
-      if (!pv.idToken || !cfg || !cfg.projectId) return mine ? Promise.resolve(mine) : Promise.reject(new Error('The public fleet needs a MEIKO account.'));
+      if (!pv.idToken || !cfg || !cfg.projectId) return mine ? Promise.resolve(mine) : Promise.reject(new Error('The public fleet needs a CUMIE account.'));
       return Promise.all([pv.idToken(), pv.appCheckToken ? pv.appCheckToken() : '']).then(function (t) {
         if (!t[0]) throw new Error('Sign in again (internet needed) to join the public fleet.');
         var h = { Authorization: 'Bearer ' + t[0] }; if (t[1]) h['X-Firebase-AppCheck'] = t[1];
@@ -173,8 +173,8 @@
     /**
      * Country and app language chosen at registration (Settings → Account to change). Kept in the profile on
      * this device and in Firestore users/{uid} = { country, language, createdAt, updatedAt } so the owner can
-     * see where MEIKO is used. The security rules let each account write only its own document. If the write
-     * fails (offline) it is retried by syncRegion() when MEIKO opens or comes back online.
+     * see where CUMIE is used. The security rules let each account write only its own document. If the write
+     * fails (offline) it is retried by syncRegion() when CUMIE opens or comes back online.
      */
     setRegion: function (country, language) {
       var p = profile(); if (!p) return Promise.resolve(null);

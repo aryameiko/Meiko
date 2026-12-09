@@ -1,5 +1,5 @@
 /*
- * MEIKO — Track planner UI (waypoint routes on the map).
+ * CUMIE — Track planner UI (waypoint routes on the map).
  *
  * Attached to the Map page's "Track" mode by map.js (MEIKO.trackUI.attach). Waypoints are added by
  * tapping the map, typing coordinates or using the GPS fix; they can be dragged on the map, renamed,
@@ -241,7 +241,7 @@
         inp.addEventListener('focus', function () { if (selIdx !== +inp.dataset.wpName) { selIdx = +inp.dataset.wpName; draw(); ui.$$('.wp', panel).forEach(function (r) { r.classList.toggle('sel', +r.dataset.wp === selIdx); }); } });
       });
       var cp = $('[data-t-copy]'); if (cp) cp.addEventListener('click', function () { ui.copy(textSummary(d, compute(d)), 'Track copied'); });
-      var gx = $('[data-t-gpx]'); if (gx) gx.addEventListener('click', function () { download(fileName(d.name), C.track.toGPX({ name: d.name || 'MEIKO track', points: d.points, updated: new Date().toISOString() }), 'application/gpx+xml'); ui.toast('GPX file downloaded'); });
+      var gx = $('[data-t-gpx]'); if (gx) gx.addEventListener('click', function () { download(fileName(d.name), C.track.toGPX({ name: d.name || 'CUMIE track', points: d.points, updated: new Date().toISOString() }), 'application/gpx+xml'); ui.toast('GPX file downloaded'); });
       var ft = $('[data-t-fit]'); if (ft) ft.addEventListener('click', fit);
       var nv = $('[data-t-nav]'); if (nv) nv.addEventListener('click', function () {
         var sp = parseFloat(String(d.speed).replace(',', '.'));

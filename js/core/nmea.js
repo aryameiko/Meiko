@@ -1,5 +1,5 @@
 /*
- * MEIKO core — NMEA 0183 parser for external GPS receivers.
+ * CUMIE core — NMEA 0183 parser for external GPS receivers.
  *
  * Supported sentences (any talker: GP, GN, GL, GA, GB, BD, GQ, GI):
  *   GGA  fix data: position, fix quality, satellites, HDOP, altitude
@@ -9,7 +9,7 @@
  * Checksums (*hh) are verified; a sentence with a wrong checksum is rejected. Sentences without a
  * checksum are accepted but flagged (some older devices omit it).
  *
- * NMEA does not report an accuracy in metres. MEIKO estimates one as HDOP × 5 m (typical
+ * NMEA does not report an accuracy in metres. CUMIE estimates one as HDOP × 5 m (typical
  * consumer-receiver range error) and labels it as an estimate.
  */
 (function (root, factory) {
@@ -153,7 +153,7 @@
         });
         return out;
       },
-      /** Latest valid fix in MEIKO's fix format, or null. */
+      /** Latest valid fix in CUMIE's fix format, or null. */
       fix: function () {
         if (!state.valid || state.lat == null) return null;
         return {

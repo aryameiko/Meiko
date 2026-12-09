@@ -1,10 +1,10 @@
 /*
- * MEIKO — port database (sample)
+ * CUMIE — port database (sample)
  *
  * ⚠ STATUS: UNVERIFIED
  * Since v1.16 the coordinates come first from the NGA World Port Index (Pub. 150, public domain, to 1′); ports
  * missing from that file keep the Kemenhub/Dephub port points (via github.com/bennyistanto/geodata) or the SMDG
- * Terminal Code List; `source` names the one used, null = MEIKO estimate. `river: true` marks river ports (inland by nature).
+ * Terminal Code List; `source` names the one used, null = CUMIE estimate. `river: true` marks river ports (inland by nature).
  * Earlier they were approximate harbour-area positions taken from general reference knowledge. They have NOT been checked against an authoritative source (e.g. Pushidrosal
  * charts, the Indonesian port authority / KSOP, or the NGA World Port Index). Each record
  * carries `verified: false` and the app labels it as such. When you verify a record, set

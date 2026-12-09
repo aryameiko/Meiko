@@ -1,5 +1,5 @@
 /*
- * MEIKO core — Fleet & Chat over public Nostr relays (no server of our own, no account).
+ * CUMIE core — Fleet & Chat over public Nostr relays (no server of our own, no account).
  *  - A group code is the shared secret. From it we derive (PBKDF2-SHA256) an AES-GCM key and a public
  *    "room tag". Relays only see the tag and ciphertext; positions and messages are readable only with the code.
  *  - Each device has its own random signing key (secp256k1 schnorr, as Nostr requires). It is not an account.
@@ -21,6 +21,8 @@
   var DEFAULT_RELAYS = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net', 'wss://offchain.pub'];
   var CHAT_TTL_S = 3 * 86400, HISTORY_S = 2 * 86400;
   var VESSEL_TYPES = ['sailboat', 'pinisi', 'speedboat', 'passenger', 'cargo', 'tanker', 'fishing', 'tug'];
+  /** CUMIE: the avatar can also be a sea animal (same list as js/core/avatar.js ANIMALS). */
+  var ANIMALS = ['🦑', '🐙', '🦈', '🐟', '🐠', '🐡', '🐬', '🐳', '🐋', '🦀', '🦞', '🦐', '🦪', '🐢', '🦭', '🪼', '🐚', '🐧'];
   /** Navigational status, AIS codes 0–8 (ITU-R M.1371). */
   var NAV_STATUS = [
     { code: 0, label: 'Under way using engine', short: 'Under way', icon: '▶' },
@@ -37,8 +39,8 @@
   var CHUNK = 16000, MAX_FILE = 1024 * 1024, MAX_PARTS = Math.ceil(MAX_FILE / CHUNK);
   var CODE_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   /**
-   * The public fleet: one well-known room every signed-in MEIKO user joins by default, so online vessels see
-   * each other without exchanging a code. Its key is public (anyone with MEIKO's source can derive it), so the
+   * The public fleet: one well-known room every signed-in CUMIE user joins by default, so online vessels see
+   * each other without exchanging a code. Its key is public (anyone with CUMIE's source can derive it), so the
    * relays see only ciphertext but the content is NOT secret. Private chat inside it stays end-to-end encrypted.
    */
   /* Old public-fleet code (v1.13.0–v1.13.2 test builds). Since v1.13.2 the app gets the real public key from
@@ -50,7 +52,7 @@
   function newCode(rand) {
     var b = rand(8), s = '';
     for (var i = 0; i < 8; i++) { s += CODE_ALPHA[b[i] % CODE_ALPHA.length]; if (i === 3) s += '-'; }
-    return 'MEIKO-' + s;
+    return 'CUMIE-' + s;
   }
   function utf8(s) { return new TextEncoder().encode(s); }
   function b64(u8) { var s = ''; for (var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return (typeof btoa === 'function' ? btoa(s) : Buffer.from(s, 'binary').toString('base64')); }
@@ -133,7 +135,8 @@
     out.cc = typeof p.cc === 'string' && /^[A-Z]{2}$/.test(p.cc) && p.cc !== 'ZZ' ? p.cc : '';
     out.lang = typeof p.lang === 'string' && /^[a-z]{2,3}$/.test(p.lang) ? p.lang : '';
     var v = p.v && typeof p.v === 'object' ? p.v : null;
-    out.vessel = v && VESSEL_TYPES.indexOf(v.type) >= 0 ? { type: v.type, h: colour(v.h), s: colour(v.s), a: colour(v.a) } : null;
+    out.vessel = v && VESSEL_TYPES.indexOf(v.type) >= 0 ? { type: v.type, h: colour(v.h), s: colour(v.s), a: colour(v.a) }
+      : v && v.type === 'animal' && ANIMALS.indexOf(v.e) >= 0 ? { type: 'animal', e: v.e, h: colour(v.h) } : null;
     if (k === 'chat') { out.text = str(p.text, 500); out.att = sanitizeAtt(p.att); if (!out.text && !out.att) return null; }
     if (k === 'live') { var ns = num(p.ns, 0, 8); out.ns = ns != null && ns % 1 === 0 ? ns : null; }
     if (k === 'live' && p.pos && typeof p.pos === 'object') {

@@ -1,5 +1,5 @@
 /*
- * MEIKO core — tracks (waypoint routes): leg courses & distances, ETA, GPX import/export.
+ * CUMIE core — tracks (waypoint routes): leg courses & distances, ETA, GPX import/export.
  *
  *  - Leg type 'rhumb' (default): constant true course, Mercator rhumb line — what is steered between
  *    waypoints. Leg type 'gc': great circle, initial course shown.
@@ -60,12 +60,12 @@
   }
 
   function toGPX(track) {
-    var name = track.name || 'MEIKO track';
+    var name = track.name || 'CUMIE track';
     var pts = track.points.map(function (p, i) {
       return '    <rtept lat="' + (+p.lat).toFixed(7) + '" lon="' + (+p.lon).toFixed(7) + '"><name>' + xmlEsc(p.name || ('WP' + (i + 1))) + '</name></rtept>';
     }).join('\n');
     return '<?xml version="1.0" encoding="UTF-8"?>\n' +
-      '<gpx version="1.1" creator="MEIKO" xmlns="http://www.topografix.com/GPX/1/1">\n' +
+      '<gpx version="1.1" creator="CUMIE" xmlns="http://www.topografix.com/GPX/1/1">\n' +
       '  <metadata><name>' + xmlEsc(name) + '</name>' + (track.updated ? '<time>' + xmlEsc(track.updated) + '</time>' : '') + '</metadata>\n' +
       '  <rte>\n    <name>' + xmlEsc(name) + '</name>\n' + pts + '\n  </rte>\n</gpx>\n';
   }

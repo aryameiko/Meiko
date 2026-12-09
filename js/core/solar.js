@@ -1,5 +1,5 @@
 /*
- * MEIKO core — solar ephemeris, meridian passage, sunrise / sunset
+ * CUMIE core — solar ephemeris, meridian passage, sunrise / sunset
  *
  * Algorithm: NOAA Solar Calculator equations (after Jean Meeus, "Astronomical Algorithms", 2nd ed.).
  *  - Sun's apparent longitude, obliquity (with nutation term), declination

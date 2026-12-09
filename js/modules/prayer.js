@@ -1,5 +1,5 @@
 /*
- * MEIKO — Prayer tools UI: Maghrib time. (Qibla is in qibla.js)
+ * CUMIE — Prayer tools UI: Maghrib time. (Qibla is in qibla.js)
  * Maths: js/core/prayer.js + js/core/solar.js
  */
 (function () {
@@ -22,7 +22,7 @@
         '<div class="actions"><button class="btn btn-primary" type="submit">' + icon('i-check') + 'Calculate</button><button class="btn btn-ghost" type="button" data-reset>' + icon('i-reset') + 'Reset</button></div></form>' +
         '<div class="results-col" data-out>' + ui.empty('i-moon', 'No result yet', 'Enter a position (or use GPS), date and time zone.') + '</div></div>' +
         ui.help('About the methods', '<p>Maghrib begins when the Sun has fully set. Most methods use standard sunset (Sun\'s upper limb on the horizon). Some add a precautionary <i>ihtiyat</i>; Shia methods wait until the Sun is 4°–4.5° below the horizon.</p>' +
-          '<p><b>Kementerian Agama RI:</b> MEIKO uses parameters commonly cited for Indonesia (Maghrib = sunset + 2 minutes ihtiyat). <b>These have not yet been verified against an official Kemenag publication</b>, so results must not be presented as the official schedule.</p>' +
+          '<p><b>Kementerian Agama RI:</b> CUMIE uses parameters commonly cited for Indonesia (Maghrib = sunset + 2 minutes ihtiyat). <b>These have not yet been verified against an official Kemenag publication</b>, so results must not be presented as the official schedule.</p>' +
           '<p>Times are rounded <b>up</b> to the next whole minute, as is conventional for published prayer schedules. Always follow your local mosque or official schedule.</p>') +
         ui.disclaimer('Prayer times are astronomical estimates for guidance. They are not an official schedule. Verify with your local religious authority.');
       var form = ui.$('form', view), out = ui.$('[data-out]', view);
@@ -61,7 +61,7 @@
             ['Ihtiyat / offset', (res.offsetMin >= 0 ? '+' : '') + res.offsetMin + ' min']
           ]) + '<div style="padding:0 18px 14px"><div class="section-title" style="margin-top:4px">Next 7 days</div><table class="table">' + rows + '</table></div>',
           { copy: true, icon: 'i-moon', badge: badge, foot: ui.esc(res.method.note) + ' Not an official schedule.' });
-        ui.showResult(out, html, 'MEIKO · Maghrib ' + ui.dateYMD(r.date) + '\n' + ui.coordPair(r.lat, r.lon) + '\nMaghrib: ' + ui.time(t, r.tz) + ' ' + ui.tzLabel(r.tz) + '\nMethod: ' + res.method.name + (res.method.verified ? '' : ' (parameters unverified)') + '\nAstronomical estimate, not an official schedule.');
+        ui.showResult(out, html, 'CUMIE · Maghrib ' + ui.dateYMD(r.date) + '\n' + ui.coordPair(r.lat, r.lon) + '\nMaghrib: ' + ui.time(t, r.tz) + ' ' + ui.tzLabel(r.tz) + '\nMethod: ' + res.method.name + (res.method.verified ? '' : ' (parameters unverified)') + '\nAstronomical estimate, not an official schedule.');
       }
       form.addEventListener('change', function () { calc(true); });
       form.addEventListener('input', function (e) { if (/^(h|cAngle|cOff)$/.test(e.target.name)) calc(true); });

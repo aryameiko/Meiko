@@ -1,5 +1,5 @@
 /*
- * MEIKO — user preferences (stored locally).
+ * CUMIE — user preferences (stored locally).
  */
 (function () {
   'use strict';

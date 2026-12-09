@@ -1,5 +1,5 @@
 /*
- * MEIKO — Qibla finder UI.
+ * CUMIE — Qibla finder UI.
  * Bearing maths: js/core/qibla.js (initial great-circle bearing to the Kaaba, true north).
  *
  * Compass sensor notes:
@@ -7,7 +7,7 @@
  *    DeviceOrientationEvent.requestPermission() is granted from a user gesture.
  *  - Chrome/Android exposes `deviceorientationabsolute` (alpha relative to magnetic north via the magnetometer).
  *  - A plain `deviceorientation` event with absolute=false is NOT referenced to north and is ignored.
- * Phone compasses read MAGNETIC north and are disturbed by steel and electronics. MEIKO never claims
+ * Phone compasses read MAGNETIC north and are disturbed by steel and electronics. CUMIE never claims
  * the sensor is calibrated; the bearing is always shown relative to TRUE north as the primary result.
  */
 (function () {
@@ -67,7 +67,7 @@
           '<li><b>True vs magnetic:</b> the Qibla bearing shown is from true (geographic) north. A magnetic compass differs by the local magnetic variation. The live compass corrects for it with the World Magnetic Model 2025, or with the value you enter above.</li>' +
           '<li><b>Calibrate:</b> move the phone slowly in a figure-8 pattern several times, then hold it flat (screen up), away from your body.</li>' +
           '<li><b>Interference:</b> metal objects, magnets, phone cases with magnets, speakers, vehicles and especially <b>ship steel structures and electrical equipment</b> can deflect the sensor by many degrees. On board, prefer the ship\'s gyro/true heading: steer or face the true bearing shown.</li>' +
-          '<li>MEIKO cannot tell whether your sensor is calibrated. Treat the live compass as approximate; the calculated bearing is the reliable figure.</li>' +
+          '<li>CUMIE cannot tell whether your sensor is calibrated. Treat the live compass as approximate; the calculated bearing is the reliable figure.</li>' +
           '<li>Without a compass sensor you can still use the bearing: e.g. with the Sun\'s azimuth, a known landmark, or a properly corrected compass.</li></ul>' +
           '<p>Method: initial great-circle bearing from your position to the Kaaba (21.4225° N, 39.8262° E, approximate).</p>') +
         ui.disclaimer('Qibla direction is calculated mathematically. Device compass readings are approximate and may be affected by magnetic interference.');
@@ -121,7 +121,7 @@
           ['Your position', '<small>' + ui.esc(ui.coordPair(c.lat, c.lon)) + '</small>']
         ]) + '<div style="padding:0 18px 12px"><button class="btn btn-ghost btn-sm" type="button" data-copy-q>' + icon('i-copy') + 'Copy</button></div>';
         ui.$('[data-copy-q]', kvEl).addEventListener('click', function () {
-          ui.copy('MEIKO · Qibla\nPosition ' + ui.coordPair(c.lat, c.lon) + '\nQibla ' + ui.bearing(current.bearing) + ' True (' + C.geo.compassPoint(current.bearing) + ')\nDistance to Kaaba ' + ui.num(current.distanceKm, 0) + ' km', 'Qibla copied');
+          ui.copy('CUMIE · Qibla\nPosition ' + ui.coordPair(c.lat, c.lon) + '\nQibla ' + ui.bearing(current.bearing) + ' True (' + C.geo.compassPoint(current.bearing) + ')\nDistance to Kaaba ' + ui.num(current.distanceKm, 0) + ' km', 'Qibla copied');
         });
         draw();
       }

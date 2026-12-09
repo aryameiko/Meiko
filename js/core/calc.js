@@ -1,5 +1,5 @@
 /*
- * MEIKO core — safe arithmetic expression evaluator for the everyday calculator.
+ * CUMIE core — safe arithmetic expression evaluator for the everyday calculator.
  * No eval(). Supports + − × ÷ (also + - * /), parentheses, unary minus, decimals and percent.
  *
  * Percent rules (same as common handheld calculators):

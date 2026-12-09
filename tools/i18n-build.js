@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Builds the MEIKO translation files from i18n/en.txt (English source, one string per line) and
+ * Builds the CUMIE translation files from i18n/en.txt (English source, one string per line) and
  * i18n/translations.txt (lines "n|id|ms|tl|vi|th|zh", n = 0-based line in en.txt, empty = keep English).
  * Writes js/lang/strings.js and js/lang/<code>.js. Run: node tools/i18n-build.js
  * To add a string: append it to en.txt, add a line to translations.txt with the next number, rebuild,

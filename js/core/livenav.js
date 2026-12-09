@@ -1,5 +1,5 @@
 /*
- * MEIKO core — live navigation: COG/SOG smoothing and track following.
+ * CUMIE core — live navigation: COG/SOG smoothing and track following.
  *
  *  Smoother: SOG = exponential moving average; COG = speed-weighted average of the unit vector
  *  (so 359° and 001° average to 000°, and the course freezes when stopped). If a fix carries no

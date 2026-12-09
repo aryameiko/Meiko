@@ -1,5 +1,5 @@
 /*
- * MEIKO — feature registry and entitlements.
+ * CUMIE — feature registry and entitlements.
  * Every tool registers itself here with a `tier`. Today every tier is unlocked (no accounts, no payments).
  * Later, a Pro build can replace `entitlements` with a licence/account check without touching the tools.
  */
@@ -7,8 +7,8 @@
   'use strict';
   var tools = [], byId = {};
   var CATEGORIES = [
-    { id: 'navigation', icon: 'i-nav', desc: 'Track planner, course & bearing, port to port, fleet & chat' },
-    { id: 'calculator', icon: 'i-calc', desc: 'Calculator, distance, rhumb line, ETA, speed/distance/time, coordinates' },
+    { id: 'navigation', icon: 'i-nav', desc: 'Track planner and port to port' },
+    { id: 'calculator', icon: 'i-calc', desc: 'Calculator, distance, rhumb line, coordinates' },
     { id: 'converter', icon: 'i-convert', desc: 'Maritime, speed, length, time, angle, temperature' },
     { id: 'astronomy', icon: 'i-sun', desc: 'Meridian passage, sunrise and sunset' },
     { id: 'prayer', icon: 'i-moon', desc: 'Maghrib time and Qibla direction' },

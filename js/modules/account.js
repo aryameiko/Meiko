@@ -1,10 +1,10 @@
 /*
- * MEIKO — Account (Settings): who is signed in, nickname, sign out.
+ * CUMIE — Account (Settings): who is signed in, nickname, sign out.
  */
 (function () {
   'use strict';
   var ui = MEIKO.ui, esc = ui.esc, icon = ui.icon;
-  /** Erase every MEIKO trace on this device: storage, Fleet files (IndexedDB) and saved/seen map tiles. */
+  /** Erase every CUMIE trace on this device: storage, Fleet files (IndexedDB) and saved/seen map tiles. */
   function wipeDevice() {
     MEIKO.storage.clearAll(); if (MEIKO.settings && MEIKO.settings.reset) MEIKO.settings.reset();
     var jobs = [];
@@ -13,7 +13,7 @@
     return Promise.all(jobs);
   }
   /**
-   * Owner view: which countries MEIKO is used from. Only accounts that the Firestore rules allow to list
+   * Owner view: which countries CUMIE is used from. Only accounts that the Firestore rules allow to list
    * users/ (the owner) get an answer; for everyone else the request is refused and nothing is shown.
    * A refusal is remembered for a day so other users do not ask again on every visit.
    */
@@ -29,7 +29,7 @@
       var max = rows.length ? by[rows[0]] : 1;
       var lname = function (c) { var i = MEIKO.i18n.info(c); return i ? i.name : c; };
       box.innerHTML = '<div class="card card-pad form-gap"><div class="card-title">' + icon('i-globe') + 'Users by country<span class="spacer"></span><span class="badge info">Owner</span></div>' +
-        '<p class="small muted">' + n + ' accounts with a country. Accounts made before v1.14 are counted after they open MEIKO again.</p>' +
+        '<p class="small muted">' + n + ' accounts with a country. Accounts made before v1.14 are counted after they open CUMIE again.</p>' +
         '<div class="country-stats">' + rows.map(function (c) {
           var label = c === '??' ? '—' : MEIKO.region.name(c);
           return '<div class="row"><span translate="no">' + (c === '??' ? '' : MEIKO.region.flag(c)) + '</span><span translate="no">' + esc(label) + '</span><b>' + by[c] + '</b><div class="bar"><i style="width:' + Math.max(3, Math.round(by[c] / max * 100)) + '%"></i></div></div>';
@@ -40,7 +40,7 @@
   MEIKO.features.register({
     id: 'account', cat: 'settings', order: 2, icon: 'i-pin', title: 'Account',
     desc: 'Your email, nickname, country and sign-in', keywords: 'akun email login daftar register profile nickname sign out keluar negara country bahasa language',
-    lead: 'Your MEIKO registration. Your email is never shown to other users.',
+    lead: 'Your CUMIE registration. Your email is never shown to other users.',
     render: function (view) {
       var p = MEIKO.auth.profile(), fb = MEIKO.auth.usesFirebase();
       if (!p) {
@@ -57,9 +57,9 @@
         '<label class="field"><span>App language</span><select data-lang>' + MEIKO.region.langOptions(MEIKO.i18n.lang()) + '</select></label>' +
         '<div class="actions"><button class="btn btn-primary" data-csave>' + icon('i-check') + 'Save</button></div></div>' +
         '<div data-owner></div>' +
-        '<div class="card card-pad form-gap"><b>Sign out</b><p class="small muted">' + (MEIKO.onboarding && MEIKO.onboarding.required() ? 'After signing out you must sign in again (internet needed) before using MEIKO. Your saved places, tracks and vessel stay on this device.' : 'Removes your registration from this device.') + '</p>' +
+        '<div class="card card-pad form-gap"><b>Sign out</b><p class="small muted">' + (MEIKO.onboarding && MEIKO.onboarding.required() ? 'After signing out you must sign in again (internet needed) before using CUMIE. Your saved places, tracks and vessel stay on this device.' : 'Removes your registration from this device.') + '</p>' +
         '<div class="actions"><button class="btn btn-danger" data-out>' + icon('i-x') + 'Sign out</button></div></div>' +
-        '<div class="card card-pad form-gap"><b>Delete account</b><p class="small muted">Permanently deletes your MEIKO account' + (fb ? ' (on Firebase)' : '') + ' and your MEIKO data on this device. Messages already sent to Fleet &amp; Chat stay with the other members and expire from the relays after 3 days.</p>' +
+        '<div class="card card-pad form-gap"><b>Delete account</b><p class="small muted">Permanently deletes your CUMIE account' + (fb ? ' (on Firebase)' : '') + ' and your CUMIE data on this device. Messages already sent to Fleet &amp; Chat stay with the other members and expire from the relays after 3 days.</p>' +
         '<div class="actions"><button class="btn btn-danger" data-del>' + icon('i-trash') + 'Delete account</button></div>' +
         '<p class="small muted">See the <a href="#/t/privacy">Privacy Policy</a> and <a href="#/t/terms">Terms of Use</a>.</p></div>';
       ui.$('[data-save]', view).addEventListener('click', function () {

@@ -1,5 +1,5 @@
 /*
- * MEIKO — legal: Privacy Policy, Terms of Use (Indonesian, from privacy.html / terms.html so the public pages
+ * CUMIE — legal: Privacy Policy, Terms of Use (Indonesian, from privacy.html / terms.html so the public pages
  * and the in-app text are one source), consent record, and Licences & Attribution.
  * Consent is stored in the profile as { consent: { v: VERSION, at, age18 } }. When VERSION changes, signed-in
  * users are asked to agree again (onboarding.js).
@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var ui = MEIKO.ui, esc = ui.esc, icon = ui.icon;
-  var VERSION = '2026-11-25.3';
+  var VERSION = '2026-12-09.1';
   var DOCS = { privacy: { file: 'privacy.html', title: 'Privacy Policy' }, terms: { file: 'terms.html', title: 'Terms of Use' } };
   var cache = {};
 
@@ -46,7 +46,7 @@
   function recordConsent() { return MEIKO.auth.setConsent({ v: VERSION, at: new Date().toISOString(), age18: true }); }
   /** The consent checkbox used in onboarding (both for Google and email sign-up). */
   function checkboxHTML(checked) {
-    return '<label class="legal-check"><input type="checkbox" data-consent' + (checked ? ' checked' : '') + '> <span>I am 18 or older (or have permission from a parent or guardian) and I agree to the MEIKO <a href="privacy.html" data-legal="privacy">Privacy Policy</a> and <a href="terms.html" data-legal="terms">Terms of Use</a>, including showing my flag and language to other MEIKO vessels and storing my account, country and language on Firebase (Google) outside Indonesia.</span></label>';
+    return '<label class="legal-check"><input type="checkbox" data-consent' + (checked ? ' checked' : '') + '> <span>I am 18 or older (or have permission from a parent or guardian) and I agree to the CUMIE <a href="privacy.html" data-legal="privacy">Privacy Policy</a> and <a href="terms.html" data-legal="terms">Terms of Use</a>, including showing my flag and language to other CUMIE vessels and storing my account, country and language on Firebase (Google) outside Indonesia.</span></label>';
   }
 
   MEIKO.legal = { VERSION: VERSION, load: load, show: show, consent: consent, recordConsent: recordConsent, checkboxHTML: checkboxHTML, wireLinks: wireLinks };
@@ -63,7 +63,7 @@
       }
     });
   }
-  docPage('privacy', 3, 'i-lock', 'What data MEIKO uses, where it goes, and your rights (UU PDP)', 'privasi privacy kebijakan data pribadi pdp gdpr hapus akun delete');
+  docPage('privacy', 3, 'i-lock', 'What data CUMIE uses, where it goes, and your rights (UU PDP)', 'privasi privacy kebijakan data pribadi pdp gdpr hapus akun delete');
   docPage('terms', 4, 'i-book', 'Rules of use, navigation safety limits, Fleet & Chat rules', 'syarat ketentuan terms tos aturan hukum disclaimer');
 
   /* ---------- Licences & attribution ---------- */
@@ -72,20 +72,22 @@
     ['Firebase JS SDK 11.10 (app + auth + App Check)', 'Apache-2.0 · © Google LLC', 'https://github.com/firebase/firebase-js-sdk', 'assets/vendor/firebase/LICENSE'],
     ['@noble/curves 1.9.7, @noble/hashes 1.8.0', 'MIT · © Paul Miller', 'https://paulmillr.com/noble/', 'assets/vendor/noble/LICENSE'],
     ['topojson-client 3.1', 'ISC · © Michael Bostock', 'https://github.com/topojson/topojson-client', 'assets/vendor/topojson/LICENSE'],
-    ['geomagnetism (WMM code)', 'Apache-2.0 · © Natural Atlas', 'https://github.com/naturalatlas/geomagnetism', 'assets/vendor/wmm/LICENSE-geomagnetism']
+    ['geomagnetism (WMM code)', 'Apache-2.0 · © Natural Atlas', 'https://github.com/naturalatlas/geomagnetism', 'assets/vendor/wmm/LICENSE-geomagnetism'],
+    ['MapLibre GL JS 5.24.1 (Navigasi Darat)', 'BSD-3-Clause · © MapLibre contributors', 'https://maplibre.org', 'darat/vendor/maplibre/LICENSE.txt']
   ];
   var DATA = [
     ['World Magnetic Model 2025', 'NOAA NCEI & British Geological Survey · public domain', 'https://www.ncei.noaa.gov/products/world-magnetic-model'],
     ['World outline (countries-50m)', 'world-atlas, ISC · © Michael Bostock; data Natural Earth (public domain). Borders are shown as in the source and are not an official position on any boundary.', 'https://github.com/topojson/world-atlas', 'assets/data/LICENSE-world-atlas'],
-    ['Star catalogue & constellations', 'd3-celestial, BSD-3-Clause · © Olaf Frohn. Star positions from the HYG database (© David Nash / astronexus, CC BY-SA 4.0) / ESA Hipparcos. MEIKO\'s derived star table (js/data/stars-data.js) is shared under the same CC BY-SA terms.', 'https://github.com/ofrohn/d3-celestial', 'js/data/LICENSE-d3-celestial'],
-    ['Port positions', 'Mostly NGA World Port Index (Pub. 150, US Government, public domain). The rest: Kemenhub/Dephub port points and the SMDG Terminal Code List (coordinates only), or MEIKO estimates. Unverified; see each port\'s source.', 'https://msi.nga.mil/Publications/WPI'],
-    ['Port sea distances', 'Computed by MEIKO (tools/sea-distances.js): shortest water path on the Natural Earth 1:10m coastline (public domain). No third-party distance tables.', null],
+    ['Port positions', 'Mostly NGA World Port Index (Pub. 150, US Government, public domain). The rest: Kemenhub/Dephub port points and the SMDG Terminal Code List (coordinates only), or CUMIE estimates. Unverified; see each port\'s source.', 'https://msi.nga.mil/Publications/WPI'],
+    ['Port sea distances', 'Computed by CUMIE (tools/sea-distances.js): shortest water path on the Natural Earth 1:10m coastline (public domain). No third-party distance tables.', null],
     ['Solar & prayer algorithms', 'NOAA Solar Calculator / J. Meeus, Astronomical Algorithms (methods, own code).', null]
   ];
   var MAPS = [
     ['Street map', '© OpenStreetMap contributors, ODbL. Tiles by the OpenStreetMap Foundation under its tile usage policy (viewing only; no bulk download).', 'https://www.openstreetmap.org/copyright'],
     ['Satellite', 'EOxCloudless 2016 by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017), licensed under CC BY 4.0. Viewing only; no bulk download.', 'https://cloudless.eox.at', 'https://creativecommons.org/licenses/by/4.0/'],
-    ['Sea marks', '© OpenSeaMap contributors: data ODbL, map tiles CC BY-SA 2.0. Community data, not official.', 'https://www.openseamap.org', 'https://creativecommons.org/licenses/by-sa/2.0/']
+    ['Sea marks', '© OpenSeaMap contributors: data ODbL, map tiles CC BY-SA 2.0. Community data, not official.', 'https://www.openseamap.org', 'https://creativecommons.org/licenses/by-sa/2.0/'],
+    ['Land map (Navigasi Darat)', 'OpenFreeMap tiles and style; data © OpenStreetMap contributors, ODbL.', 'https://openfreemap.org', 'https://www.openstreetmap.org/copyright'],
+    ['Place search and routes (Navigasi Darat)', 'Photon by komoot (OpenStreetMap data, ODbL); routes by the FOSSGIS Valhalla and OSRM servers (OpenStreetMap data, ODbL).', 'https://photon.komoot.io', 'https://www.openstreetmap.org/copyright']
   ];
   function rows(list) {
     return '<ul class="list small">' + list.map(function (x) {
@@ -96,8 +98,8 @@
   }
   MEIKO.features.register({
     id: 'licenses', cat: 'settings', order: 5, icon: 'i-info', title: 'Licences & Attribution',
-    desc: 'Open-source libraries, data and map sources used by MEIKO', keywords: 'lisensi license atribusi attribution open source credits hak cipta copyright',
-    lead: 'MEIKO is built on the work of others. Thank you to all of them.',
+    desc: 'Open-source libraries, data and map sources used by CUMIE', keywords: 'lisensi license atribusi attribution open source credits hak cipta copyright',
+    lead: 'CUMIE is built on the work of others. Thank you to all of them.',
     render: function (view) {
       view.innerHTML = ui.pageHead(this) +
         '<div class="card card-pad"><div class="card-title">' + icon('i-map') + 'Maps</div>' + rows(MAPS) + '</div>' +

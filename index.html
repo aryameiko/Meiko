@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://tiles.maps.eox.at https://tiles.openseamap.org https://*.googleusercontent.com; media-src 'self' blob:; connect-src 'self' data: blob: https://firestore.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.google.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://tiles.openseamap.org wss: ws:; frame-src https://meiko-33002.firebaseapp.com https://apis.google.com https://www.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>MEIKO</title>
-  <meta name="description" content="MEIKO: maritime navigation and everyday utility tools. Great circle and rhumb line distance, ETA, coordinates, merpass, sunrise, Maghrib, Qibla and GPS. Works offline.">
+  <title>CUMIE</title>
+  <meta name="description" content="CUMIE: land and sea navigation, prayer tools and one chat for everyone. Road routes, sea map, track planner, ports, GPS, Qibla and Maghrib.">
   <meta name="theme-color" content="#0B1F3A">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="MEIKO">
+  <meta name="apple-mobile-web-app-title" content="CUMIE">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="assets/icons/icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
@@ -24,7 +24,7 @@
   <!-- Icon sprite: 24×24 stroke icons -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
-      <symbol id="logo" viewBox="0 0 64 64"><image href="assets/icons/logo-round.png" width="64" height="64"/></symbol>
+      <symbol id="logo" viewBox="0 0 64 64"><image href="assets/icons/icon.svg" width="64" height="64"/></symbol>
       <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></symbol>
       <symbol id="i-nav" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></symbol>
       <symbol id="i-route" viewBox="0 0 24 24"><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="5.5" r="2"/><path d="M7.5 18.5h6a3.5 3.5 0 0 0 0-7h-3a3.5 3.5 0 0 1 0-7h6"/></symbol>
@@ -84,8 +84,8 @@
     <div class="content">
       <header class="topbar" id="topbar">
         <button class="icon-btn" id="backBtn" aria-label="Back" hidden><svg class="i"><use href="#i-back"/></svg></button>
-        <a class="brand brand-mini" href="#/" id="brandMini" aria-label="MEIKO home"><svg class="logo"><use href="#logo"/></svg></a>
-        <div class="title" id="pageTitle">MEIKO</div>
+        <a class="brand brand-mini" href="#/" id="brandMini" aria-label="CUMIE home"><svg class="logo"><use href="#logo"/></svg></a>
+        <div class="title" id="pageTitle">CUMIE</div>
         <span class="offline-pill"><svg class="i" style="width:14px;height:14px"><use href="#i-wifi-off"/></svg>Offline</span>
       </header>
       <main id="view" tabindex="-1"></main>
@@ -96,7 +96,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <noscript><p style="padding:24px">MEIKO needs JavaScript enabled.</p></noscript>
+  <noscript><p style="padding:24px">CUMIE needs JavaScript enabled.</p></noscript>
 
   <!-- Core calculation modules (pure, tested in tests/run-tests.js) -->
   <script src="js/core/geo.js"></script>
@@ -111,13 +111,11 @@
   <script src="js/core/track.js"></script>
   <script src="js/core/wmm.js"></script>
   <script src="js/core/livenav.js"></script>
-  <script src="js/core/celestial.js"></script>
-  <script src="js/core/platesolve.js"></script>
   <script src="js/core/seadist.js"></script>
   <script src="js/core/fleet.js"></script>
+  <script src="js/core/avatar.js"></script>
   <script src="js/vendor/nostr-crypto.js"></script>
   <script src="js/data/ports-data.js"></script>
-  <script src="js/data/stars-data.js"></script>
   <script src="js/data/distance-tables.js"></script>
   <!-- App infrastructure -->
   <script src="js/i18n.js"></script>
@@ -137,6 +135,7 @@
   <script src="js/modules/astronomy.js"></script>
   <script src="js/modules/prayer.js"></script>
   <script src="js/modules/qibla.js"></script>
+  <script src="js/modules/ibadah.js"></script>
   <script src="js/modules/position.js"></script>
   <script src="js/modules/settings.js"></script>
   <script src="assets/vendor/leaflet/leaflet.js"></script>
@@ -144,7 +143,6 @@
   <script src="js/modules/vessel.js"></script>
   <script src="js/modules/track.js"></script>
   <script src="js/modules/livenav.js"></script>
-  <script src="js/modules/stars.js"></script>
   <script src="js/modules/map.js"></script>
   <script src="js/modules/fleet.js"></script>
   <script src="js/modules/account.js"></script>

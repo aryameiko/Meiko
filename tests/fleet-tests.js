@@ -54,7 +54,7 @@ module.exports = function run(test) {
   t('Fleet: group code normalises and generates readable codes', function () {
     assert.strictEqual(fleet.normCode('  meiko-ab 12  '), 'MEIKO-AB12');
     var c = fleet.newCode(nc.randomBytes);
-    assert.ok(/^MEIKO-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(c), c);
+    assert.ok(/^CUMIE-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(c), c);
     assert.ok(!fleet.codeOk('abc'));
   });
   t('Fleet: same code gives same room tag; different code differs; tag does not reveal the code', function () {

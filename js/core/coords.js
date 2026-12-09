@@ -1,5 +1,5 @@
 /*
- * MEIKO core — coordinate formats
+ * CUMIE core — coordinate formats
  *  DD  : Decimal Degrees              -6.104170
  *  DDM : Degrees Decimal Minutes      06° 06.250′ S
  *  DMS : Degrees Minutes Seconds      06° 06′ 15.0″ S

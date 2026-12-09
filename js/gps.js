@@ -1,10 +1,10 @@
 /*
- * MEIKO — position sources.
+ * CUMIE — position sources.
  *
  *  1. Phone / tablet GPS  — browser Geolocation API. Also covers external receivers that the operating
  *     system itself uses (e.g. receivers made for iOS location services, or an Android "mock location"
  *     app fed by a Bluetooth GPS): the browser then reports their position automatically.
- *  2. External GPS receiver, connected directly to MEIKO and read as NMEA 0183:
+ *  2. External GPS receiver, connected directly to CUMIE and read as NMEA 0183:
  *       - USB / serial       → Web Serial API   (Chrome / Edge, mainly desktop & Chromebook)
  *       - Bluetooth LE UART  → Web Bluetooth    (Chrome / Edge on Android, desktop) — Nordic UART Service
  *       - Network (Wi-Fi)    → WebSocket: Signal K delta stream or raw NMEA lines. Works in ALL browsers,
@@ -33,7 +33,7 @@
     var e = explainMsg(err); if (err && err.code) e.code = err.code; return e;
   }
   function explainMsg(err) {
-    if (!window.isSecureContext) return new Error('Location needs a secure (https) connection. Open MEIKO over https or from localhost, or enter coordinates manually.');
+    if (!window.isSecureContext) return new Error('Location needs a secure (https) connection. Open CUMIE over https or from localhost, or enter coordinates manually.');
     if (!('geolocation' in navigator)) return new Error('This device or browser does not support GPS location. Enter coordinates manually or connect an external GPS receiver.');
     switch (err && err.code) {
       case 1: return new Error('Location permission was denied. Allow location for this site in your browser settings, or enter coordinates manually.');
@@ -175,7 +175,7 @@
   function connectNetwork(url) {
     url = String(url || '').trim();
     if (!/^wss?:\/\/[^\s]+$/i.test(url)) return Promise.reject(new Error('Enter a WebSocket address starting with ws:// or wss://, e.g. wss://192.168.1.10:3443/signalk/v1/stream?subscribe=self'));
-    if (location.protocol === 'https:' && /^ws:/i.test(url)) return Promise.reject(new Error('This page is loaded over https, so the browser (including Safari) blocks an unencrypted ws:// connection. Use a wss:// address (enable SSL/TLS on your Signal K or gateway server), or open MEIKO from the boat\'s own http server.'));
+    if (location.protocol === 'https:' && /^ws:/i.test(url)) return Promise.reject(new Error('This page is loaded over https, so the browser (including Safari) blocks an unencrypted ws:// connection. Use a wss:// address (enable SSL/TLS on your Signal K or gateway server), or open CUMIE from the boat\'s own http server.'));
     return disconnect().then(function () {
       return new Promise(function (resolve, reject) {
         var ws, opened = false, decoder = new TextDecoder();
@@ -236,7 +236,7 @@
 
   function friendly(e, kind) {
     var n = e && e.name, m = (e && e.message) || String(e);
-    if (n === 'NotFoundError' && kind === 'bluetooth' && /service|UUID/i.test(m)) return new Error('This Bluetooth device does not offer a Bluetooth LE UART (NUS) data service, so MEIKO cannot read it directly. See “Which receivers work?”.');
+    if (n === 'NotFoundError' && kind === 'bluetooth' && /service|UUID/i.test(m)) return new Error('This Bluetooth device does not offer a Bluetooth LE UART (NUS) data service, so CUMIE cannot read it directly. See “Which receivers work?”.');
     if (n === 'NotFoundError') return new Error('No device was selected.');
     if (n === 'SecurityError' || n === 'NotAllowedError') return new Error('The browser blocked access to the device (' + m + ').');
     if (n === 'InvalidStateError') return new Error('The port is already open in another tab or app. Close it there and try again.');
