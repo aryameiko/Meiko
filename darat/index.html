@@ -17,7 +17,7 @@
   <link rel="apple-touch-icon" sizes="167x167" href="../assets/icons/apple-touch-icon-167.png?v=2.2.1">
   <link rel="apple-touch-icon" sizes="152x152" href="../assets/icons/apple-touch-icon-152.png?v=2.2.1">
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
-  <link rel="stylesheet" href="css/app.css?v=2.11.1">
+  <link rel="stylesheet" href="css/app.css?v=2.12.0">
 </head>
 <body>
   <div id="map" aria-label="Peta"></div>
@@ -46,6 +46,7 @@
   </div>
 
   <div class="fabs">
+    <button id="btnCompass" class="fab compass" hidden aria-label="Kompas: utara di atas atau ikuti arah" title="Kompas"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g id="compassNeedle"><path d="M12 2 L16 12 L8 12 Z" fill="#e53935"/><path d="M12 22 L8 12 L16 12 Z" fill="#9aa5b1"/></g></svg><span class="cmp-n" aria-hidden="true">N</span></button>
     <button id="btnPeople" class="chip" aria-label="Orang online">👥 <span id="peopleN">0</span> online</button>
     <button id="btnReport" class="fab report" aria-label="Laporkan kondisi jalan" title="Laporkan kondisi jalan">⚠️</button>
     <button id="btnChat" class="fab" aria-label="Obrolan">💬<span id="chatBadge" class="badge" hidden></span></button>
@@ -68,22 +69,22 @@
 
   <script src="vendor/maplibre/maplibre-gl-csp.js"></script>
   <script src="../js/vendor/nostr-crypto.js"></script>
-  <script src="js/account.js?v=2.11.1"></script>
-  <script src="js/core/geo.js?v=2.11.1"></script>
-  <script src="../js/core/fleet.js?v=2.11.1"></script>
-  <script src="../js/core/avatar.js?v=2.11.1"></script>
-  <script src="js/core/drive.js?v=2.11.1"></script>
-  <script src="js/core/lang.js?v=2.11.1"></script>
-  <script src="js/core/uilang-dict.js?v=2.11.1"></script>
-  <script src="js/core/uilang.js?v=2.11.1"></script>
-  <script src="js/core/reports.js?v=2.11.1"></script>
-  <script src="js/core/voice.js?v=2.11.1"></script>
-  <script src="js/core/traffic.js?v=2.11.1"></script>
-  <script src="js/core/recent.js?v=2.11.1"></script>
-  <script src="../js/data/ports-data.js?v=2.11.1"></script>
-  <script src="../js/data/distance-tables.js?v=2.11.1"></script>
-  <script src="../js/core/seadist.js?v=2.11.1"></script>
-  <script src="js/core/multimodal.js?v=2.11.1"></script>
-  <script src="js/app.js?v=2.11.1"></script>
+  <script src="js/account.js?v=2.12.0"></script>
+  <script src="js/core/geo.js?v=2.12.0"></script>
+  <script src="../js/core/fleet.js?v=2.12.0"></script>
+  <script src="../js/core/avatar.js?v=2.12.0"></script>
+  <script src="js/core/drive.js?v=2.12.0"></script>
+  <script src="js/core/lang.js?v=2.12.0"></script>
+  <script src="js/core/uilang-dict.js?v=2.12.0"></script>
+  <script src="js/core/uilang.js?v=2.12.0"></script>
+  <script src="js/core/reports.js?v=2.12.0"></script>
+  <script src="js/core/voice.js?v=2.12.0"></script>
+  <script src="js/core/traffic.js?v=2.12.0"></script>
+  <script src="js/core/recent.js?v=2.12.0"></script>
+  <script src="../js/data/ports-data.js?v=2.12.0"></script>
+  <script src="../js/data/distance-tables.js?v=2.12.0"></script>
+  <script src="../js/core/seadist.js?v=2.12.0"></script>
+  <script src="js/core/multimodal.js?v=2.12.0"></script>
+  <script src="js/app.js?v=2.12.0"></script>
 </body>
 </html>

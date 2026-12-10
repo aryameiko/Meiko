@@ -257,3 +257,10 @@ body.asking .toast { bottom: calc(190px + var(--sb)); }
 .toll.sea small { color: #5b6b7a; }
 .row.alts { flex-wrap: wrap; gap: 6px; }
 .row.alts .btn.sm { padding: 6px 10px; font-size: 13px; }
+
+/* 2.12.0 compass: north up / follow heading */
+.fab.compass { display: flex; align-items: center; justify-content: center; }
+.fab.compass[hidden] { display: none; }
+.fab.compass svg { transition: transform .15s linear; }
+.fab.compass .cmp-n { position: absolute; top: 2px; left: 0; right: 0; text-align: center; font: 700 9px/1 system-ui, sans-serif; color: #e53935; }
+.fab.compass.north { outline: 2px solid #1A3863; outline-offset: -2px; }

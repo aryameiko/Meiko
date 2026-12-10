@@ -109,6 +109,26 @@
   window.CD.map = map;
   map.on('moveend', function () { var c = map.getCenter(); set('view', { lat: +c.lat.toFixed(5), lon: +c.lng.toFixed(5), z: +map.getZoom().toFixed(2) }); });
   map.on('dragstart', function () { if (me.follow && !nav) setFollow(false); });
+  /* Compass (2.12.0): the needle shows where north is. In navigation a tap switches between "north up" and
+     "map follows the vehicle"; outside navigation it turns the map back to north. Choice kept in cd:northUp. */
+  var northUp = !!get('northUp', false);
+  function compassUI() {
+    var b = map.getBearing(), btn = $('btnCompass');
+    $('compassNeedle').setAttribute('transform', 'rotate(' + (-b).toFixed(1) + ' 12 12)');
+    btn.hidden = !(nav || Math.abs(b) > 0.5 || map.getPitch() > 1);
+    btn.classList.toggle('north', !!nav && northUp);
+    btn.setAttribute('aria-pressed', nav && northUp ? 'true' : 'false');
+  }
+  map.on('rotate', compassUI); map.on('pitch', compassUI);
+  $('btnCompass').onclick = function () {
+    if (nav) {
+      northUp = !northUp; set('northUp', northUp);
+      toast(northUp ? t('Utara di atas') : t('Peta mengikuti arah kendaraan'));
+      if (nav.free) setFree(false); else navTick();
+      compassUI(); return;
+    }
+    map.easeTo({ bearing: 0, pitch: 0, duration: 400 });
+  };
   map.on('error', function (e) { if (e && e.error && /style|Failed to fetch|NetworkError/i.test(String(e.error.message))) netNote('Peta belum termuat. Periksa koneksi internet.'); });
   function addRouteLayers() {
     if (map.getSource('route')) return;
@@ -816,12 +836,12 @@
     nav = { i: 0, off: 0, lastReroute: 0, free: false, said: {}, rpt: {}, intro: LG.phrase(LANG, 'start', { name: CD.voice.spoken(ptName(route.to)) }) };
     voice.unlock(); voiceBtn(); mySpeeds = [];
     closeSheet(); document.body.classList.add('navigating'); $('navBanner').hidden = false;
-    setFollow(true); wakeOn(); navTick();
+    setFollow(true); wakeOn(); navTick(); compassUI();
   }
   function stopNav() {
     if (!nav) return; nav = null; navPort = null; voice.stop(); wakeOff();
     document.body.classList.remove('navigating'); $('navBanner').hidden = true; $('btnRecenter').hidden = true;
-    map.easeTo({ pitch: 0, bearing: 0 });
+    map.easeTo({ pitch: 0, bearing: 0 }); compassUI();
   }
   /*
    * While navigating, moving or zooming the map by hand stops the camera from following, so the route can be
@@ -857,7 +877,7 @@
     var rs = navReports(p);
     sayNav([said, rs].filter(Boolean).join('. '));
     checkClosed();
-    if (!nav.free) map.easeTo({ center: [p.lon, p.lat], zoom: 17, pitch: 50, bearing: p.hdg != null ? p.hdg : map.getBearing(), duration: 600 });
+    if (!nav.free) map.easeTo({ center: [p.lon, p.lat], zoom: 17, pitch: northUp ? 0 : 50, bearing: northUp ? 0 : (p.hdg != null ? p.hdg : map.getBearing()), duration: 600 });
     // off route → recalculate (at most every 20 s)
     if (G.distToLine(p, route.geometry.coordinates) > 60) nav.off++; else nav.off = 0;
     if (nav.off >= 2 && Date.now() - nav.lastReroute > 20000) { nav.lastReroute = Date.now(); nav.off = 0; toast('Menghitung ulang rute…'); sayNav(LG.phrase(LANG, 'reroute')); planRoute(true).then(function (r) { if (nav && r) { nav.i = 0; nav.said = {}; } }); }

@@ -220,6 +220,38 @@
   "➤ กลับไปตำแหน่ง",
   "➤ 回到我的位置"
   ],
+  "Kompas: utara di atas atau ikuti arah": [
+  "Compass: north up or follow heading",
+  "Kompas: utara di atas atau ikut arah",
+  "Compass: hilaga sa itaas o sundan ang direksyon",
+  "La bàn: hướng bắc lên trên hoặc theo hướng đi",
+  "เข็มทิศ: ทิศเหนืออยู่ด้านบน หรือหมุนตามทิศทาง",
+  "指南针：北向上或跟随方向"
+  ],
+  "Kompas": [
+  "Compass",
+  "Kompas",
+  "Compass",
+  "La bàn",
+  "เข็มทิศ",
+  "指南针"
+  ],
+  "Utara di atas": [
+  "North up",
+  "Utara di atas",
+  "Hilaga sa itaas",
+  "Hướng bắc lên trên",
+  "ทิศเหนืออยู่ด้านบน",
+  "北向上"
+  ],
+  "Peta mengikuti arah kendaraan": [
+  "Map follows your heading",
+  "Peta mengikut arah kenderaan",
+  "Sinusundan ng mapa ang direksyon ng sasakyan",
+  "Bản đồ xoay theo hướng xe",
+  "แผนที่หมุนตามทิศทางรถ",
+  "地图跟随车辆方向"
+  ],
   "Kembali ke posisi": [
   "Back to my location",
   "Kembali ke lokasi",
