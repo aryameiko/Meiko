@@ -59,7 +59,9 @@
     G.fmtDur = function (sec) {
       if (sec == null || !isFinite(sec)) return '–';
       var min = Math.max(1, Math.round(sec / 60)); if (min < 60) return t('{n} mnt', { n: min });
-      var h = Math.floor(min / 60), mm = min % 60; return mm ? t('{h} j {m} mnt', { h: h, m: mm }) : t('{h} j', { h: h });
+      var h = Math.floor(min / 60), mm = min % 60;
+      if (h >= 24) { var dd = Math.floor(h / 24), hh = h % 24 + (mm >= 30 ? 1 : 0); if (hh === 24) { dd++; hh = 0; } return hh ? t('{d} hari {h} j', { d: dd, h: hh }) : t('{d} hari', { d: dd }); }
+      return mm ? t('{h} j {m} mnt', { h: h, m: mm }) : t('{h} j', { h: h });
     };
     G.ago = function (ms, now) {
       var sec = Math.max(0, Math.round(((now || Date.now()) - ms) / 1000));
@@ -113,6 +115,9 @@
     map.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#0b4f9c', 'line-width': 9 } });
     map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#1a73e8', 'line-width': 6 } });
+    // Land + sea trips (2.11.0): the ship leg is a dashed line (an estimate, not the ship's real track).
+    map.addSource('route-sea', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'route-sea', type: 'line', source: 'route-sea', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#0e7490', 'line-width': 4, 'line-dasharray': [1.2, 1.6] } });
     // Congestion on top of the blue line: orange = padat, red = macet (js/core/traffic.js, an estimate).
     map.addSource('traffic', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'route-traffic', type: 'line', source: 'traffic', layout: { 'line-join': 'round', 'line-cap': 'butt' },
@@ -121,7 +126,10 @@
   map.on('load', function () { addRouteLayers(); if (route) drawRoute(route); });
   function drawRoute(r) {
     var src = map.getSource('route'); if (!src) return;
-    src.setData(r ? { type: 'Feature', geometry: r.geometry, properties: {} } : { type: 'FeatureCollection', features: [] });
+    var none = { type: 'FeatureCollection', features: [] };
+    if (r && r.multi) src.setData({ type: 'FeatureCollection', features: r.legs.map(function (l) { return { type: 'Feature', geometry: l.geometry, properties: {} }; }) });
+    else src.setData(r ? { type: 'Feature', geometry: r.geometry, properties: {} } : none);
+    var sea = map.getSource('route-sea'); if (sea) sea.setData(r && r.multi ? { type: 'Feature', geometry: r.sea, properties: {} } : none);
     updateTraffic(true);
   }
   /* ---------------- congestion (estimate, no outside service) ---------------- */
@@ -129,7 +137,7 @@
   /** Recompute the orange/red stretches of the route from CUMIE users on it, your own speed and rush hours. */
   function updateTraffic(force) {
     var src = map.getSource && map.getSource('traffic');
-    if (!route) { if (src) src.setData({ type: 'FeatureCollection', features: [] }); return; }
+    if (!route || route.multi) { if (src) src.setData({ type: 'FeatureCollection', features: [] }); return; }
     if (!force && Date.now() - trafficAt < 5000) return;
     trafficAt = Date.now();
     var est = CD.traffic.estimate(route, { probes: probesNow(), reports: rptInputs(), fromS: nav ? mySAlong() : null, now: new Date() });
@@ -450,6 +458,62 @@
       pt.name = photonText(f).title || pt.name; syncOD();
     }).catch(function () {});
   });
+  /* ---------------- land + sea trips (2.11.0) ---------------- */
+  var SEA = null, navPort = null, seaNoRoad = false, forcePort = null;
+  function seaNM(a, b) {
+    if (!SEA) {
+      var by = {}; window.MeikoData.ports.all().forEach(function (p) { by[p.id] = p; });
+      SEA = window.MeikoCore.seadist.create(window.MeikoData.distances, function (x, y) { return by[x] && by[y] ? CD.multi.dist(by[x], by[y]) / 1852 : null; });
+    }
+    var v = SEA.best(a, b); if (v != null) return v;
+    var r = SEA.route(a, b); return r ? r.nm : null;
+  }
+  /** One road leg (Valhalla only: the OSRM fallback happily routes over the sea). */
+  function roadLeg(a, b, gol) {
+    return fetchJSON(G.valhallaUrl(CFG.valhalla, mode, a, b, { noToll: mode === 'moto' }), 25000).then(function (j) {
+      var r = G.fromValhalla(j); if (!r) throw new Error('noroute'); r.tollCost = G.tollCost(r.toll, gol); return r;
+    });
+  }
+  /**
+   * Road to a port, ship, road from a port. The two best port pairs by estimate are routed on the road and the
+   * faster one wins (a road leg that needs a ferry counts 3 h extra: waiting at the harbour). force = {a, b} keeps a pair.
+   */
+  function seaTrip(from, dest, gol, force) {
+    seaNoRoad = false;
+    if (!window.MeikoData || !window.MeikoData.ports || !window.MeikoCore || !CD.multi) return Promise.resolve(null);
+    var kmh = mode === 'foot' ? 4.5 : mode === 'bike' ? 14 : 45, ports = window.MeikoData.ports.all();
+    var all = CD.multi.candidates(from, dest, ports, seaNM, { landKmh: kmh, max: 4 });
+    if (!all.length) return Promise.resolve(null);
+    var pick = force ? all.filter(function (c) { return c.a.id === force.a.id && c.b.id === force.b.id; }) : [];
+    var tryC = (pick.length ? pick : all).slice(0, 2);
+    return Promise.all(tryC.map(function (c) {
+      return Promise.all([roadLeg(from, c.a, gol), roadLeg(c.b, dest, gol)]).then(function (L) {
+        var m = CD.multi.combine(L[0], L[1], c);
+        m.score = m.duration + c.pen + (L[0].hasFerry ? 3 * 3600 : 0) + (L[1].hasFerry ? 3 * 3600 : 0);
+        return m;
+      }, function () { return null; });
+    })).then(function (ms) {
+      ms = ms.filter(Boolean).sort(function (x, y) { return x.score - y.score; });
+      if (!ms.length) { seaNoRoad = true; return null; }
+      var m = ms[0];
+      m.dest = dest; m.to = rt.to; m.from = rt.from; m.tollCost = G.tollCost(m.toll, gol);
+      m.alts = all.filter(function (c) { return !(c.a.id === m.port.a.id && c.b.id === m.port.b.id); }).slice(0, 3);
+      return m;
+    });
+  }
+  /** The land + sea part of the route sheet. */
+  function seaInfo(r) {
+    if (!r.multi) return '';
+    var P = r.port, alts = (r.alts || []).map(function (c, i) {
+      return '<button class="btn sm" data-alt="' + i + '">⚓ <span translate="no">' + esc(c.a.name) + ' → ' + esc(c.b.name) + '</span> · ±' + G.fmtDur(c.estSec - (c.pen || 0)) + '</button>';
+    }).join('');
+    return '<div class="toll sea">' + t('⛴️ Jalur laut: <b>{a} → {b}</b>, ±{nm} NM ({km}), sekitar <b>{t}</b> dengan kapal (perkiraan {kn} knot).', {
+        a: '<span translate="no">' + esc(P.a.name) + '</span>', b: '<span translate="no">' + esc(P.b.name) + '</span>', nm: Math.round(P.nm).toLocaleString(LANG === 'id' ? 'id-ID' : 'en-US'),
+        km: G.fmtDist(r.seaM), t: G.fmtDur(r.seaSec), kn: CD.multi.SHIP_KN }) +
+      '<br>' + t('🚗 Darat: {a} ke pelabuhan, {b} dari pelabuhan.', { a: G.fmtDist(r.legs[0].distance), b: G.fmtDist(r.legs[1].distance) }) +
+      '<br><small>' + t('Ini perkiraan, bukan jadwal kapal. Kapal penumpang (mis. Pelni) tidak berangkat setiap hari: cek jadwal dan tiket di pelabuhan atau situs operator. Waktu menunggu kapal belum dihitung.') + '</small></div>' +
+      (alts ? '<div class="sub" style="margin:6px 0 2px">' + t('Pelabuhan lain:') + '</div><div class="row alts">' + alts + '</div>' : '');
+  }
   function planRoute(keepChoice) {
     endpointMarkers(); syncOD(); wireModes();
     if (!rt.to) { if (!nav) plannerSheet('Isi kolom "Ke" di atas untuk melihat rute.'); return Promise.resolve(null); }
@@ -458,7 +522,7 @@
       var tries = 0, iv = setInterval(function () { if (me.pos) { clearInterval(iv); planRoute(keepChoice); } else if (++tries > 30) { clearInterval(iv); plannerSheet('Lokasi Anda belum ditemukan. Pilih titik awal lain atau aktifkan GPS.'); } }, 500);
       return Promise.resolve(null);
     }
-    var from = ptPos(rt.from), dest = ptPos(rt.to); dest.name = rt.to.me ? t('Posisi saat ini') : rt.to.name;
+    var from = ptPos(rt.from), dest = navPort ? { lat: navPort.lat, lon: navPort.lon } : ptPos(rt.to); dest.name = navPort ? navPort.name : rt.to.me ? t('Posisi saat ini') : rt.to.name;
     if (G.dist(from, dest) < 15) { if (!nav) plannerSheet('Titik awal dan tujuan sama. Pilih titik lain.'); return Promise.resolve(null); }
     if (!nav) plannerSheet(t('Menghitung rute {x}…', { x: t(G.MODES[mode].label).toLowerCase() }));
     var md = G.MODES[mode], gol = (profile && profile.gol) || 1;
@@ -478,7 +542,7 @@
       return fetchJSON(G.valhallaUrl(CFG.valhalla, mode, from, dest, { noToll: noToll, avoid: closedReports() }), 25000).then(function (j) {
         var r = G.fromValhalla(j); if (!r) throw new Error('noroute'); return r;
       }).catch(function () { return osrm(noToll); }).then(function (r) {
-        r.dest = dest; r.to = rt.to; r.from = rt.from; r.noToll = !!noToll; r.tollCost = G.tollCost(r.toll, gol);
+        r.dest = dest; r.to = navPort ? { lat: navPort.lat, lon: navPort.lon, name: navPort.name } : rt.to; r.from = rt.from; r.noToll = !!noToll; r.tollCost = G.tollCost(r.toll, gol);
         if (mode === 'moto' && r.toll.m > 200) r.warnToll = true;
         return r;
       });
@@ -487,14 +551,23 @@
     var seq = mode === 'car' && route && keepChoice ? (route.noToll ? [true] : [false]) : want;
     return Promise.all(seq.map(function (nt) { return one(nt).catch(function () { return null; }); })).then(function (rs) {
       var opts = rs.filter(Boolean);
-      return opts;
+      if (navPort || !CD.multi.worth(from, dest, opts[0] || null)) return opts;
+      if (!nav) plannerSheet(t('Mencari rute darat + laut lewat pelabuhan…'));
+      var forced = forcePort || (keepChoice && route && route.multi ? route.port : null); forcePort = null;
+      return seaTrip(from, dest, gol, forced).then(function (m) {
+        if (!m) return opts;
+        if (forced) return [m].concat(opts); // a port pair the user picked (or kept while replanning)
+        // no road, or a road that already crosses long stretches of sea: the land + sea trip comes first
+        if (!opts.length || CD.multi.ferryMetres(opts[0]) > 60000) return [m].concat(opts);
+        return opts.concat([m]);
+      });
     }).then(function (opts) {
       if (!opts.length) throw new Error('noroute');
       // drop the "no toll" option when it is the same road as the toll one
-      if (opts.length === 2 && (!opts[0].toll.m || Math.abs(opts[0].distance - opts[1].distance) < 50)) opts = [opts[0]];
+      if (opts.length === 2 && !opts[0].multi && !opts[1].multi && (!opts[0].toll.m || Math.abs(opts[0].distance - opts[1].distance) < 50)) opts = [opts[0]];
       var pr = probesNow();
       var ri = rptInputs(), avoided = closedReports().map(function (x) { return x.id; });
-      opts.forEach(function (o) { o.options = opts; o.avoided = avoided; o.traffic = CD.traffic.estimate(o, { probes: pr, reports: ri, now: new Date() }); });
+      opts.forEach(function (o) { o.options = opts; o.avoided = avoided; o.traffic = o.multi ? null : CD.traffic.estimate(o, { probes: pr, reports: ri, now: new Date() }); });
       route = opts[0]; route.at = Date.now();
       drawRoute(route);
       if (!nav) renderRoute(); // opens the small route sheet, then fits the whole route above it
@@ -502,6 +575,7 @@
       return route;
     }).catch(function () {
       if (nav) return null;
+      if (seaNoRoad) { plannerSheet(t('Tidak ada jalan darat ke tujuan ini, juga tidak dari pelabuhan terdekat. Tujuan ini mungkin hanya bisa dicapai dengan pesawat atau kapal lokal.')); return null; }
       plannerSheet('Rute tidak ditemukan atau server rute sedang sibuk. Coba lagi sebentar lagi.<div class="row"><button class="btn" id="rAgain">Coba lagi</button></div>');
       $('rAgain').onclick = function () { planRoute(); };
       return null;
@@ -523,9 +597,10 @@
     $('topModes').innerHTML = trH(modesHTML()).replace(/^<div class="modes">|<\/div>$/g, '');
     Array.prototype.forEach.call(document.querySelectorAll('#topModes button'), function (b) { b.onclick = function () { mode = b.dataset.m; set('mode', mode); wireModes(); if (rt.to) planRoute(); }; });
   }
-  function optLabel(o) { return t(o.toll.m > 200 ? 'Lewat tol' : (o.noToll ? 'Tanpa tol' : 'Rute tercepat')); }
+  function optLabel(o) { return o.multi ? t('⛴️ Darat + laut') : t(o.toll.m > 200 ? 'Lewat tol' : (o.noToll ? 'Tanpa tol' : 'Rute tercepat')); }
   function tollLine(o) {
     var ferry = o.hasFerry ? '<div class="toll">⛴️ Rute ini menyeberang dengan kapal ferry. Cek jadwal dan tiket kapal.</div>' : '';
+    if (o.multi) ferry = '';
     if (o.toll.m <= 200) return (mode === 'moto' ? '<div class="toll ok">🏍️ Rute motor tidak lewat jalan tol</div>' : '') + ferry;
     if (mode === 'moto') return '<div class="toll">⚠️ Tidak ditemukan rute motor tanpa tol. Motor dilarang masuk tol: ikuti rambu dan cari jalan lain.</div>' + ferry;
     return '<div class="toll">🛣️ ' + t('Lewat tol ±{d} · perkiraan biaya <b>{c}</b> (Gol. {g})', { d: G.fmtDist(o.toll.m), c: G.rupiah(o.tollCost), g: (profile && profile.gol) || 1 }) + '</div>' + ferry;
@@ -538,14 +613,17 @@
     var steps = r.steps.map(function (s) { var tl = s.toll && !s.ferry; return '<li><span>' + (tl ? '🛣️ ' : '') + esc(T(s)) + '</span><span class="d">' + (s.distance ? G.fmtDist(s.distance) : '') + '</span></li>'; }).join('');
     var canNav = r.from && r.from.me && !(r.to && r.to.me);
     openSheet('<h2>' + t('Rute ke {x}', { x: esc(trT(ptName(r.to))) }) + '</h2>' + (r.from && !r.from.me ? '<div class="sub" style="margin:0 0 4px">' + t('dari {x}', { x: esc(r.from.name) }) + '</div>' : '') + alt +
-      '<div class="big">' + G.fmtDur(etaSec(r)) + ' <small>(' + G.fmtDist(r.distance) + ')</small></div>' + reportsLine(r) + trafficLine(r) + tollLine(r) +
+      '<div class="big">' + G.fmtDur(etaSec(r)) + ' <small>(' + G.fmtDist(r.distance) + ')</small></div>' + seaInfo(r) + reportsLine(r) + trafficLine(r) + tollLine(r) +
 
-      '<div class="row">' + (canNav ? '<button class="btn primary" id="rGo">▶ Mulai</button>' : '') + '<button class="btn" id="rBack">Kembali</button><button class="btn more-btn" id="rMore">' + (min ? t('Langkah ▴') : t('Sembunyikan ▾')) + '</button></div>' +
+      '<div class="row">' + (canNav ? '<button class="btn primary" id="rGo">' + (r.multi ? t('▶ Mulai ke pelabuhan') : '▶ Mulai') + '</button>' : '') + '<button class="btn" id="rBack">Kembali</button><button class="btn more-btn" id="rMore">' + (min ? t('Langkah ▴') : t('Sembunyikan ▾')) + '</button></div>' +
       '<div class="more">' + (canNav ? '' : '<p class="note">Navigasi belokan langsung hanya tersedia jika titik awal = posisi saat ini.</p>') +
       '<ol class="steps" translate="no">' + steps + '</ol><p class="note">' + t('Rute dari {e} (FOSSGIS) / OpenStreetMap.', { e: r.engine === 'osrm' ? 'OSRM' : 'Valhalla' }) + ' ' + t('Warna macet (oranye = padat, merah = macet) adalah perkiraan dari kecepatan pengguna CUMIE yang online di jalan yang sama dan dari jam sibuk hari kerja (06.30–09.30, 16.00–19.30), bukan data lalu lintas resmi. Biaya tol hanya perkiraan (rata-rata ±Rp 1.000/km, tarif resmi per ruas bisa berbeda; ubah golongan di profil). Selalu patuhi rambu lalu lintas.') + '</p></div>', 'route', { min: min });
 
     Array.prototype.forEach.call(document.querySelectorAll('#sheetBody .opts button'), function (b) { b.onclick = function () { route = opts[+b.dataset.o]; drawRoute(route); renderRoute(); }; });
     if (canNav) $('rGo').onclick = startNav;
+    Array.prototype.forEach.call(document.querySelectorAll('#sheetBody [data-alt]'), function (b) {
+      b.onclick = function () { var c = r.alts[+b.dataset.alt]; if (!c) return; forcePort = { a: c.a, b: c.b }; planRoute(); };
+    });
     $('rBack').onclick = function () { closeSheet(); };
     $('rMore').onclick = function () { setSheetMin(!$('sheet').classList.contains('min')); };
   }
@@ -724,13 +802,19 @@
   document.addEventListener('touchend', function () { if (nav) wakeOn(); }, { passive: true });
   function startNav() {
     if (!route) return;
+    if (route.multi) { // turn-by-turn to the departure port; the ship and the road after it are planned again on arrival
+      var M = route, leg = M.legs[0]; navPort = { lat: M.port.a.lat, lon: M.port.a.lon, name: M.port.a.name, to: M.port.b.name, trip: M };
+      leg.dest = { lat: leg.geometry.coordinates[leg.geometry.coordinates.length - 1][1], lon: leg.geometry.coordinates[leg.geometry.coordinates.length - 1][0], name: M.port.a.name };
+      leg.to = { lat: M.port.a.lat, lon: M.port.a.lon, name: M.port.a.name }; leg.from = M.from; leg.options = [leg]; leg.traffic = null;
+      route = leg; drawRoute(route);
+    }
     nav = { i: 0, off: 0, lastReroute: 0, free: false, said: {}, rpt: {}, intro: LG.phrase(LANG, 'start', { name: CD.voice.spoken(ptName(route.to)) }) };
     voice.unlock(); voiceBtn(); mySpeeds = [];
     closeSheet(); document.body.classList.add('navigating'); $('navBanner').hidden = false;
     setFollow(true); wakeOn(); navTick();
   }
   function stopNav() {
-    if (!nav) return; nav = null; voice.stop(); wakeOff();
+    if (!nav) return; nav = null; navPort = null; voice.stop(); wakeOff();
     document.body.classList.remove('navigating'); $('navBanner').hidden = true; $('btnRecenter').hidden = true;
     map.easeTo({ pitch: 0, bearing: 0 });
   }
@@ -752,7 +836,10 @@
       if (G.dist(p, { lat: loc[1], lon: loc[0] }) < 25) nav.i++; else break;
     }
     var dest = route.dest;
-    if (G.dist(p, dest) < 30) { toast('🏁 Anda sudah tiba di tujuan'); voice.say(LG.phrase(LANG, 'arrived')); stopNav(); clearRoute(); return; }
+    if (G.dist(p, dest) < 30) {
+      if (navPort) { toast(t('⚓ Anda sudah tiba di pelabuhan {a}. Lanjutkan dengan kapal ke {b}. Setelah tiba, cari tujuan Anda lagi.', { a: navPort.name, b: navPort.to }), 9000); voice.say(LG.phrase(LANG, 'arrived')); stopNav(); clearRoute(); return; }
+      toast('🏁 Anda sudah tiba di tujuan'); voice.say(LG.phrase(LANG, 'arrived')); stopNav(); clearRoute(); return;
+    }
     var next = st[Math.min(nav.i + 1, st.length - 1)], nl = next.maneuver.location;
     var dNext = G.dist(p, { lat: nl[1], lon: nl[0] });
     var left = dNext; for (var k = nav.i + 1; k < st.length; k++) left += st[k].distance;

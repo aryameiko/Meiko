@@ -212,4 +212,28 @@ t('Darat screens follow the app language (uilang)', () => {
   assert.deepEqual(miss, []);
   Object.keys(DICT).forEach(k => DICT[k].forEach(v => assert.deepEqual((v.match(/\{\w+\}/g) || []).sort(), (k.match(/\{\w+\}/g) || []).sort(), k)));
 });
+t('land + sea trips: when to offer, port choice, combined route', () => {
+  const M = require('../js/core/multimodal.js'), P = require('../../js/data/ports-data.js'), DT = require('../../js/data/distance-tables.js'), SD = require('../../js/core/seadist.js');
+  const ports = P.all(), by = {}; ports.forEach(p => { by[p.id] = p; });
+  const sea = SD.create(DT, (a, b) => by[a] && by[b] ? M.dist(by[a], by[b]) / 1852 : null);
+  const nm = (a, b) => { const v = sea.best(a, b); return v != null ? v : (sea.route(a, b) || {}).nm; };
+  const blitar = { lat: -8.098, lon: 112.168 }, sorong = { lat: -0.95, lon: 131.3 }, malang = { lat: -7.98, lon: 112.63 };
+  assert.equal(M.worth(blitar, malang, null), false, 'short trips never');
+  assert.equal(M.worth(blitar, sorong, null), true, 'no road');
+  assert.equal(M.worth(blitar, sorong, { distance: 2.0 * M.dist(blitar, sorong), steps: [] }), false, 'a normal road');
+  assert.equal(M.worth(blitar, sorong, { distance: 3e6, steps: [{ ferry: true, distance: 200000 }] }), true, 'long ferry');
+  const c = M.candidates(blitar, sorong, ports, nm);
+  assert(c.length >= 2 && c[0].b.id === 'id-sorong', JSON.stringify(c.map(x => x.a.id + '>' + x.b.id)));
+  assert(c.some(x => x.a.id === 'id-tperak'), 'Surabaya is a candidate');
+  assert(c.every(x => x.a.id !== 'tl-dili' && x.b.id !== 'tl-dili'));
+  const arc = M.arc(by['id-tperak'], by['id-sorong']); assert.equal(arc.length, 49); assert.deepEqual(arc[0].map(v => +v.toFixed(3)), [112.733, -7.2]);
+  const leg = (a, b) => ({ geometry: { type: 'LineString', coordinates: [[a.lon, a.lat], [b.lon, b.lat]] }, distance: 1000, duration: 600, toll: { m: 0, stretches: 0 },
+    steps: [{ code: 'depart', distance: 1000, maneuver: { location: [a.lon, a.lat] } }, { code: 'arrive', distance: 0, maneuver: { location: [b.lon, b.lat] } }] });
+  const pick = c.find(x => x.a.id === 'id-tperak');
+  const m = M.combine(leg(blitar, pick.a), leg(pick.b, sorong), pick);
+  assert(m.multi && m.legs.length === 2 && m.sea.coordinates.length === 49);
+  assert.deepEqual(m.steps.map(x => x.code), ['depart', 'ship', 'depart', 'arrive']);
+  assert(Math.abs(m.distance - (2000 + pick.nm * 1852)) < 1 && Math.abs(m.seaSec - pick.nm / M.SHIP_KN * 3600) < 1);
+  assert.equal(LG.stepText('en', m.steps[1]), '⛴️ Take a ship: Tanjung Perak → Sorong');
+});
 console.log(n + ' tests passed');
