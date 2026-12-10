@@ -1,6 +1,6 @@
 /* CUMIE Darat service worker (scope darat/): network first, cached page as offline fallback. Map tiles, search and routes
  * always come from the network. The CUMIE start page has its own service worker (../service-worker.js, caches 'meiko-*'). */
-var CACHE_VERSION = 'cd-v2.6.3';
+var CACHE_VERSION = 'cd-v2.6.4';
 var SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/account.js', 'js/core/geo.js', 'js/core/drive.js',
   'vendor/maplibre/maplibre-gl-csp.js', 'vendor/maplibre/maplibre-gl-csp-worker.js', 'vendor/maplibre/maplibre-gl.css',
   '../js/vendor/nostr-crypto.js', '../js/core/fleet.js', '../js/core/avatar.js', '../assets/icons/favicon-64.png', '../assets/icons/logo.webp', '../assets/icons/apple-touch-icon.png'];

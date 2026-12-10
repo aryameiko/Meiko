@@ -752,7 +752,8 @@
   function goChat(to, text) {
     if (nav && !confirm('Navigasi akan berhenti saat membuka Chat. Lanjutkan?')) return;
     var who = to && peers[to] ? peers[to].name : '';
-    try { sessionStorage.setItem('cumie:chat', JSON.stringify({ to: to || 'group', text: text || '', name: who || '', from: 'darat' })); } catch (e) {}
+    var spd = me.pos && me.pos.spd != null && Date.now() - me.pos.t < 60000 ? me.pos.spd : null; // km/h, for the driving reminder in Chat
+    try { sessionStorage.setItem('cumie:chat', JSON.stringify({ to: to || 'group', text: text || '', name: who || '', from: 'darat', spd: spd, at: Date.now() })); } catch (e) {}
     location.href = '../#/t/fleet';
   }
   function onDM(m) {

@@ -1652,3 +1652,10 @@ Refresh
 Search again
 Looking for more…
 Waiting for their GPS…
+Don't use your phone while driving
+Your vehicle is moving:
+For your safety and that of others, do not read or type chat messages while driving. Pull over in a safe place first.
+Using a phone while driving breaks Law No. 22 of 2009 (UU LLAJ), Article 106(1): drivers must drive properly and with full concentration. The penalty (Article 283) is up to 3 months' detention or a fine of up to Rp750,000.
+CUMIE only reminds you and does not block Chat. If you keep using it while driving, the risk is your own responsibility.
+I understand
+I'm a passenger

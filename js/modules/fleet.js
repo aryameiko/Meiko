@@ -429,7 +429,7 @@
   // Phones close the connections while CUMIE is in the background: reconnect as soon as it is opened again.
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') wake(); });
 
-  MEIKO.fleet = { attachMap: attachMap, isPublic: isPublic, setGeneral: setGeneral, setBlocked: setBlocked, join: join, leave: leave, setShare: setShare, sendChat: sendChat, sendDM: sendDM, sendAttachment: sendAttachment, fileURL: fileURL, state: st, cfg: cfg, subscribe: function (fn) { subs.push(fn); return function () { subs = subs.filter(function (x) { return x !== fn; }); }; } };
+  MEIKO.fleet = { driveWarning: driveWarning, movingKmh: movingKmh, attachMap: attachMap, isPublic: isPublic, setGeneral: setGeneral, setBlocked: setBlocked, join: join, leave: leave, setShare: setShare, sendChat: sendChat, sendDM: sendDM, sendAttachment: sendAttachment, fileURL: fileURL, state: st, cfg: cfg, subscribe: function (fn) { subs.push(fn); return function () { subs = subs.filter(function (x) { return x !== fn; }); }; } };
 
   /* ======================= page ======================= */
   function ago(ms) {
@@ -542,6 +542,38 @@
   /** "Direction 123° · Speed 40 km/h" with each label in its own node so it is translated. */
   function dirSpd(pos) { return '<span>Direction</span> ' + (pos.cog == null ? '—' : ui.bearing(pos.cog)) + ' · <span>Speed</span> ' + spd(pos.sog); }
 
+  /*
+   * Driving safety (Meiko, 2026-12-10): when Chat is opened while the phone moves at driving speed, remind the user
+   * that using a phone while driving is against the law. It only warns: typing and sending are never blocked, and
+   * "I'm a passenger" stops the reminder for 3 hours. At most once every 30 minutes.
+   */
+  var DRIVE_KMH = 15;
+  function movingKmh() {
+    var best = null, f = MEIKO.gps && MEIKO.gps.last && MEIKO.gps.last();
+    if (f && f.speed != null && isFinite(f.speed) && Date.now() - (f.timestamp || 0) < 60000) best = f.speed * 3.6;
+    if (st.fix && st.fix.speed != null && isFinite(st.fix.speed) && Date.now() - (st.fix.timestamp || 0) < 60000) best = Math.max(best || 0, st.fix.speed * 3.6);
+    if (st.handSpd && Date.now() - st.handSpd.at < 60000) best = Math.max(best || 0, st.handSpd.kmh);
+    if (best == null && st.fix && st.prevFix && Date.now() - (st.fix.timestamp || 0) < 60000) { var cs = cogSog(); if (cs.sog != null) best = cs.sog * 1.852; }
+    return best;
+  }
+  function driveWarning() {
+    var v = movingKmh();
+    if (v == null || v < DRIVE_KMH) return false;
+    var now = Date.now(), seen = +(sessionStorage.getItem('cumie:drivewarn') || 0), pass = +(MEIKO.storage.get('passengerUntil', 0) || 0);
+    if (now < pass || now - seen < 30 * 60000 || document.querySelector('.drive-warn')) return false;
+    try { sessionStorage.setItem('cumie:drivewarn', String(now)); } catch (e) {}
+    ui.sheet({ title: "Don't use your phone while driving", html:
+      '<div class="drive-warn">' + ui.notice('warn', '<span>Your vehicle is moving:</span> <b translate="no">±' + Math.round(v) + ' km/h</b><br><span>For your safety and that of others, do not read or type chat messages while driving. Pull over in a safe place first.</span>') +
+      '<p class="small">Using a phone while driving breaks Law No. 22 of 2009 (UU LLAJ), Article 106(1): drivers must drive properly and with full concentration. The penalty (Article 283) is up to 3 months\' detention or a fine of up to Rp750,000.</p>' +
+      '<p class="small muted">CUMIE only reminds you and does not block Chat. If you keep using it while driving, the risk is your own responsibility.</p>' +
+      '<div class="actions"><button type="button" class="btn btn-primary" data-dw-ok>' + icon('i-check') + 'I understand</button><button type="button" class="btn btn-ghost" data-dw-pass>I\'m a passenger</button></div></div>',
+      onMount: function (body, close) {
+        ui.$('[data-dw-ok]', body).addEventListener('click', close);
+        ui.$('[data-dw-pass]', body).addEventListener('click', function () { MEIKO.storage.set('passengerUntil', Date.now() + 3 * 3600000); close(); });
+      } });
+    return true;
+  }
+
   MEIKO.features.register({
     id: 'fleet', cat: 'chat', order: 4, icon: 'i-chat', title: 'Chat',
     desc: 'Group chat and private messages with everyone on CUMIE, on land and at sea', keywords: 'chat obrolan fleet group armada kapal lain posisi teman pesan message darat laut',
@@ -555,6 +587,7 @@
         if (typeof handover.name === 'string' && handover.name) pendingName = handover.name.slice(0, 40);
       }
       else if (handover && handover.to === 'group') st.view = 'group';
+      if (handover && typeof handover.spd === 'number' && isFinite(handover.spd) && typeof handover.at === 'number' && Date.now() - handover.at < 60000) st.handSpd = { kmh: handover.spd, at: handover.at };
       /* Opened from CUMIE Darat: closing the chat goes straight back to the map. */
       var backTo = handover && handover.from === 'darat' ? 'darat/' : null;
       var setup = '<div class="card card-pad form-gap" data-setup>' +
@@ -609,6 +642,7 @@
         if (on) { fitVV(); } else { chatEl.style.height = ''; chatEl.style.top = ''; paintConvs(); }
       }
       function openChat(id) {
+        driveWarning();
         st.view = id;
         if (!st.chatOpen) { try { history.pushState({ cumieChat: 1 }, ''); } catch (e) {} }
         showChat(true); paintChat();
