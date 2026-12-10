@@ -91,12 +91,49 @@
     map.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#0b4f9c', 'line-width': 9 } });
     map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#1a73e8', 'line-width': 6 } });
+    // Congestion on top of the blue line: orange = padat, red = macet (js/core/traffic.js, an estimate).
+    map.addSource('traffic', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'route-traffic', type: 'line', source: 'traffic', layout: { 'line-join': 'round', 'line-cap': 'butt' },
+      paint: { 'line-color': ['match', ['get', 'lvl'], 2, '#d93025', '#f29900'], 'line-width': 6 } });
   }
   map.on('load', function () { addRouteLayers(); if (route) drawRoute(route); });
   function drawRoute(r) {
     var src = map.getSource('route'); if (!src) return;
     src.setData(r ? { type: 'Feature', geometry: r.geometry, properties: {} } : { type: 'FeatureCollection', features: [] });
+    updateTraffic(true);
   }
+  /* ---------------- congestion (estimate, no outside service) ---------------- */
+  var trafficAt = 0, mySpeeds = [];
+  /** Recompute the orange/red stretches of the route from CUMIE users on it, your own speed and rush hours. */
+  function updateTraffic(force) {
+    var src = map.getSource && map.getSource('traffic');
+    if (!route) { if (src) src.setData({ type: 'FeatureCollection', features: [] }); return; }
+    if (!force && Date.now() - trafficAt < 5000) return;
+    trafficAt = Date.now();
+    var est = CD.traffic.estimate(route, { probes: probesNow(), now: new Date() });
+    route.traffic = est;
+    if (src) src.setData(CD.traffic.features(route, est));
+  }
+  function probesNow() {
+    var now = Date.now(), probes = [];
+    Object.keys(peers).forEach(function (k) {
+      var p = peers[k]; if (!p.pos || now - p.at > 3 * 60000 || p.pos.spd == null) return;
+      probes.push({ lat: p.pos.lat, lon: p.pos.lon, spd: p.pos.spd, hdg: p.pos.hdg, ns: p.ns });
+    });
+    // You: average speed over the last minute while navigating (one slow moment at a light does not count).
+    mySpeeds = mySpeeds.filter(function (x) { return now - x.t < 60000; });
+    if (nav && me.pos && mySpeeds.length >= 4 && now - mySpeeds[0].t > 40000) {
+      var avg = mySpeeds.reduce(function (a, x) { return a + x.v; }, 0) / mySpeeds.length;
+      probes.push({ lat: me.pos.lat, lon: me.pos.lon, spd: avg < 2 ? 2.5 : avg, hdg: me.pos.hdg, ns: fcfg().ns, self: true });
+    }
+    return probes;
+  }
+  function trafficLine(r) {
+    var t = r.traffic; if (!t || t.jamM < 100) return '';
+    var why = t.sources.crowd ? 'dari pengguna CUMIE yang lambat di jalan ini' + (t.sources.rush ? ' dan jam sibuk' : '') : 'jam sibuk';
+    return '<div class="toll jam">🟠 Padat/macet ±' + G.fmtDist(t.jamM) + ' di rute, sekitar <b>+' + G.fmtDur(t.extraSec) + '</b>. Perkiraan ' + why + '.</div>';
+  }
+  function etaSec(r) { return r.duration + (r.traffic ? r.traffic.extraSec : 0); }
   var netT;
   function netNote(t) { var n = $('netState'); n.textContent = t; n.hidden = false; clearTimeout(netT); netT = setTimeout(function () { n.hidden = true; }, 6000); }
 
@@ -142,6 +179,7 @@
       spd: c.speed != null && c.speed >= 0 ? +(c.speed * 3.6).toFixed(1) : null,
       hdg: c.heading != null && !isNaN(c.heading) && c.speed > 0.7 ? Math.round(c.heading) : (me.pos && me.pos.hdg), t: p.timestamp || Date.now() };
     if (me.pos.spd == null && prev) { var sp = CD.drive.speedFrom(prev, me.pos, G.dist(prev, me.pos)); if (sp != null) me.pos.spd = sp; }
+    if (nav && me.pos.spd != null) mySpeeds.push({ t: Date.now(), v: me.pos.spd });
     driveTick();
     if (!meMarker._map) meMarker.setLngLat([me.pos.lon, me.pos.lat]).addTo(map); else glide(meMarker, [me.pos.lon, me.pos.lat], 900);
     pose(meEl, me.pos.hdg, me.pos.spd != null && me.pos.spd > 2);
@@ -195,17 +233,33 @@
     return { title: title, sub: sub };
   }
   function inputOf(w) { return w === 'from' ? qFrom : q; }
-  /** Quick choices shown under the focused field, before and above search results. */
-  function quickHTML(w) {
-    var people = Object.keys(peers).filter(function (k) { return peers[k].pos; }).slice(0, 5);
-    return '<li data-a="me"><div class="t">📍 Posisi saat ini</div></li><li data-a="map"><div class="t">🗺️ Pilih di peta</div></li>' +
+  /* Recent places and Rumah/Kantor (2.8.0), kept only on this phone. */
+  var RC = CD.recent, recent = RC.clean(get('recent', [])), saveAs = null;
+  var FAV = { home: { icon: '🏠', label: 'Rumah' }, work: { icon: '💼', label: 'Kantor' } };
+  function fav(kind) { var f = get(kind, null); return f && typeof f.lat === 'number' && typeof f.lon === 'number' ? f : null; }
+  function remember(pt) { if (!pt || pt.me || pt.peer || pt.fav || !pt.name || /^-?\d+\.\d+, -?\d+\.\d+$/.test(pt.name)) return; recent = RC.add(recent, pt); set('recent', recent); }
+  function rcHTML(o) {
+    return '<li class="rc" data-a="recent" data-r="' + o.i + '"><span class="ic">🕘</span><div class="tx"><div class="t">' + esc(o.x.name) + '</div>' + (o.x.addr ? '<div class="s">' + esc(o.x.addr) + '</div>' : '') + '</div>' +
+      '<button class="x" data-a="rdel" data-r="' + o.i + '" aria-label="Hapus dari riwayat">✕</button></li>';
+  }
+  /** Quick choices shown under the focused field, before and above search results (like the Google Maps search page). */
+  function quickHTML(w, text) {
+    var t = String(text || '').trim();
+    var people = t ? [] : Object.keys(peers).filter(function (k) { return peers[k].pos; }).slice(0, 5);
+    var hw = t ? '' : '<li class="hw">' + ['home', 'work'].map(function (k) {
+      var f = fav(k);
+      return '<button data-a="fav" data-f="' + k + '"><span class="ic">' + FAV[k].icon + '</span><span><b>' + FAV[k].label + '</b><small>' + (f ? esc(f.name) : 'Atur lokasi') + '</small></span></button>';
+    }).join('') + '</li>';
+    var rs = t ? RC.match(recent, t).slice(0, 4) : recent.map(function (x, i) { return { x: x, i: i }; }).slice(0, 8);
+    var rec = rs.length ? (t ? '' : '<li class="hd"><span>Terakhir dicari</span><button class="link" data-a="rclear">Hapus riwayat</button></li>') + rs.map(rcHTML).join('') : '';
+    return (t ? '' : '<li data-a="me"><div class="t">📍 Posisi saat ini</div></li><li data-a="map"><div class="t">🗺️ Pilih di peta</div></li>') + hw + rec +
       people.map(function (k) { return '<li data-a="peer" data-k="' + k + '"><div class="t">' + esc(avEmoji(peers[k].av)) + ' ' + esc(peers[k].name) + '</div><div class="s">Posisi orang ini sekarang</div></li>'; }).join('');
   }
   function showList(extra) { results.innerHTML = (extra != null ? extra : '') ; results.hidden = false; }
-  function openField(w) { field = w; var v = inputOf(w).value.trim(); if (v.length < 3 || isName(w, v)) { found = []; showList(quickHTML(w)); } else showResults(); }
+  function openField(w) { field = w; var v = inputOf(w).value.trim(); if (v.length < 3 || isName(w, v)) { found = []; showList(quickHTML(w, isName(w, v) ? '' : v)); } else showResults(); }
   function isName(w, v) { var x = rt[w]; return x && !x.me && x.name === v; }
   function showResults() {
-    showList(quickHTML(field) + (found.length ? found.map(function (r, i) {
+    showList(quickHTML(field, inputOf(field).value) + (found.length ? found.map(function (r, i) {
       var d = me.pos ? '<span class="s"> · ' + G.fmtDist(G.dist(me.pos, r)) + '</span>' : '';
       return '<li role="option" data-i="' + i + '"><div class="t">🔎 ' + esc(r.name) + d + '</div><div class="s">' + esc(r.addr) + '</div></li>';
     }).join('') : ''));
@@ -217,19 +271,29 @@
       if (inputOf(w).value.trim() !== s || field !== w) return;
       found = (j.features || []).map(function (f) { var t = photonText(f); return { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], name: t.title, addr: t.sub }; })
         .filter(function (x) { return x.name; });
-      if (found.length) showResults(); else showList(quickHTML(w) + '<li class="s">Tidak ditemukan. Coba kata lain.</li>');
-    }).catch(function () { showList(quickHTML(w) + '<li class="s">Pencarian gagal. Periksa koneksi internet.</li>'); lastQ = ''; });
+      if (found.length) showResults(); else showList(quickHTML(w, s) + '<li class="s">Tidak ditemukan. Coba kata lain.</li>');
+    }).catch(function () { showList(quickHTML(w, s) + '<li class="s">Pencarian gagal. Periksa koneksi internet.</li>'); lastQ = ''; });
   }, 350);
   [['to', q, 'qClear'], ['from', qFrom, 'qFromClear']].forEach(function (x) {
     var w = x[0], inp = x[1];
-    inp.addEventListener('input', function () { field = w; $(x[2]).hidden = !inp.value; found = []; if (inp.value.trim().length < 3) { lastQ = ''; showList(quickHTML(w)); } doSearch(); });
+    inp.addEventListener('input', function () { field = w; $(x[2]).hidden = !inp.value; found = []; if (inp.value.trim().length < 3) { lastQ = ''; showList(quickHTML(w, inp.value)); } doSearch(); });
     inp.addEventListener('focus', function () { openField(w); });
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (found[0] && field === w) choose(0); else { lastQ = ''; doSearch(); } } });
   });
   results.addEventListener('click', function (e) {
-    var li = e.target.closest('li[data-i],li[data-a]'); if (!li) return;
+    var li = e.target.closest('[data-a],li[data-i]'); if (!li) return;
     if (li.dataset.i != null) return choose(+li.dataset.i);
     var a = li.dataset.a;
+    if (a === 'favcancel') { endFav(); results.hidden = true; q.blur(); syncOD(); return; }
+    if (a === 'rdel') { e.stopPropagation(); recent = RC.remove(recent, +li.dataset.r); set('recent', recent); openField(field); return; }
+    if (a === 'rclear') { if (confirm('Hapus semua riwayat pencarian di HP ini?')) { recent = []; set('recent', recent); toast('Riwayat pencarian dihapus'); } openField(field); return; }
+    if (a === 'recent') { var x = recent[+li.dataset.r]; if (x) setEnd(field, { lat: x.lat, lon: x.lon, name: x.name, addr: x.addr }); return; }
+    if (a === 'fav') {
+      var k = li.dataset.f, f = fav(k);
+      if (f) setEnd(field, { lat: f.lat, lon: f.lon, name: f.name, addr: f.addr, fav: k });
+      else askFav(k);
+      return;
+    }
     if (a === 'me') setEnd(field, ME);
     else if (a === 'peer') { var pp = peers[li.dataset.k]; if (pp && pp.pos) setEnd(field, { lat: pp.pos.lat, lon: pp.pos.lon, name: pp.name, peer: li.dataset.k }); }
     else { results.hidden = true; inputOf(field).blur(); $('sheet').hidden = true; document.body.classList.remove('sheet-open'); mapPick = field; toast('Ketuk peta untuk memilih ' + (field === 'from' ? 'lokasi awal' : 'tujuan'), 6000); }
@@ -239,9 +303,21 @@
   $('qSwap').onclick = function () { var t = rt.from; rt.from = rt.to || ME; rt.to = t && !t.me ? t : (rt.to ? ME : null); if (!rt.to) { syncOD(); return; } planRoute(); };
   document.addEventListener('click', function (e) { if (!e.target.closest('.top')) results.hidden = true; });
   function choose(i) { var r = found[i]; if (!r) return; setEnd(field, r); }
+  /** Set Rumah or Kantor: the next place picked in the search is saved (not routed to). */
+  function askFav(k) {
+    saveAs = k; field = 'to'; q.value = ''; $('qClear').hidden = true; found = []; lastQ = '';
+    q.placeholder = 'Cari alamat ' + FAV[k].label.toLowerCase() + ', lalu pilih'; q.focus(); showList('<li class="s">Ketik alamat ' + FAV[k].label.toLowerCase() + ' lalu pilih dari daftar. <button class="link" data-a="favcancel">Batal</button></li>');
+  }
+  function saveFav(k, pt) {
+    set(k, { lat: +pt.lat.toFixed(6), lon: +pt.lon.toFixed(6), name: String(pt.name || '').slice(0, 120), addr: String(pt.addr || '').slice(0, 200) });
+    toast(FAV[k].icon + ' Disimpan sebagai ' + FAV[k].label + '. Pilih di kolom pencarian kapan saja.', 4000);
+  }
+  function endFav() { saveAs = null; q.placeholder = 'Cari tujuan atau alamat'; }
   /** Set start or destination from the top bar, then show the route (or the place when only one end is known). */
   function setEnd(w, pt) {
     results.hidden = true; inputOf(w).blur(); found = []; lastQ = '';
+    if (saveAs && !pt.me && !pt.peer) { saveFav(saveAs, pt); endFav(); syncOD(); return; }
+    endFav(); remember(pt);
     if (w === 'to' && pt.me && rt.from.me) { toast('Tujuan sama dengan lokasi awal.'); syncOD(); return; }
     rt[w] = pt; syncOD();
     if (rt.to) { stopNav(); planRoute(); if (!pt.me) map.flyTo({ center: [pt.lon, pt.lat], zoom: Math.max(map.getZoom(), 14) }); }
@@ -262,10 +338,16 @@
     if (fly) map.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 15) });
     var d = me.pos ? G.fmtDist(G.dist(me.pos, p)) + ' dari Anda' : '';
     openSheet('<h2>' + esc(p.name) + '</h2><div class="sub">' + esc(p.addr) + (d ? '<br>' + esc(d) : '') + '</div>' +
-      '<div class="row"><button class="btn primary" id="pRoute">🧭 Rute ke sini</button><button class="btn" id="pFrom">🟢 Dari sini</button><button class="btn" id="pShare">📤 Bagikan</button></div>', 'place');
+      '<div class="row"><button class="btn primary" id="pRoute">🧭 Rute ke sini</button><button class="btn" id="pFrom">🟢 Dari sini</button><button class="btn" id="pShare">📤 Bagikan</button><button class="btn" id="pSave">⭐ Simpan</button></div>', 'place');
     $('pRoute').onclick = function () { routeTo(p); };
     $('pFrom').onclick = function () { setEnd('from', p); };
     $('pShare').onclick = function () { goChat('group', locText(p.name, p)); };
+    $('pSave').onclick = function () {
+      openModal('<h1>⭐ Simpan tempat</h1><p class="sub">' + esc(p.name) + '</p><div class="row"><button class="btn" id="svHome">🏠 Jadikan Rumah</button><button class="btn" id="svWork">💼 Jadikan Kantor</button></div><div class="row"><button class="btn" id="svNo">Batal</button></div>');
+      $('svHome').onclick = function () { saveFav('home', p); closeModal(); };
+      $('svWork').onclick = function () { saveFav('work', p); closeModal(); };
+      $('svNo').onclick = closeModal;
+    };
   }
   function locText(name, p) { return '📍 ' + clean(name, 80) + '\nhttps://www.openstreetmap.org/?mlat=' + p.lat.toFixed(5) + '&mlon=' + p.lon.toFixed(5) + '#map=17/' + p.lat.toFixed(5) + '/' + p.lon.toFixed(5); }
 
@@ -277,7 +359,7 @@
   var rt = { from: ME, to: null }, fromMarker = null, mapPick = null;
   function ptName(x) { return x ? (x.me ? '📍 Posisi saat ini' : x.name) : ''; }
   function ptPos(x) { return x.me ? (me.pos ? { lat: me.pos.lat, lon: me.pos.lon } : null) : { lat: x.lat, lon: x.lon }; }
-  function routeTo(dest) { rt.to = dest; return planRoute(); }
+  function routeTo(dest) { remember(dest); rt.to = dest; return planRoute(); }
   function odHTML() {
     return '';
     return '<div class="od"><div class="odcol"><button class="odf" id="odFrom"><span>Dari</span><b>' + esc(ptName(rt.from)) + '</b></button>' +
@@ -387,7 +469,8 @@
       if (!opts.length) throw new Error('noroute');
       // drop the "no toll" option when it is the same road as the toll one
       if (opts.length === 2 && (!opts[0].toll.m || Math.abs(opts[0].distance - opts[1].distance) < 50)) opts = [opts[0]];
-      opts.forEach(function (o) { o.options = opts; });
+      var pr = probesNow();
+      opts.forEach(function (o) { o.options = opts; o.traffic = CD.traffic.estimate(o, { probes: pr, now: new Date() }); });
       route = opts[0]; route.at = Date.now();
       drawRoute(route);
       if (!nav) renderRoute(); // opens the small route sheet, then fits the whole route above it
@@ -426,16 +509,16 @@
   function renderRoute() {
     var r = route, opts = r.options || [r], min = routeMin; // a new route starts small
     var alt = opts.length > 1 ? '<div class="opts">' + opts.map(function (o, i) {
-      return '<button data-o="' + i + '" class="' + (o === r ? 'on' : '') + '"><b>' + optLabel(o) + '</b><span>' + G.fmtDur(o.duration) + ' · ' + G.fmtDist(o.distance) + '</span><span>' + (o.toll.m > 200 ? G.rupiah(o.tollCost) : 'Gratis') + '</span></button>';
+      return '<button data-o="' + i + '" class="' + (o === r ? 'on' : '') + '"><b>' + optLabel(o) + '</b><span>' + G.fmtDur(etaSec(o)) + ' · ' + G.fmtDist(o.distance) + '</span><span>' + (o.toll.m > 200 ? G.rupiah(o.tollCost) : 'Gratis') + '</span></button>';
     }).join('') + '</div>' : '';
     var steps = r.steps.map(function (s) { var tl = s.toll && !s.ferry; return '<li><span>' + (tl ? '🛣️ ' : '') + esc(G.stepText(s)) + '</span><span class="d">' + (s.distance ? G.fmtDist(s.distance) : '') + '</span></li>'; }).join('');
     var canNav = r.from && r.from.me && !(r.to && r.to.me);
     openSheet('<h2>Rute ke ' + esc(ptName(r.to)) + '</h2>' + (r.from && !r.from.me ? '<div class="sub" style="margin:0 0 4px">dari ' + esc(r.from.name) + '</div>' : '') + alt +
-      '<div class="big">' + G.fmtDur(r.duration) + ' <small>(' + G.fmtDist(r.distance) + ')</small></div>' + tollLine(r) +
+      '<div class="big">' + G.fmtDur(etaSec(r)) + ' <small>(' + G.fmtDist(r.distance) + ')</small></div>' + trafficLine(r) + tollLine(r) +
 
       '<div class="row">' + (canNav ? '<button class="btn primary" id="rGo">▶ Mulai</button>' : '') + '<button class="btn" id="rBack">Kembali</button><button class="btn more-btn" id="rMore">' + (min ? 'Langkah ▴' : 'Sembunyikan ▾') + '</button></div>' +
       '<div class="more">' + (canNav ? '' : '<p class="note">Navigasi belokan langsung hanya tersedia jika titik awal = posisi saat ini.</p>') +
-      '<ol class="steps">' + steps + '</ol><p class="note">Rute dari ' + (r.engine === 'osrm' ? 'OSRM' : 'Valhalla') + ' (FOSSGIS) / OpenStreetMap. Waktu tempuh perkiraan tanpa data kemacetan. Biaya tol hanya perkiraan (rata-rata ±Rp 1.000/km, tarif resmi per ruas bisa berbeda; ubah golongan di profil). Selalu patuhi rambu lalu lintas.</p></div>', 'route', { min: min });
+      '<ol class="steps">' + steps + '</ol><p class="note">Rute dari ' + (r.engine === 'osrm' ? 'OSRM' : 'Valhalla') + ' (FOSSGIS) / OpenStreetMap. Warna macet (oranye = padat, merah = macet) adalah perkiraan dari kecepatan pengguna CUMIE yang online di jalan yang sama dan dari jam sibuk hari kerja (06.30–09.30, 16.00–19.30), bukan data lalu lintas resmi. Biaya tol hanya perkiraan (rata-rata ±Rp 1.000/km, tarif resmi per ruas bisa berbeda; ubah golongan di profil). Selalu patuhi rambu lalu lintas.</p></div>', 'route', { min: min });
 
     Array.prototype.forEach.call(document.querySelectorAll('#sheetBody .opts button'), function (b) { b.onclick = function () { route = opts[+b.dataset.o]; drawRoute(route); renderRoute(); }; });
     if (canNav) $('rGo').onclick = startNav;
@@ -444,14 +527,29 @@
   }
 
   /* ---------------- turn-by-turn ---------------- */
+  /* Voice (2.8.0): spoken turn-by-turn in Bahasa Indonesia with the phone's own voice. 🔊/🔇 in the banner; the choice is kept. */
+  var voice = CD.voice.speaker({ muted: get('voiceMute', false) });
+  function voiceBtn() { var b = $('nbVoice'); b.hidden = !voice.ok; b.textContent = voice.muted() ? '🔇' : '🔊'; b.setAttribute('aria-label', voice.muted() ? 'Suara mati. Ketuk untuk menyalakan' : 'Suara menyala. Ketuk untuk mematikan'); b.classList.toggle('off', voice.muted()); }
+  $('nbVoice').onclick = function () {
+    voice.setMuted(!voice.muted()); set('voiceMute', voice.muted()); voiceBtn();
+    if (!voice.muted()) { voice.unlock(); voice.say('Suara navigasi menyala'); if (!voice.hasIndonesian()) toast('Suara bahasa Indonesia belum terpasang di HP ini. Pasang di pengaturan Text-to-speech / Ucapan.', 6000); }
+    else toast('Suara navigasi dimatikan');
+  };
+  function sayNav(text) { if (nav && text) voice.say(text); }
+  /* Keep the screen on while navigating (Screen Wake Lock; Safari 16.4+, Chrome). */
+  var wake = null;
+  function wakeOn() { if (!nav || wake || !navigator.wakeLock) return; navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); }).catch(function () {}); }
+  function wakeOff() { if (wake) { wake.release().catch(function () {}); wake = null; } }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') wakeOn(); });
   function startNav() {
     if (!route) return;
-    nav = { i: 0, off: 0, lastReroute: 0, free: false };
+    nav = { i: 0, off: 0, lastReroute: 0, free: false, said: {}, intro: 'Memulai navigasi ke ' + CD.voice.spoken(ptName(route.to)) + '.' };
+    voice.unlock(); voiceBtn(); mySpeeds = [];
     closeSheet(); document.body.classList.add('navigating'); $('navBanner').hidden = false;
-    setFollow(true); navTick();
+    setFollow(true); wakeOn(); navTick();
   }
   function stopNav() {
-    if (!nav) return; nav = null;
+    if (!nav) return; nav = null; voice.stop(); wakeOff();
     document.body.classList.remove('navigating'); $('navBanner').hidden = true; $('btnRecenter').hidden = true;
     map.easeTo({ pitch: 0, bearing: 0 });
   }
@@ -473,16 +571,21 @@
       if (G.dist(p, { lat: loc[1], lon: loc[0] }) < 25) nav.i++; else break;
     }
     var dest = route.dest;
-    if (G.dist(p, dest) < 30) { toast('🏁 Anda sudah tiba di tujuan'); stopNav(); clearRoute(); return; }
+    if (G.dist(p, dest) < 30) { var arr = 'Anda sudah tiba di tujuan'; toast('🏁 ' + arr); voice.say(arr); stopNav(); clearRoute(); return; }
     var next = st[Math.min(nav.i + 1, st.length - 1)], nl = next.maneuver.location;
     var dNext = G.dist(p, { lat: nl[1], lon: nl[0] });
     var left = dNext; for (var k = nav.i + 1; k < st.length; k++) left += st[k].distance;
     $('nbDist').textContent = G.fmtDist(dNext); $('nbText').textContent = G.stepText(next);
-    $('nbLeft').textContent = 'Sisa ' + G.fmtDist(left) + ' · ± ' + G.fmtDur(route.duration * Math.min(1, left / Math.max(1, route.distance)));
+    updateTraffic();
+    var sec = etaSec(route) * Math.min(1, left / Math.max(1, route.distance));
+    $('nbLeft').textContent = 'Sisa ' + G.fmtDist(left) + ' · ' + G.fmtDur(sec) + ' · tiba ' + hhmm(Date.now() + sec * 1000).replace(':', '.');
+    var said = CD.voice.next(nav.said, nav.i + 1, dNext, p.spd || 0, next, st[nav.i + 2]);
+    if (nav.intro) { said = nav.intro + ' ' + (said || 'Ikuti rute yang ditampilkan.'); nav.intro = null; }
+    sayNav(said);
     if (!nav.free) map.easeTo({ center: [p.lon, p.lat], zoom: 17, pitch: 50, bearing: p.hdg != null ? p.hdg : map.getBearing(), duration: 600 });
     // off route → recalculate (at most every 20 s)
     if (G.distToLine(p, route.geometry.coordinates) > 60) nav.off++; else nav.off = 0;
-    if (nav.off >= 2 && Date.now() - nav.lastReroute > 20000) { nav.lastReroute = Date.now(); nav.off = 0; toast('Menghitung ulang rute…'); planRoute(true).then(function () { if (nav) nav.i = 0; }); }
+    if (nav.off >= 2 && Date.now() - nav.lastReroute > 20000) { nav.lastReroute = Date.now(); nav.off = 0; toast('Menghitung ulang rute…'); sayNav('Menghitung ulang rute'); planRoute(true).then(function (r) { if (nav && r) { nav.i = 0; nav.said = {}; } }); }
   }
 
   /* ---------------- sheet & modal ---------------- */
@@ -576,7 +679,7 @@
     };
     $('fCancel').onclick = closeModal;
     $('fWipe').onclick = function () {
-      if (!confirm('Hapus pengaturan CUMIE Darat (kendaraan, peringatan, tampilan peta) dari HP ini? Akun dan avatar CUMIE tidak terhapus.')) return;
+      if (!confirm('Hapus pengaturan CUMIE Darat (kendaraan, peringatan, tampilan peta, riwayat pencarian, Rumah/Kantor) dari HP ini? Akun dan avatar CUMIE tidak terhapus.')) return;
       Object.keys(localStorage).filter(function (k) { return k.indexOf('cd:') === 0; }).forEach(function (k) { localStorage.removeItem(k); });
       location.reload();
     };
@@ -709,6 +812,7 @@
       if (!m._map) { m.setLngLat([p.pos.lon, p.pos.lat]).addTo(map); } else glide(m, [p.pos.lon, p.pos.lat], 1200);
     });
     $('peopleN').textContent = n;
+    if (route) updateTraffic();
     if (sheetKind === 'people') renderPeopleList();
     if (sheetKind === 'person' && personOpen && peers[personOpen]) openPerson(personOpen, true);
   }

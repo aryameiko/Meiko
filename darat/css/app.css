@@ -209,3 +209,27 @@ body.navigating .alert-card { top: calc(120px + var(--st)); }
 .me-card { gap: 12px; margin-bottom: 12px; }
 
 a.btn { text-decoration: none; }
+
+/* 2.8.0: voice button, congestion note, recent searches, Rumah/Kantor */
+.nav-banner .nb-voice { border: 0; background: rgba(255,255,255,.18); color: #fff; width: 36px; height: 36px; border-radius: 50%; font-size: 18px; padding: 0; text-decoration: none; }
+.nav-banner .nb-voice.off { background: rgba(217,48,37,.85); }
+.nav-banner .nb-acts { align-items: center; }
+.toll.jam { background: rgba(242,153,0,.16); }
+.results li.hd { cursor: default; padding: 8px 16px 4px; font-size: 13px; font-weight: 700; color: var(--mut); display: flex; justify-content: space-between; align-items: center; border-bottom: 0; }
+.results li.hd:hover { background: none; }
+.results li.hd .link { font-size: 13px; padding: 0; }
+.results li.rc { display: flex; align-items: center; gap: 12px; }
+.results li.rc .ic { flex: none; width: 34px; height: 34px; border-radius: 50%; background: rgba(26,56,99,.10); display: grid; place-items: center; font-size: 16px; }
+.results li.rc .tx { flex: 1; min-width: 0; }
+.results li.rc .tx .t, .results li.rc .tx .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.results li.rc .x { flex: none; border: 0; background: none; color: var(--mut); width: 32px; height: 32px; border-radius: 50%; font-size: 15px; }
+.results li.hw { display: flex; gap: 8px; padding: 10px 12px; cursor: default; }
+.results li.hw:hover { background: none; }
+.results li.hw button { flex: 1; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 8px 10px; text-align: left; min-width: 0; }
+.results li.hw button .ic { font-size: 18px; flex: none; }
+.results li.hw button b { display: block; font-size: 14px; }
+.results li.hw button small { display: block; font-size: 12px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.results li.hw button span { min-width: 0; }
+.nav-banner .nb-acts { gap: 12px; flex: none; }
+.nav-banner .nb-acts .link { white-space: nowrap; }
+.nav-banner .nb-sub { gap: 8px; }

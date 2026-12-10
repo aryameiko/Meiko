@@ -62,4 +62,64 @@ t('rest message after 3 h of driving; short stops do not reset, 15 min stop does
   assert.equal(m.drivingMin(230 * min), 0);
 });
 t('speedFrom + fmtHM', () => { assert.equal(D.speedFrom({ t: 0 }, { t: 2000 }, 50), 90); assert.equal(D.speedFrom({ t: 0 }, { t: 500 }, 50), null); assert.equal(D.fmtHM(185), '3 jam 5 menit'); assert.equal(D.fmtHM(40), '40 menit'); });
+/* 2.8.0: voice, congestion estimate, recent places */
+const V = require('../js/core/voice.js'), TR = require('../js/core/traffic.js'), RC = require('../js/core/recent.js');
+t('voice: spoken text and distances', () => {
+  assert.equal(V.spoken('⛴️ Naik kapal ferry'), 'Naik kapal ferry');
+  assert.equal(V.spoken('Belok kiri ke Jl. Sudirman'), 'Belok kiri ke Jalan Sudirman');
+  assert.equal(V.distWords(320), '300 meter'); assert.equal(V.distWords(140), '150 meter'); assert.equal(V.distWords(1480), '1,5 kilometer'); assert.equal(V.distWords(23400), '23 kilometer');
+});
+t('voice: early notice once, then the turn, by speed', () => {
+  const st = {}, step = { text: 'Belok kiri ke Jl. Mawar', distance: 400 };
+  assert.equal(V.next(st, 3, 900, 30, step), null);                               // too far in town
+  assert.equal(V.next(st, 3, 290, 30, step), 'Dalam 300 meter, belok kiri ke Jalan Mawar');
+  assert.equal(V.next(st, 3, 250, 30, step), null);                               // not twice
+  assert.equal(V.next(st, 3, 45, 30, step, { text: 'Belok kanan', distance: 80 }), 'Belok kiri ke Jalan Mawar, lalu belok kanan');
+  assert.equal(V.next(st, 3, 30, 30, step), null);
+  const s2 = {};
+  assert.equal(V.next(s2, 1, 1450, 90, { text: 'Keluar di kiri' }), 'Dalam 1,5 kilometer, keluar di kiri'); // toll speed: 1,5 km ahead
+  assert.equal(V.next({}, 1, 8000, 90, { text: 'Keluar di kiri' }), 'Ikuti jalan ini sejauh 8 kilometer');
+});
+// A straight 2 km road going north, two steps: 1 km "town main road" at 36 km/h, 1 km slow lane at 18 km/h.
+const line = []; for (let i = 0; i <= 20; i++) line.push([106.8, -6.2 + i * 0.0009]);
+const R = { geometry: { coordinates: line }, steps: [{ distance: 1000, duration: 100 }, { distance: 1000, duration: 200 }, { distance: 0, duration: 0 }] };
+t('traffic: nothing outside rush hour with nobody around', () => {
+  const e = TR.estimate(R, { probes: [], rush: false }); assert.equal(e.jamM, 0); assert.equal(TR.features(R, e).features.length, 0);
+});
+t('traffic: rush hour colours town main roads only (not the slow lane)', () => {
+  const e = TR.estimate(R, { probes: [], rush: true });
+  assert(e.jamM > 900 && e.jamM < 1100, e.jamM); assert(e.extraSec > 20, e.extraSec);
+  const f = TR.features(R, e).features; assert.equal(f.length, 1); assert.equal(f[0].properties.lvl, 1);
+  assert(TR.isRush(new Date(2026, 11, 10, 7, 30)) && !TR.isRush(new Date(2026, 11, 10, 12, 0)) && !TR.isRush(new Date(2026, 11, 13, 7, 30)));
+});
+t('traffic: a slow CUMIE user going the same way makes it red; the other direction and parked users do not count', () => {
+  const at = { lat: -6.2 + 5 * 0.0009, lon: 106.8 };
+  const red = TR.estimate(R, { probes: [Object.assign({ spd: 6, hdg: 0 }, at)], rush: false });
+  assert(red.bins.indexOf(2) >= 0 && red.sources.crowd === 1);
+  assert.equal(TR.estimate(R, { probes: [Object.assign({ spd: 6, hdg: 180 }, at)], rush: false }).jamM, 0);
+  assert.equal(TR.estimate(R, { probes: [Object.assign({ spd: 6, hdg: 0, ns: 23 }, at)], rush: false }).jamM, 0);
+  assert.equal(TR.estimate(R, { probes: [Object.assign({ spd: 0 }, at)], rush: false }).jamM, 0);
+  assert(TR.estimate(R, { probes: [Object.assign({ spd: 0, ns: 22 }, at)], rush: false }).bins.indexOf(2) >= 0);
+  assert(TR.estimate(R, { probes: [Object.assign({ spd: 15, hdg: 0 }, at)], rush: false }).bins.indexOf(1) >= 0);
+  assert.equal(TR.estimate(R, { probes: [{ lat: -6.2, lon: 106.81, spd: 5 }], rush: false }).jamM, 0); // 1 km away
+});
+t('traffic: someone moving freely clears the rush-hour orange around them', () => {
+  const at = { lat: -6.2 + 5 * 0.0009, lon: 106.8, spd: 40, hdg: 0 };
+  const e = TR.estimate(R, { probes: [at], rush: true }), all = TR.estimate(R, { probes: [], rush: true });
+  assert(e.jamM < all.jamM - 400, e.jamM + ' vs ' + all.jamM);
+});
+t('recent places: newest first, no duplicates, max 12, match, remove', () => {
+  let l = [];
+  l = RC.add(l, { name: 'Monas', addr: 'Jakarta', lat: -6.1754, lon: 106.8272 }, 1);
+  l = RC.add(l, { name: 'Masjid Istiqlal', addr: 'Jakarta Pusat', lat: -6.17, lon: 106.83 }, 2);
+  l = RC.add(l, { name: 'Monas', addr: 'Jakarta', lat: -6.17541, lon: 106.82721 }, 3);
+  assert.deepEqual(l.map(x => x.name), ['Monas', 'Masjid Istiqlal']);
+  assert.equal(RC.add(l, { name: '', lat: 0, lon: 0 }).length, 2);
+  for (let i = 0; i < 20; i++) l = RC.add(l, { name: 'P' + i, lat: i, lon: i });
+  assert.equal(l.length, 12);
+  l = RC.add(l, { name: 'Masjid Istiqlal', addr: 'Jakarta Pusat', lat: -6.17, lon: 106.83 });
+  assert.equal(RC.match(l, 'istiq')[0].x.name, 'Masjid Istiqlal'); assert.equal(RC.match(l, 'masjid pusat').length, 1); assert.equal(RC.match(l, 'zzz').length, 0);
+  assert.equal(RC.remove(l, 0)[0].name, 'P19');
+  assert.deepEqual(RC.clean('x'), []); assert.equal(RC.clean([{ name: 'A', lat: 1, lon: 1 }, { name: 'bad' }]).length, 1);
+});
 console.log(n + ' tests passed');
