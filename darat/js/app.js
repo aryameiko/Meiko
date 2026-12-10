@@ -501,6 +501,11 @@
       return m;
     });
   }
+  /** One line for the small route sheet; the details are under "Langkah". */
+  function seaShort(r) {
+    return '<div class="toll sea">' + t('⛴️ Kapal <b>{a} → {b}</b> ±{t}', { a: '<span translate="no">' + esc(r.port.a.name) + '</span>', b: '<span translate="no">' + esc(r.port.b.name) + '</span>', t: G.fmtDur(r.seaSec) }) +
+      ' · <small>' + t('perkiraan, bukan jadwal kapal') + '</small></div>';
+  }
   /** The land + sea part of the route sheet. */
   function seaInfo(r) {
     if (!r.multi) return '';
@@ -613,10 +618,10 @@
     var steps = r.steps.map(function (s) { var tl = s.toll && !s.ferry; return '<li><span>' + (tl ? '🛣️ ' : '') + esc(T(s)) + '</span><span class="d">' + (s.distance ? G.fmtDist(s.distance) : '') + '</span></li>'; }).join('');
     var canNav = r.from && r.from.me && !(r.to && r.to.me);
     openSheet('<h2>' + t('Rute ke {x}', { x: esc(trT(ptName(r.to))) }) + '</h2>' + (r.from && !r.from.me ? '<div class="sub" style="margin:0 0 4px">' + t('dari {x}', { x: esc(r.from.name) }) + '</div>' : '') + alt +
-      '<div class="big">' + G.fmtDur(etaSec(r)) + ' <small>(' + G.fmtDist(r.distance) + ')</small></div>' + seaInfo(r) + reportsLine(r) + trafficLine(r) + tollLine(r) +
+      '<div class="big">' + G.fmtDur(etaSec(r)) + ' <small>(' + G.fmtDist(r.distance) + ')</small></div>' + (r.multi ? seaShort(r) : reportsLine(r) + trafficLine(r) + tollLine(r)) +
 
       '<div class="row">' + (canNav ? '<button class="btn primary" id="rGo">' + (r.multi ? t('▶ Mulai ke pelabuhan') : '▶ Mulai') + '</button>' : '') + '<button class="btn" id="rBack">Kembali</button><button class="btn more-btn" id="rMore">' + (min ? t('Langkah ▴') : t('Sembunyikan ▾')) + '</button></div>' +
-      '<div class="more">' + (canNav ? '' : '<p class="note">Navigasi belokan langsung hanya tersedia jika titik awal = posisi saat ini.</p>') +
+      '<div class="more">' + (r.multi ? seaInfo(r) + reportsLine(r) + trafficLine(r) + tollLine(r) : '') + (canNav ? '' : '<p class="note">Navigasi belokan langsung hanya tersedia jika titik awal = posisi saat ini.</p>') +
       '<ol class="steps" translate="no">' + steps + '</ol><p class="note">' + t('Rute dari {e} (FOSSGIS) / OpenStreetMap.', { e: r.engine === 'osrm' ? 'OSRM' : 'Valhalla' }) + ' ' + t('Warna macet (oranye = padat, merah = macet) adalah perkiraan dari kecepatan pengguna CUMIE yang online di jalan yang sama dan dari jam sibuk hari kerja (06.30–09.30, 16.00–19.30), bukan data lalu lintas resmi. Biaya tol hanya perkiraan (rata-rata ±Rp 1.000/km, tarif resmi per ruas bisa berbeda; ubah golongan di profil). Selalu patuhi rambu lalu lintas.') + '</p></div>', 'route', { min: min });
 
     Array.prototype.forEach.call(document.querySelectorAll('#sheetBody .opts button'), function (b) { b.onclick = function () { route = opts[+b.dataset.o]; drawRoute(route); renderRoute(); }; });

@@ -175,6 +175,11 @@ t('road reports: same type nearby merges, votes, expiry, reporter can remove, pe
   assert.equal(S3.add({ id: 'zz', t: 'hazard', lat: 0, lon: 0, from: 'Z', at: t0 }), null); assert.equal(S3.add({ id: 'f'.repeat(16), t: 'bomb', lat: 0, lon: 0, from: 'Z', at: t0 }), null);
   assert.equal(S3.add({ id: 'e'.repeat(16), t: 'police', lat: 0, lon: 0, from: 'Z', at: t0 - 2 * H }, t0), null, 'already expired');
   assert(/^[0-9a-f]{16}$/.test(RPT.newId()));
+  const S4 = RPT.create(); // a flood of votes for unknown reports stays bounded
+  for (let i = 0; i < 2000; i++) S4.vote({ id: i.toString(16).padStart(16, '0'), v: -1, from: 'X' + i, at: t0 });
+  for (let i = 0; i < 50; i++) S4.vote({ id: 'd'.repeat(16), v: -1, from: 'Y' + i, at: t0 });
+  S4.add({ id: 'd'.repeat(16), t: 'hazard', lat: 0, lon: 0, from: 'Q', at: t0 }, t0);
+  assert.equal(S4.active(t0 + 1).length, 0, 'buffered votes still apply');
 });
 t('road reports on the route add delay and colour; other direction ignored', () => {
   const at = { lat: -6.2 + 10 * 0.0009, lon: 106.8 }, ty = RPT.TYPES.accident;

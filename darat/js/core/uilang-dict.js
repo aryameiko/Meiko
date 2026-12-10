@@ -2243,6 +2243,22 @@
   "{d} ngày",
   "{d} วัน",
   "{d} 天"
+  ],
+  "⛴️ Kapal <b>{a} → {b}</b> ±{t}": [
+  "⛴️ Ship <b>{a} → {b}</b> ±{t}",
+  "⛴️ Kapal <b>{a} → {b}</b> ±{t}",
+  "⛴️ Barko <b>{a} → {b}</b> ±{t}",
+  "⛴️ Tàu <b>{a} → {b}</b> ±{t}",
+  "⛴️ เรือ <b>{a} → {b}</b> ±{t}",
+  "⛴️ 乘船 <b>{a} → {b}</b> 约 {t}"
+  ],
+  "perkiraan, bukan jadwal kapal": [
+  "estimate, not a ship schedule",
+  "anggaran, bukan jadual kapal",
+  "tantiya, hindi iskedyul ng barko",
+  "ước tính, không phải lịch tàu",
+  "ประมาณการ ไม่ใช่ตารางเรือ",
+  "估算，非船期"
   ]
   };
   if (typeof module === 'object' && module.exports) module.exports = D;
