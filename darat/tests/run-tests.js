@@ -122,4 +122,76 @@ t('recent places: newest first, no duplicates, max 12, match, remove', () => {
   assert.equal(RC.remove(l, 0)[0].name, 'P19');
   assert.deepEqual(RC.clean('x'), []); assert.equal(RC.clean([{ name: 'A', lat: 1, lon: 1 }, { name: 'bad' }]).length, 1);
 });
+/* 2.9.0: voice in 7 languages, road reports */
+const LG = require('../js/core/lang.js'), RPT = require('../js/core/reports.js');
+t('step texts in all 7 languages from the step code', () => {
+  const st = { code: 'left', name: 'Jalan Mawar', text: 'Belok kiri ke Jalan Mawar' };
+  assert.equal(LG.stepText('id', st), 'Belok kiri ke Jalan Mawar');
+  assert.equal(LG.stepText('en', st), 'Turn left onto Jalan Mawar');
+  assert.equal(LG.stepText('ms', st), 'Belok kiri ke Jalan Mawar');
+  assert.equal(LG.stepText('tl', st), 'Kumaliwa papunta sa Jalan Mawar');
+  assert.equal(LG.stepText('vi', st), 'Rẽ trái vào Jalan Mawar');
+  assert.equal(LG.stepText('th', st), 'เลี้ยวซ้าย เข้าสู่ Jalan Mawar');
+  assert.equal(LG.stepText('zh', st), '左转进入Jalan Mawar');
+  assert.equal(LG.stepText('en', { code: 'roundabout', exit: 2 }), 'At the roundabout, take the second exit');
+  assert.equal(LG.stepText('en', { code: 'roundabout' }), 'Enter the roundabout');
+  assert.equal(LG.stepText('xx', st), 'Belok kiri ke Jalan Mawar');
+  LG.LANGS.forEach(l => ['start', 'follow2', 'reroute', 'arrived', 'voiceOn', 'rptAhead', 'rptThanks', 'rptStill', 'closedReroute', 'inD', 'then', 'follow'].forEach(k => assert(LG.phrase(l, k).length > 1, l + ' ' + k)));
+  LG.LANGS.forEach(l => LG.REPORT_TYPES.forEach(ty => assert(LG.reportName(l, ty) !== ty, l + ' ' + ty)));
+  assert.equal(LG.distWords(1480, 'zh'), '1.5公里'); assert.equal(LG.distWords(320, 'en'), '300 metres');
+  assert.equal(LG.osrmCode({ maneuver: { type: 'turn', modifier: 'slight left' } }), 'slightL'); assert.equal(LG.osrmCode({ maneuver: { type: 'off ramp', modifier: 'right' } }), 'exitR');
+});
+t('voice phrases follow the app language', () => {
+  const step = { code: 'right', name: 'Jl. A', text: 'Belok kanan ke Jl. A' };
+  assert.equal(V.next({}, 1, 290, 30, step, null, 'en'), 'In 300 metres, turn right onto Jalan A');
+  assert.equal(V.next({}, 1, 290, 30, step, null, 'zh'), '300米后，右转进入Jalan A');
+  assert.equal(V.next({}, 1, 30, 30, step, { code: 'left', distance: 90 }, 'vi'), 'Rẽ phải vào Jalan A, sau đó rẽ trái');
+  assert.equal(V.next({}, 1, 290, 30, step), 'Dalam 300 meter, belok kanan ke Jalan A');
+});
+t('Valhalla steps carry a language-free code and the roundabout exit', () => {
+  const r = G.fromValhalla({ trip: { status: 0, summary: { length: 1, time: 60 }, legs: [{ shape: '_izlhA~rlgdF_{geC~ywl@', maneuvers: [{ type: 26, roundabout_exit_count: 3, street_names: ['X'], length: 1, time: 60, begin_shape_index: 0 }, { type: 4, length: 0, time: 0, begin_shape_index: 1 }] }] } });
+  assert.equal(r.steps[0].code, 'roundabout'); assert.equal(r.steps[0].exit, 3); assert.equal(r.steps[1].code, 'arrive');
+  const u = decodeURIComponent(G.valhallaUrl('https://v', 'car', { lat: 0, lon: 0 }, { lat: 1, lon: 1 }, { avoid: [{ lat: 0.5, lon: 0.5 }] }));
+  assert(/"exclude_locations":\[\{"lat":0.5,"lon":0.5\}\]/.test(u), u);
+});
+t('road reports: same type nearby merges, votes, expiry, reporter can remove, per-sender cap', () => {
+  const S = RPT.create(), H = 3600e3, t0 = 1e12;
+  const a = S.add({ id: 'a'.repeat(16), t: 'accident', lat: -6.2, lon: 106.8, from: 'A', name: 'Ani', at: t0 }, t0);
+  assert(a); assert.equal(S.active(t0).length, 1);
+  S.add({ id: 'b'.repeat(16), t: 'accident', lat: -6.2005, lon: 106.8, from: 'B', at: t0 + 1000 }, t0 + 1000); // 55 m away: same accident
+  assert.equal(S.active(t0 + 1000).length, 1); assert.equal(S.confirms(a), 2);
+  assert.equal(S.active(t0 + 2.5 * H).length, 0, 'expires 2 h after the last confirmation');
+  S.vote({ id: 'a'.repeat(16), v: 1, from: 'C', at: t0 + 1.5 * H });
+  assert.equal(S.active(t0 + 2.5 * H).length, 1, '"masih ada" extends it');
+  S.vote({ id: 'a'.repeat(16), v: -1, from: 'D', at: t0 + 1.6 * H }); assert.equal(S.active(t0 + 1.7 * H).length, 1, 'one "gone" is not enough');
+  S.vote({ id: 'a'.repeat(16), v: -1, from: 'E', at: t0 + 1.6 * H }); assert.equal(S.active(t0 + 1.7 * H).length, 0, 'two "gone" after the last yes removes it');
+  const S2 = RPT.create();
+  S2.vote({ id: 'c'.repeat(16), v: -1, from: 'A', at: t0 + 5 }); // vote before the report
+  S2.add({ id: 'c'.repeat(16), t: 'police', lat: 0, lon: 0, from: 'A', at: t0 }, t0);
+  assert.equal(S2.active(t0 + 10).length, 0, 'the reporter said it is gone');
+  const S3 = RPT.create();
+  for (let i = 0; i < 7; i++) S3.add({ id: ('0' + i).repeat(8), t: 'hazard', lat: i, lon: 0, from: 'Z', at: t0 + i }, t0 + i);
+  assert.equal(S3.active(t0 + 10).length, 5);
+  assert.equal(S3.add({ id: 'zz', t: 'hazard', lat: 0, lon: 0, from: 'Z', at: t0 }), null); assert.equal(S3.add({ id: 'f'.repeat(16), t: 'bomb', lat: 0, lon: 0, from: 'Z', at: t0 }), null);
+  assert.equal(S3.add({ id: 'e'.repeat(16), t: 'police', lat: 0, lon: 0, from: 'Z', at: t0 - 2 * H }, t0), null, 'already expired');
+  assert(/^[0-9a-f]{16}$/.test(RPT.newId()));
+});
+t('road reports on the route add delay and colour; other direction ignored', () => {
+  const at = { lat: -6.2 + 10 * 0.0009, lon: 106.8 }, ty = RPT.TYPES.accident;
+  const e = TR.estimate(R, { probes: [], reports: [Object.assign({ hdg: 0, lvl: ty.lvl, back: ty.back, ahead: ty.ahead, add: ty.add }, at)], rush: false });
+  assert(e.bins.indexOf(2) >= 0 && e.sources.reports === 1 && e.extraSec >= 300, e.extraSec);
+  assert.equal(TR.estimate(R, { reports: [Object.assign({ hdg: 180, lvl: 2, back: 500, add: 5 }, at)], rush: false }).extraSec, 0);
+  assert.equal(TR.estimate(R, { reports: [Object.assign({ lvl: 2, back: 500, add: 5 }, at)], rush: false, fromS: 1500 }).extraSec, 0, 'already passed');
+  const on = RPT.onRoute([Object.assign({ id: 'x', t: 'closed' }, at), { id: 'y', t: 'police', lat: -6.19, lon: 106.81 }], p => TR.project(p, R.geometry.coordinates, TR.cumulative(R.geometry.coordinates)));
+  assert.deepEqual(on.map(o => o.r.id), ['x']);
+});
+t('CUMIE network: road reports and votes pass the sanitizer, junk does not', () => {
+  const r = FL.sanitize({ k: 'rpt', id: 'ab'.repeat(8), t: 'flood', lat: -6.2, lon: 106.8, hdg: 90, name: 'Budi', text: 'x', evil: 1 });
+  assert.deepEqual(r, { k: 'rpt', id: 'ab'.repeat(8), t: 'flood', lat: -6.2, lon: 106.8, hdg: 90, name: 'Budi' });
+  assert.equal(FL.sanitize({ k: 'rpt', id: 'ab'.repeat(8), t: 'party', lat: 0, lon: 0 }), null);
+  assert.equal(FL.sanitize({ k: 'rpt', id: 'xyz', t: 'flood', lat: 0, lon: 0 }), null);
+  assert.equal(FL.sanitize({ k: 'rpt', id: 'ab'.repeat(8), t: 'flood', lat: 99, lon: 0 }), null);
+  assert.deepEqual(FL.sanitize({ k: 'rvote', id: 'ab'.repeat(8), v: -1 }), { k: 'rvote', id: 'ab'.repeat(8), v: -1 });
+  assert.equal(FL.sanitize({ k: 'rvote', id: 'ab'.repeat(8), v: 5 }), null);
+});
 console.log(n + ' tests passed');
