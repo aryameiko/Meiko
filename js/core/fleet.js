@@ -154,7 +154,8 @@
   function sanitize(p) {
     if (!p || typeof p !== 'object') return null;
     var k = p.k;
-    if (k !== 'live' && k !== 'chat' && k !== 'bye' && k !== 'dm' && k !== 'part') return null;
+    if (k !== 'live' && k !== 'chat' && k !== 'bye' && k !== 'dm' && k !== 'part' && k !== 'rpt' && k !== 'rvote') return null;
+    if (k === 'rpt' || k === 'rvote') return sanitizeReport(p);
     if (k === 'dm') return typeof p.c === 'string' && p.c.length < 120000 ? { k: 'dm', c: p.c } : null;
     if (k === 'part') return sanitizePart(p);
     var out = { k: k, name: clean(str(p.name, 40)) || 'Unnamed vessel', callsign: str(p.callsign, 16) };
@@ -177,6 +178,18 @@
     return out;
   }
 
+  /**
+   * CUMIE Darat road reports (2.9.0): { k: 'rpt', id, t, lat, lon, hdg?, name } and votes { k: 'rvote', id, v: 1 | -1 }.
+   * No free text (nothing to type while driving), so only the name goes through the word filter.
+   */
+  var REPORT_TYPES = ['accident', 'police', 'jam', 'flood', 'closed', 'works', 'hazard'];
+  function sanitizeReport(p) {
+    if (typeof p.id !== 'string' || !/^[0-9a-f]{16}$/.test(p.id)) return null;
+    if (p.k === 'rvote') return p.v === 1 || p.v === -1 ? { k: 'rvote', id: p.id, v: p.v } : null;
+    var lat = num(p.lat, -90, 90), lon = num(p.lon, -180, 180);
+    if (REPORT_TYPES.indexOf(p.t) < 0 || lat == null || lon == null) return null;
+    return { k: 'rpt', id: p.id, t: p.t, lat: lat, lon: lon, hdg: num(p.hdg, 0, 360), name: clean(str(p.name, 40)) || 'Unnamed' };
+  }
   function sanitizeAtt(a) {
     if (!a || typeof a !== 'object') return null;
     if (typeof a.fid !== 'string' || !/^[0-9a-f]{16}$/.test(a.fid)) return null;
@@ -274,6 +287,7 @@
           }, function () {});
           return;
         }
+        if ((p.k === 'rpt' || p.k === 'rvote') && ev.kind === KIND_CHAT) { if (o.onReport) o.onReport(Object.assign(base, p, { id: p.id, evId: ev.id })); return; }
         if (p.k === 'part' && ev.kind === KIND_CHAT) { filePiece('g:' + ev.pubkey + ':' + p.fid, ev.pubkey, null, null, p); return; }
         if (p.k === 'chat' && ev.kind === KIND_CHAT) {
           if (o.onChat) o.onChat(Object.assign(base, p, { id: ev.id }));
@@ -338,6 +352,11 @@
           return pr.then(function (r) { minSent = Math.min(minSent, r.sent); if (onProgress) onProgress(i + 1, n); return new Promise(function (res) { setTimeout(res, delay); }); }).then(function () { return part(i + 1); });
         }
         return head.then(function (r) { minSent = r.sent; return part(0); }).then(function () { return { fid: fid, att: att, sent: minSent }; });
+      },
+      /** Road report or vote (CUMIE Darat). ttlS: seconds until relays drop it. Shown here at once too. */
+      sendReport: function (p, ttlS) {
+        var q = sanitize(p); if (!q) return Promise.reject(new Error('Bad report'));
+        return publish(KIND_CHAT, q, ttlS || 3 * 3600).then(function (r) { remember(r.id); if (o.onReport) o.onReport(Object.assign({ from: pub, me: true, at: now() }, q, { evId: r.id })); return r; });
       },
       sendChat: function (text, me) { return publish(KIND_CHAT, Object.assign({}, me, { k: 'chat', text: String(text).slice(0, 500) }), CHAT_TTL_S); },
       status: status,

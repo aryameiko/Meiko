@@ -130,6 +130,8 @@
     var req = { locations: [{ lat: +a.lat.toFixed(6), lon: +a.lon.toFixed(6) }, { lat: +b.lat.toFixed(6), lon: +b.lon.toFixed(6) }],
       costing: c, costing_options: {}, directions_options: { units: 'kilometers', language: 'en-US' } };
     req.costing_options[c] = co;
+    // Reported road closures (2.9.0): Valhalla avoids the roads at these points.
+    if (opts && opts.avoid && opts.avoid.length) req.exclude_locations = opts.avoid.slice(0, 20).map(function (p) { return { lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6) }; });
     return base + '/route?json=' + encodeURIComponent(JSON.stringify(req));
   }
   /** Decode an encoded polyline (precision 6) to [[lon, lat], ...]. */
@@ -179,6 +181,9 @@
       default: return m.instruction || ('Lanjutkan' + on);
     }
   }
+  var VCODE = { 1: 'depart', 2: 'depart', 3: 'depart', 4: 'arrive', 5: 'arriveR', 6: 'arriveL', 7: 'straight', 8: 'straight', 22: 'straight', 9: 'slightR', 10: 'right', 11: 'sharpR',
+    12: 'uturn', 13: 'uturn', 14: 'sharpL', 15: 'left', 16: 'slightL', 17: 'ramp', 18: 'rampR', 19: 'rampL', 20: 'exitR', 21: 'exitL', 23: 'keepR', 24: 'keepL', 25: 'merge', 37: 'merge', 38: 'merge',
+    26: 'roundabout', 27: 'exitRoundabout', 28: 'ferry', 29: 'ferryOff' };
   /** Convert a Valhalla response to the route shape the app uses. */
   function fromValhalla(j) {
     var trip = j && j.trip; if (!trip || trip.status !== 0 || !trip.legs || !trip.legs[0]) return null;
@@ -187,7 +192,8 @@
       var isFerry = m.type === 28 || m.travel_type === 'ferry' || !!m.ferry; if (isFerry) ferry = true;
       if (m.toll) { toll += m.length * 1000; if (!prev) stretches++; } prev = !!m.toll;
       var loc = coords[Math.min(m.begin_shape_index || 0, coords.length - 1)];
-      return { distance: m.length * 1000, duration: m.time, name: (m.street_names || [])[0] || '', toll: !!m.toll, ferry: isFerry,
+      return { distance: m.length * 1000, duration: m.time, name: (m.street_names || [])[0] || (m.begin_street_names || [])[0] || '', toll: !!m.toll, ferry: isFerry,
+        code: VCODE[m.type] || 'cont', exit: m.roundabout_exit_count || 0,
         maneuver: { location: loc, vtype: m.type }, text: valhallaText(m) };
     });
     return { geometry: { type: 'LineString', coordinates: coords }, distance: trip.summary.length * 1000, duration: trip.summary.time, steps: steps,

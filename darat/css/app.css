@@ -233,3 +233,21 @@ a.btn { text-decoration: none; }
 .nav-banner .nb-acts { gap: 12px; flex: none; }
 .nav-banner .nb-acts .link { white-space: nowrap; }
 .nav-banner .nb-sub { gap: 8px; }
+
+/* 2.9.0: road reports */
+.fab.report { background: #ff9f1a; font-size: 24px; }
+.rpt-mk { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; background: #fff4e5; box-shadow: 0 2px 6px rgba(0,0,0,.35); font-size: 18px; display: grid; place-items: center; padding: 0; cursor: pointer; }
+.rpt-mk.old { opacity: .7; }
+.rgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 4px; }
+.rbtn { min-height: 76px; border: 0; border-radius: 16px; background: rgba(255,159,26,.14); color: var(--fg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 15px; }
+.rbtn span { font-size: 30px; line-height: 1; }
+.rbtn[data-t="closed"], .rbtn[data-t="accident"] { background: rgba(217,48,37,.12); }
+.rhead { display: flex; gap: 12px; align-items: center; }
+.ric { font-size: 30px; }
+.btn.big { min-height: 56px; font-size: 17px; flex: 1; border-radius: 16px; }
+.row.votes { gap: 10px; }
+.toll.rp { background: rgba(217,48,37,.10); }
+.ask-card { position: fixed; left: 10px; right: 10px; bottom: calc(24px + var(--sb)); z-index: 8; background: var(--card); color: var(--fg); border-radius: 18px; box-shadow: var(--shadow); padding: 14px; border-top: 5px solid #ff9f1a; }
+.ask-card #askText { font-size: 19px; display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+.ask-card .row { display: flex; gap: 10px; }
+body.asking .toast { bottom: calc(190px + var(--sb)); }

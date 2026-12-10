@@ -17,7 +17,7 @@
   <link rel="apple-touch-icon" sizes="167x167" href="../assets/icons/apple-touch-icon-167.png?v=2.2.1">
   <link rel="apple-touch-icon" sizes="152x152" href="../assets/icons/apple-touch-icon-152.png?v=2.2.1">
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
-  <link rel="stylesheet" href="css/app.css?v=2.8.1">
+  <link rel="stylesheet" href="css/app.css?v=2.9.0">
 </head>
 <body>
   <div id="map" aria-label="Peta"></div>
@@ -47,12 +47,14 @@
 
   <div class="fabs">
     <button id="btnPeople" class="chip" aria-label="Orang online">👥 <span id="peopleN">0</span> online</button>
+    <button id="btnReport" class="fab report" aria-label="Laporkan kondisi jalan" title="Laporkan kondisi jalan">⚠️</button>
     <button id="btnChat" class="fab" aria-label="Obrolan">💬<span id="chatBadge" class="badge" hidden></span></button>
     <button id="btnRecenter" class="chip recenter" hidden aria-label="Kembali ke posisi saya">➤ Kembali ke posisi</button>
     <button id="btnLocate" class="fab" aria-label="Lokasi saya">◎</button>
   </div>
   <div id="netState" class="net" hidden></div>
   <div id="speedo" class="speedo" hidden aria-live="off"><b id="spdV">0</b><span>km/j</span><small id="spdT"></small></div>
+ <div id="askCard" class="ask-card" hidden role="dialog" aria-live="assertive"><div id="askText"></div><div class="row"><button id="askYes" class="btn primary big">👍 Masih ada</button><button id="askNo" class="btn big">👎 Sudah tidak ada</button></div></div>
   <div id="alertCard" class="alert-card" hidden role="status"><div id="alertText"></div><button id="alertOk" class="btn">OK</button></div>
 
   <section id="sheet" class="sheet" hidden aria-live="polite">
@@ -66,14 +68,16 @@
 
   <script src="vendor/maplibre/maplibre-gl-csp.js"></script>
   <script src="../js/vendor/nostr-crypto.js"></script>
-  <script src="js/account.js?v=2.8.1"></script>
-  <script src="js/core/geo.js?v=2.8.1"></script>
-  <script src="../js/core/fleet.js?v=2.8.1"></script>
-  <script src="../js/core/avatar.js?v=2.8.1"></script>
-  <script src="js/core/drive.js?v=2.8.1"></script>
-  <script src="js/core/voice.js?v=2.8.1"></script>
-  <script src="js/core/traffic.js?v=2.8.1"></script>
-  <script src="js/core/recent.js?v=2.8.1"></script>
-  <script src="js/app.js?v=2.8.1"></script>
+  <script src="js/account.js?v=2.9.0"></script>
+  <script src="js/core/geo.js?v=2.9.0"></script>
+  <script src="../js/core/fleet.js?v=2.9.0"></script>
+  <script src="../js/core/avatar.js?v=2.9.0"></script>
+  <script src="js/core/drive.js?v=2.9.0"></script>
+  <script src="js/core/lang.js?v=2.9.0"></script>
+  <script src="js/core/reports.js?v=2.9.0"></script>
+  <script src="js/core/voice.js?v=2.9.0"></script>
+  <script src="js/core/traffic.js?v=2.9.0"></script>
+  <script src="js/core/recent.js?v=2.9.0"></script>
+  <script src="js/app.js?v=2.9.0"></script>
 </body>
 </html>

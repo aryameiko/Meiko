@@ -5,6 +5,7 @@
  *     "Terjebak macet"): red when crawling, orange when slow. Your own speed counts the same way while navigating.
  *  2. Weekday rush hours (06.30–09.30 and 16.00–19.30, phone's local time) on town main roads: orange.
  *     A CUMIE user moving freely on such a stretch removes the orange there.
+ *  3. Road reports from CUMIE users (accident, jam, flood, police, roadworks) colour the road before them and add minutes.
  * Levels: 0 = lancar, 1 = padat (orange), 2 = macet (red). Works in Node for the tests.
  */
 (function (root, factory) {
@@ -92,7 +93,17 @@
       if (L) { mark(pr.s, 250, 150, L, 'crowd'); sources.crowd++; }
       else if (p.spd >= exp * 0.7) mark(pr.s, 300, 300, 0, 'clear');
     });
-    var jam = 0, extra = 0;
+    // 3. road reports from CUMIE users (2.9.0): { lat, lon, hdg, lvl, back, ahead, add (minutes) }
+    var addMin = 0; sources.reports = 0;
+    (input.reports || []).forEach(function (r) {
+      if (!r || typeof r.lat !== 'number') return;
+      var pr = project(r, coords, cum); if (pr.d > 40) return;
+      if (r.hdg != null && angDiff(r.hdg, pr.brg) > 60) return;
+      if (input.fromS != null && pr.s < input.fromS - 30) return; // already passed
+      if (r.lvl) mark(pr.s, r.back || 0, r.ahead || 0, r.lvl, 'crowd');
+      addMin += r.add || 0; sources.reports++;
+    });
+    var jam = 0, extra = addMin * 60;
     for (i = 0; i < n; i++) if (lvl[i]) {
       var len = Math.min(BIN, total - i * BIN), e2 = sp((i + 0.5) * BIN), kmh = e2 && e2.kmh || 30;
       jam += len; extra += len / (kmh / 3.6) * ((src[i] === 'rush' ? RUSH_FACTOR : FACTOR[lvl[i]]) - 1);
