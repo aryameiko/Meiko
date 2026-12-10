@@ -130,6 +130,25 @@
   /* Control characters, and invisible direction / zero-width marks that can disguise a name or a file
    * extension (e.g. "photo\u202Egpj.apk" shows as "photokpa.jpg"). */
   function str(v, max) { return typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').trim().slice(0, max) : ''; }
+  /*
+   * Word filter (2.7.0, App Store 1.2 / Google Play UGC): crude, sexual and hateful words in names and chat text are
+   * masked with ••• for everyone. Whole words only (Indonesian, Malay and English), with simple disguises
+   * (repeated letters, digits for letters, dots between letters) so "k.o.n.t.o.l" or "fuuuck" are caught too.
+   * Ordinary words that only contain one of these (e.g. "Pasuruan", "assessment") are left alone.
+   */
+  var BAD = ['kontol', 'memek', 'ngentot', 'ngentod', 'entot', 'ngewe', 'jembut', 'pepek', 'peler', 'pukimak', 'puki', 'kimak',
+    'cibai', 'lonte', 'pelacur', 'perek', 'sundal', 'jablay', 'bokep', 'colmek', 'coli', 'toket', 'sange', 'bangsat', 'bajingan',
+    'keparat', 'jancok', 'jancuk', 'dancok', 'bencong', 'pantek', 'kampret', 'tolol', 'goblok', 'idiot',
+    'fuck', 'fucker', 'fucking', 'motherfucker', 'shit', 'bullshit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'asshole',
+    'bastard', 'whore', 'slut', 'porn', 'porno', 'nigger', 'nigga', 'faggot', 'retard'];
+  var LEET = { a: 'a4@', e: 'e3', i: 'i1!', o: 'o0', s: 's5$', t: 't7', g: 'g9', u: 'uv' };
+  var BAD_RE = new RegExp('(^|[^\\p{L}\\p{N}])(' + BAD.map(function (w) {
+    return w.split('').map(function (ch) { var c = LEET[ch] ? '[' + LEET[ch].replace('$', '\\$') + ']' : ch; return c + '+'; }).join('[.\\-_* ]?') + '(?:s|es|ed|ing|in|nya|lah|an)?[0-9]*';
+  }).join('|') + ')(?=$|[^\\p{L}\\p{N}])', 'giu');
+  function clean(t) {
+    if (typeof t !== 'string' || !t) return t;
+    return t.replace(BAD_RE, function (m, pre, w) { return pre + '•••'; });
+  }
   function num(v, lo, hi) { return typeof v === 'number' && isFinite(v) && v >= lo && v <= hi ? v : null; }
   function colour(v) { return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : null; }
   function sanitize(p) {
@@ -138,14 +157,14 @@
     if (k !== 'live' && k !== 'chat' && k !== 'bye' && k !== 'dm' && k !== 'part') return null;
     if (k === 'dm') return typeof p.c === 'string' && p.c.length < 120000 ? { k: 'dm', c: p.c } : null;
     if (k === 'part') return sanitizePart(p);
-    var out = { k: k, name: str(p.name, 40) || 'Unnamed vessel', callsign: str(p.callsign, 16) };
+    var out = { k: k, name: clean(str(p.name, 40)) || 'Unnamed vessel', callsign: str(p.callsign, 16) };
     // Country (ISO 3166-1 alpha-2) and app language the sender chose, so others know which language to use.
     out.cc = typeof p.cc === 'string' && /^[A-Z]{2}$/.test(p.cc) && p.cc !== 'ZZ' ? p.cc : '';
     out.lang = typeof p.lang === 'string' && /^[a-z]{2,3}$/.test(p.lang) ? p.lang : '';
     var v = p.v && typeof p.v === 'object' ? p.v : null;
     out.vessel = v && VESSEL_TYPES.indexOf(v.type) >= 0 ? { type: v.type, h: colour(v.h), s: colour(v.s), a: colour(v.a) }
       : v && v.type === 'animal' && ANIMALS.indexOf(v.e) >= 0 ? { type: 'animal', e: v.e, h: colour(v.h) } : null;
-    if (k === 'chat') { out.text = str(p.text, 500); out.att = sanitizeAtt(p.att); if (!out.text && !out.att) return null; }
+    if (k === 'chat') { out.text = clean(str(p.text, 500)); out.att = sanitizeAtt(p.att); if (!out.text && !out.att) return null; }
     if (k === 'live') {
       var ns = num(p.ns, 0, 99); out.ns = ns != null && ns % 1 === 0 && navStatus(ns) ? ns : null;
       // sh: the sender's "share my position" switch (2.6.3+). true + no pos = waiting for GPS, false = hidden on purpose.
@@ -331,5 +350,5 @@
   }
 
   return { PUBLIC_CODE: PUBLIC_CODE, KIND_LIVE: KIND_LIVE, KIND_CHAT: KIND_CHAT, NAV_STATUS: NAV_STATUS, navStatus: navStatus, CHUNK: CHUNK, MAX_FILE: MAX_FILE, DEFAULT_RELAYS: DEFAULT_RELAYS, normCode: normCode, codeOk: codeOk, newCode: newCode,
-    deriveRoom: deriveRoom, pairKey: pairKey, safetyCode: safetyCode, shortId: shortId, encrypt: encrypt, decrypt: decrypt, signEvent: signEvent, verifyEvent: verifyEvent, sanitize: sanitize, createClient: createClient };
+    deriveRoom: deriveRoom, pairKey: pairKey, safetyCode: safetyCode, shortId: shortId, encrypt: encrypt, decrypt: decrypt, signEvent: signEvent, verifyEvent: verifyEvent, sanitize: sanitize, clean: clean, createClient: createClient };
 });

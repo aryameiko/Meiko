@@ -164,8 +164,14 @@
         var k = d && d.fields && d.fields.key && d.fields.key.stringValue;
         if (typeof k !== 'string' || k.length < 16) throw new Error('The public network is not set up yet. Please tell the app owner.');
         MEIKO.storage.set('fleetKey', { k: k, uid: p && p.uid, at: Date.now() });
+        /* Moderation (2.7.0): device IDs the CUMIE team banned after reports (field "banned", a list of 64-hex
+           device IDs). Every CUMIE app hides their positions and messages; a banned device cannot join. */
+        var b = d.fields.banned && d.fields.banned.arrayValue && d.fields.banned.arrayValue.values;
+        MEIKO.storage.set('fleetBanned', { ids: (Array.isArray(b) ? b : []).map(function (x) { return x && x.stringValue; }).filter(function (x) { return /^[0-9a-f]{64}$/.test(x || ''); }).slice(0, 5000), at: Date.now() });
         return k;
       }).catch(function (e) {
+        /* An account the team disabled (Firebase console) loses the key on this device too. */
+        if (e && /user-disabled|user-not-found|USER_DISABLED/i.test((e.code || '') + ' ' + (e.message || ''))) { MEIKO.storage.remove('fleetKey'); throw new Error('This CUMIE account has been disabled for breaking the Terms of Use.'); }
         if (mine) return mine; // offline or a hiccup: keep using the last key
         throw e && e.message && !/Failed to fetch|NetworkError|Load failed/i.test(e.message) ? e : new Error('No internet connection: the public network needs internet the first time.');
       });
@@ -209,6 +215,26 @@
         });
       }
       return page('', 0);
+    },
+    /** Device IDs banned by the CUMIE team (from config/fleet, refreshed with the network key). */
+    banned: function () { var b = MEIKO.storage.get('fleetBanned', null); return b && Array.isArray(b.ids) ? b.ids : []; },
+    /**
+     * Report a person in Chat to the CUMIE team (2.7.0, Google Play UGC / App Store 1.2 / Permenkominfo 5/2020).
+     * Writes a new document in Firestore reports/ that only the owner can read (security rules). r = { target
+     * (64-hex device ID), name, reason, note, evidence (recent messages of that person, text only) }.
+     */
+    report: function (r) {
+      var p = profile(); if (!p || !p.uid || active !== 'firebase') return Promise.reject(new Error('Sign in to send a report.'));
+      var s = function (v, n) { return { stringValue: String(v || '').slice(0, n) }; };
+      var body = { fields: {
+        reporter: s(p.uid, 128), target: s(r.target, 64), targetName: s(r.name, 40), reason: s(r.reason, 20), note: s(r.note, 500),
+        evidence: s(r.evidence, 3000), app: s(MEIKO.VERSION || '', 20), createdAt: { timestampValue: new Date().toISOString() }
+      } };
+      var slow = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, 25000); });
+      return Promise.race([fsFetch('reports', { method: 'POST', body: JSON.stringify(body) }), slow]).then(function (res) {
+        if (!res.ok) throw new Error(res.status === 403 || res.status === 404 ? 'Reports cannot be received yet. Please try again later.' : 'The report could not be sent (HTTP ' + res.status + ').');
+        return true;
+      }, function (e) { throw new Error(/Failed to fetch|NetworkError|Load failed/i.test(e && e.message || '') ? 'No internet connection. Try again when you are online.' : (e && e.message === 'signed-out' ? 'Sign in to send a report.' : 'The report could not be sent.')); });
     },
     /** Record agreement to the Privacy Policy and Terms ({ v, at, age18 }). */
     setConsent: function (c) { return save({ consent: c }); },

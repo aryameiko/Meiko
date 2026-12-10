@@ -77,6 +77,15 @@ module.exports = function run(test) {
     assert.ok(fleet.verifyEvent(nc, ev));
     assert.ok(!fleet.verifyEvent(nc, Object.assign({}, ev, { content: 'abd' })));
   });
+  t('Fleet: word filter hides rude words in names and chat, leaves ordinary words alone', function () {
+    assert.strictEqual(fleet.clean('dasar kontol lu'), 'dasar ••• lu');
+    assert.strictEqual(fleet.clean('K.O.N.T.O.L'), '•••');
+    assert.strictEqual(fleet.clean('fuuuck you'), '••• you');
+    assert.strictEqual(fleet.clean('b4ngsat!'), '•••!');
+    assert.strictEqual(fleet.clean('Pasuruan assessment Pukul Dickson Cocktail 2024'), 'Pasuruan assessment Pukul Dickson Cocktail 2024');
+    var q = fleet.sanitize({ k: 'chat', text: 'halo memek', name: 'Si Bangsat' });
+    assert.strictEqual(q.text, 'halo •••'); assert.strictEqual(q.name, 'Si •••');
+  });
   t('Fleet: untrusted payloads are cleaned (bad colours, types, ranges, long text)', function () {
     var p = fleet.sanitize({ k: 'live', name: 'A\u0000B' + 'x'.repeat(80), v: { type: 'cargo', h: 'red"><script>', s: '#ffffff', a: '#000000' }, pos: { lat: 95, lon: 10 } });
     assert.strictEqual(p.name.length, 40); assert.strictEqual(p.name.indexOf('\u0000'), -1);

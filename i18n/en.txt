@@ -1659,3 +1659,38 @@ Using a phone while driving breaks Law No. 22 of 2009 (UU LLAJ), Article 106(1):
 CUMIE only reminds you and does not block Chat. If you keep using it while driving, the risk is your own responsibility.
 I understand
 I'm a passenger
+I am 18 or older and I agree to the CUMIE
+Everyone signed in to CUMIE joins it automatically, so people who are online see each other without a code, on land and at sea. Anyone using CUMIE can see the nickname, avatar, status and (only if you share it) position of the people in it. Your position is shared only if you switch on
+is one chat room for everyone, no code: join it under Chat. It is not private. Rude words are hidden automatically; tap a name to
+someone. The CUMIE team reviews reports within 24 hours and removes people who break the rules.
+Block hides this person and their messages on this phone. Report sends their ID and recent messages to the CUMIE team, who can remove them for everyone.
+Open to every CUMIE user, no code. Not private: be polite. Tap a name to block or report someone; the CUMIE team reviews reports within 24 hours.
+Show your position to other CUMIE users?
+If you agree, all CUMIE users who are online see your position, direction, speed, nickname, status and avatar on the land and sea maps and in Chat, updated every 30 seconds while CUMIE is open.
+Your position is not shared until you choose. You can still see the others and use Chat if you say no. Do not share it at home if you do not want others to know where you live.
+You can change this at any time in Chat → Share my position. Your email is never shown. See the
+Don't share
+Your position is shared. Switch it off in Chat at any time.
+Your position is not shared. You still see the other users.
+This device was removed from the public network for breaking the CUMIE Terms of Use.
+This CUMIE account has been disabled for breaking the Terms of Use.
+Report this person
+The CUMIE team reviews every report within 24 hours. People who break the Terms of Use are removed from Chat and the maps for everyone.
+Spam or advertising
+Harassment or threats
+Sexual or indecent content
+Hate speech (ethnicity, religion, race)
+Fraud or scam
+Pretends to be someone else
+Danger to a child
+Something else
+What happened? (optional)
+Also block this person on this phone
+The report contains this person's ID, name and their last messages you received (text only), plus your account ID so the team can follow up. Your position is not sent. In an emergency call 112.
+Send report
+Thank you. Your report was sent to the CUMIE team.
+Report on GitHub instead
+Sign in to send a report.
+Reports cannot be received yet. Please try again later.
+The report could not be sent.
+No internet connection. Try again when you are online.

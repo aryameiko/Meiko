@@ -53,7 +53,12 @@
   function setFcfg(patch) { mset('fleet', Object.assign(fcfg(), patch)); }
   function myAv() { return AV.normalize(mget('vessel', null)) || { type: 'animal', e: '🦑', h: '#0e7c86', s: '#FFFFFF', a: '#FFFFFF' }; }
   function myName() { var c = fcfg(), a = window.CUMIE_ACCOUNT; return clean(c.name || (a && a.nickname) || 'Tanpa nama', 40); }
-  function isBlocked(k) { var b = fcfg().blocked; return Array.isArray(b) && b.indexOf(k) >= 0; }
+  function isBlocked(k) { var b = fcfg().blocked; return (Array.isArray(b) && b.indexOf(k) >= 0) || isBanned(k); }
+  /** Removed by the CUMIE team after reports (list saved by the main app together with the network key). */
+  function isBanned(k) { var b = mget('fleetBanned', null); return !!k && !!b && Array.isArray(b.ids) && b.ids.indexOf(k) >= 0; }
+  /* Position sharing needs the person's own yes (2.7.0). Same question version (shareV 2) as the main app. */
+  var SHARE_V = 2;
+  if ((fcfg().shareV || 0) < SHARE_V && fcfg().share) setFcfg({ share: false });
   function hhmm(ms) { var d = new Date(ms); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function debounce(fn, ms) { var t; return function () { var a = arguments, s = this; clearTimeout(t); t = setTimeout(function () { fn.apply(s, a); }, ms); }; }
   function fetchJSON(url, ms) {
@@ -563,7 +568,7 @@
     $('fSave').onclick = function () {
       var wasOff = !!fcfg().publicOff, off = $('fOff').checked;
       profile = { spdLim: +$('fSpd').value, restMin: +$('fRest').value, veh: $('fVeh').value, gol: /^g\d$/.test($('fVeh').value) ? +$('fVeh').value.slice(1) : (pr.gol || 1) };
-      set('profile', profile); setFcfg({ share: $('fShare').checked, shareAsked: true, publicOff: off, ns: $('fNs').value === '' ? null : +$('fNs').value }); closeModal();
+      set('profile', profile); setFcfg({ share: $('fShare').checked, shareAsked: true, shareV: SHARE_V, publicOff: off, ns: $('fNs').value === '' ? null : +$('fNs').value }); closeModal();
       mode = VEH_MODE[profile.veh] || 'car'; set('mode', mode); wireModes(); drive.set('speedLimit', profile.spdLim); drive.set('restAfterMin', profile.restMin);
       if (off && client) { sendBye(); client.stop(); client = null; peers = {}; renderPeers(); netNote('Mode tidak terlihat'); }
       else if (!off && (wasOff || !client)) startLive();
@@ -576,12 +581,13 @@
       location.reload();
     };
   }
-  /** First visit: positions are shared by default (like CUMIE Laut); say so once and offer to hide. */
+  /** Ask before anything is shared: nothing is sent until the person taps "Tampilkan posisi saya". */
   function shareNotice() {
     openModal('<h1>CUMIE Darat 🚗</h1><p class="sub">Peta jalan, rute, dan posisi semua pengguna CUMIE yang sedang online, di darat maupun di laut.</p>' +
-      '<div class="warn">Posisi Anda terlihat oleh semua pengguna CUMIE yang online. Jangan tampilkan posisi saat di rumah jika tidak ingin alamat Anda diketahui orang lain. Bisa diubah kapan saja lewat tombol avatar.</div>' +
-      '<div class="row"><button class="btn primary" id="snShow">Tampilkan posisi saya</button><button class="btn" id="snHide">Sembunyikan posisi saya</button></div>');
-    function done(share) { setFcfg({ share: share, shareAsked: true }); closeModal(); sendLive(); }
+      '<p><b>Tampilkan posisi Anda kepada pengguna CUMIE lain?</b></p>' +
+      '<div class="warn">Jika Anda setuju, posisi, arah, kecepatan, nama panggilan, status, dan avatar Anda terlihat oleh semua pengguna CUMIE yang online (darat dan laut), diperbarui tiap 30 detik selama CUMIE terbuka. Posisi Anda <b>belum dibagikan</b> sampai Anda memilih. Jangan tampilkan posisi saat di rumah jika tidak ingin alamat Anda diketahui orang lain. Bisa diubah kapan saja lewat tombol avatar. Lihat <a href="../privacy.html" target="_blank" rel="noopener">Kebijakan Privasi</a>.</div>' +
+      '<div class="row"><button class="btn primary" id="snShow">Tampilkan posisi saya</button><button class="btn" id="snHide">Jangan tampilkan</button></div>');
+    function done(share) { setFcfg({ share: share, shareAsked: true, shareV: SHARE_V }); closeModal(); sendLive(); }
     $('snShow').onclick = function () { done(true); };
     $('snHide').onclick = function () { done(false); };
   }
@@ -614,6 +620,7 @@
       onLive: onLive, onChat: function () {}, onDM: onDM, onStatus: updateNet
     });
     myPub = client.pubkey;
+    if (isBanned(myPub)) { client = null; netNote('Perangkat ini dikeluarkan dari jaringan CUMIE karena melanggar Syarat Penggunaan.'); return; }
     client.start().then(function () { setTimeout(sendLive, 1500); }, function () { client = null; });
   }
   function meInfo() {
@@ -733,13 +740,18 @@
     openSheet('<div class="row" style="align-items:center">' + avHTML(p.av, 'lg') + '<div><h2>' + esc(p.name) + '</h2><div class="sub" style="margin:0"><span class="dot' + (online ? '' : ' off') + '"></span>' + (online ? 'Online · ' + G.ago(p.at) : 'Offline') + ' · ID ' + esc(FL.shortId(k)) + '</div></div></div>' +
       '<div class="sub">' + (nsText(p.ns) ? '<b>' + esc(nsText(p.ns)) + '</b> · ' : '') + esc(d) + (p.pos && p.pos.spd ? ' · ' + Math.round(p.pos.spd) + ' km/j' : '') + '</div>' +
       '<div class="row"><button class="btn primary" id="psChat">💬 Chat</button>' + (p.pos ? '<button class="btn" id="psShow">📍 Lihat</button><button class="btn" id="psRoute">🧭 Rute ke sini</button>' : '') + '</div>' +
-      '<div class="row"><button class="btn danger" id="psBlock">🚫 Blokir</button></div>', 'person');
+      '<div class="row"><button class="btn danger" id="psBlock">🚫 Blokir</button><button class="btn" id="psReport">🚩 Laporkan</button></div>' +
+      '<p class="note">Laporkan jika orang ini mengganggu, mengancam, menipu, atau mengirim konten tidak pantas. Tim CUMIE meninjau setiap laporan paling lambat 24 jam.</p>', 'person');
     $('psChat').onclick = function () { goChat(k); };
     if (p.pos) {
       $('psShow').onclick = function () { map.flyTo({ center: [p.pos.lon, p.pos.lat], zoom: Math.max(map.getZoom(), 16) }); };
       $('psRoute').onclick = function () { routeTo({ lat: p.pos.lat, lon: p.pos.lon, name: p.name, peer: k }); };
       if (!refresh) map.easeTo({ center: [p.pos.lon, p.pos.lat] });
     }
+    $('psReport').onclick = function () {
+      try { sessionStorage.setItem('cumie:report', JSON.stringify({ id: k, name: p.name })); } catch (e) {}
+      location.href = '../#/t/fleet';
+    };
     $('psBlock').onclick = function () {
       if (!confirm('Blokir ' + p.name + '? Posisi dan pesannya tidak akan tampil lagi di HP ini.')) return;
       var b = fcfg().blocked; b = Array.isArray(b) ? b : []; if (b.indexOf(k) < 0) b.push(k); setFcfg({ blocked: b });
@@ -770,7 +782,7 @@
   /* ---------------- boot ---------------- */
   function boot() { renderMeBtn(); startGPS(); startLive(); }
   boot();
-  if (!fcfg().shareAsked) shareNotice();
+  if ((fcfg().shareV || 0) < SHARE_V) shareNotice();
   /* A route asked for by another CUMIE page (Ibadah → nearby places of worship): read once, then forget it. */
   (function () {
     var r = null; try { r = JSON.parse(sessionStorage.getItem('cumie:route') || 'null'); sessionStorage.removeItem('cumie:route'); } catch (e) { r = null; }

@@ -29,10 +29,27 @@
   }
   function joinPublic() {
     pubTry = Date.now();
-    return loadPub().then(join, function (e) { pubErr = e.message; emit('all'); throw e; });
+    return loadPub().then(join, function (e) { pubErr = e.message; emit('all'); throw e; }).then(function (r) {
+      if (st.client && banned(st.client.pubkey)) {
+        leave(true); saveCfg({ publicOff: true });
+        pubErr = 'This device was removed from the public network for breaking the CUMIE Terms of Use.'; emit('all');
+        throw new Error(pubErr);
+      }
+      return r;
+    });
   }
   /** Vessels this user blocked: their messages are dropped and they are hidden from the map and list. */
-  function blocked(id) { var b = cfg().blocked; return Array.isArray(b) && b.indexOf(id) >= 0; }
+  function blocked(id) { var b = cfg().blocked; return (Array.isArray(b) && b.indexOf(id) >= 0) || banned(id); }
+  /** Banned by the CUMIE team after reports (list comes with the network key): hidden for everyone. */
+  function banned(id) { var b = MEIKO.auth && MEIKO.auth.banned ? MEIKO.auth.banned() : []; return !!id && b.indexOf(id) >= 0; }
+  /**
+   * Position sharing needs the person's own clear yes (2.7.0, Google Play "prominent disclosure" and UU PDP
+   * explicit consent). SHARE_V is the version of that question; anyone who has not answered it is not shared
+   * until they choose, even if an older CUMIE switched sharing on by default.
+   */
+  var SHARE_V = 2;
+  function shareAnswered() { return (cfg().shareV || 0) >= SHARE_V; }
+  if (!shareAnswered() && cfg().share) MEIKO.storage.set(KEY, Object.assign(cfg(), { share: false }));
   function setBlocked(id, on) {
     var b = (cfg().blocked || []).filter(function (x) { return x !== id; }); if (on) b.push(id);
     saveCfg({ blocked: b.slice(-500) });
@@ -350,7 +367,7 @@
     if (!silent) { saveCfg(was === PUB ? { publicOff: true } : { joined: false }); emit('all'); }
   }
   function setShare(on) {
-    saveCfg({ share: !!on, shareAsked: true });
+    saveCfg({ share: !!on, shareAsked: true, shareV: SHARE_V });
     if (on) ensureGps(); else gpsOff(); // stop the GPS again when sharing is switched off (saves battery)
     beat(); emit('status');
   }
@@ -391,26 +408,58 @@
       var old = st.code; pubCheck = Date.now();
       loadPub(true).then(function (code) { if (code !== old && st.code === old) { leave(true); join(code).catch(function () {}); } }, function () {});
     }
-    if (!cfg().shareAsked) shareNotice();
+    if (!shareAnswered() && !st.shareLater) shareNotice();
   }
   /**
-   * Position sharing is on by default in the public fleet (Meiko's decision, 2026-11-24), covered by the updated
-   * Privacy Policy. The first time, say so clearly and offer a one-tap way to hide the position.
+   * Ask once, before anything is sent: share my position with everyone in CUMIE, or not. Nothing is shared until
+   * the person taps "Share my position". Closing the sheet without choosing keeps it off and asks again next time.
    */
   function shareNotice() {
     if (st.noticing || document.querySelector('.sheet-backdrop')) return;
     st.noticing = true;
-    setShare(true);
-    ui.sheet({ title: 'Your position is visible on the map', html:
-      '<p>All CUMIE users who are online see each other automatically on the land and sea maps and in Chat, without a group code.</p>' +
-      '<p>Other users see your position, direction, speed, nickname, status and avatar, updated every 30 seconds while CUMIE is open. Your email is never shown.</p>' +
-      '<p class="small muted">You can hide your position at any time in Chat → Share my position. Private chats are end-to-end encrypted. See the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>' +
-      '<div class="actions"><button class="btn btn-primary" data-ok>' + icon('i-check') + 'Got it</button><button class="btn btn-ghost" data-hide>Hide my position</button></div>',
+    var chose = false;
+    ui.sheet({ title: 'Show your position to other CUMIE users?', html:
+      '<p>If you agree, all CUMIE users who are online see your position, direction, speed, nickname, status and avatar on the land and sea maps and in Chat, updated every 30 seconds while CUMIE is open.</p>' +
+      '<p>Your position is not shared until you choose. You can still see the others and use Chat if you say no. Do not share it at home if you do not want others to know where you live.</p>' +
+      '<p class="small muted">You can change this at any time in Chat → Share my position. Your email is never shown. See the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>' +
+      '<div class="actions"><button class="btn btn-primary" data-ok>' + icon('i-check') + 'Share my position</button><button class="btn btn-ghost" data-hide>Don\'t share</button></div>',
       onMount: function (body, close) {
-        ui.$('[data-ok]', body).addEventListener('click', function () { close(); });
-        ui.$('[data-hide]', body).addEventListener('click', function () { close(); setShare(false); ui.toast('Your position is hidden. You still see the other users.'); });
+        ui.$('[data-ok]', body).addEventListener('click', function () { chose = true; close(); setShare(true); ui.toast('Your position is shared. Switch it off in Chat at any time.'); });
+        ui.$('[data-hide]', body).addEventListener('click', function () { chose = true; close(); setShare(false); ui.toast('Your position is not shared. You still see the other users.'); });
       },
-      onClose: function () { st.noticing = false; saveCfg({ shareAsked: true }); } });
+      onClose: function () { st.noticing = false; if (!chose) st.shareLater = true; } });
+  }
+  /** Report a person to the CUMIE team (stored in Firestore, read only by the owner). Optionally block them too. */
+  var REASONS = [['spam', 'Spam or advertising'], ['harass', 'Harassment or threats'], ['sexual', 'Sexual or indecent content'], ['hate', 'Hate speech (ethnicity, religion, race)'], ['fraud', 'Fraud or scam'], ['fake', 'Pretends to be someone else'], ['child', 'Danger to a child'], ['other', 'Something else']];
+  function reportSheet(id, name) {
+    if (!/^[0-9a-f]{64}$/.test(String(id || ''))) return;
+    name = name || peerName(id);
+    var ev = st.chat.filter(function (m) { return m.from === id; }).slice(-5).concat((st.dm[id] || []).filter(function (m) { return !m.me; }).slice(-5))
+      .map(function (m) { return new Date(m.at).toISOString().slice(0, 16) + ' ' + (m.text || (m.att ? '[file ' + (m.att.name || '') + ']' : '')); }).join('\n');
+    ui.sheet({ title: 'Report this person', html:
+      '<p><b translate="no">' + esc(name) + '</b> <small class="muted">ID ' + esc(C.fleet.shortId(id)) + '</small></p>' +
+      '<p class="small">The CUMIE team reviews every report within 24 hours. People who break the Terms of Use are removed from Chat and the maps for everyone.</p>' +
+      '<div class="form-gap">' + REASONS.map(function (r, i) { return '<label class="legal-check"><input type="radio" name="rp-reason" value="' + r[0] + '"' + (i ? '' : ' checked') + '> <span>' + esc(r[1]) + '</span></label>'; }).join('') + '</div>' +
+      '<label class="field"><span>What happened? (optional)</span><textarea data-rp-note rows="3" maxlength="500"></textarea></label>' +
+      '<label class="legal-check"><input type="checkbox" data-rp-block checked> <span>Also block this person on this phone</span></label>' +
+      '<p class="small muted">The report contains this person\'s ID, name and their last messages you received (text only), plus your account ID so the team can follow up. Your position is not sent. In an emergency call 112.</p>' +
+      '<p class="small" data-rp-err hidden></p>' +
+      '<div class="actions"><button class="btn btn-primary" data-rp-send>' + icon('i-check') + 'Send report</button><button class="btn btn-ghost" data-close>Cancel</button></div>',
+      onMount: function (body, close) {
+        var btn = ui.$('[data-rp-send]', body), err = ui.$('[data-rp-err]', body);
+        btn.addEventListener('click', function () {
+          var r = body.querySelector('input[name="rp-reason"]:checked'), blk = ui.$('[data-rp-block]', body).checked;
+          btn.disabled = true; err.hidden = true;
+          var send = MEIKO.auth && MEIKO.auth.report ? MEIKO.auth.report({ target: id, name: name, reason: r ? r.value : 'other', note: ui.$('[data-rp-note]', body).value, evidence: ev }) : Promise.reject(new Error('Sign in to send a report.'));
+          send.then(function () {
+            close(); if (blk) setBlocked(id, true);
+            ui.toast('Thank you. Your report was sent to the CUMIE team.');
+          }, function (e) {
+            btn.disabled = false; err.hidden = false;
+            err.innerHTML = esc(e.message) + ' <a href="' + reportURL(id, name) + '" target="_blank" rel="noopener">Report on GitHub instead</a>';
+          });
+        });
+      } });
   }
   function setGeneral(on) {
     saveCfg({ general: !!on });
@@ -429,7 +478,7 @@
   // Phones close the connections while CUMIE is in the background: reconnect as soon as it is opened again.
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') wake(); });
 
-  MEIKO.fleet = { driveWarning: driveWarning, movingKmh: movingKmh, attachMap: attachMap, isPublic: isPublic, setGeneral: setGeneral, setBlocked: setBlocked, join: join, leave: leave, setShare: setShare, sendChat: sendChat, sendDM: sendDM, sendAttachment: sendAttachment, fileURL: fileURL, state: st, cfg: cfg, subscribe: function (fn) { subs.push(fn); return function () { subs = subs.filter(function (x) { return x !== fn; }); }; } };
+  MEIKO.fleet = { report: reportSheet, banned: banned, driveWarning: driveWarning, movingKmh: movingKmh, attachMap: attachMap, isPublic: isPublic, setGeneral: setGeneral, setBlocked: setBlocked, join: join, leave: leave, setShare: setShare, sendChat: sendChat, sendDM: sendDM, sendAttachment: sendAttachment, fileURL: fileURL, state: st, cfg: cfg, subscribe: function (fn) { subs.push(fn); return function () { subs = subs.filter(function (x) { return x !== fn; }); }; } };
 
   /* ======================= page ======================= */
   function ago(ms) {
@@ -492,16 +541,17 @@
     ui.sheet({ title: p.name, rawTitle: true, html: '<div class="fleet-sheet">' + (v ? '<div class="fs-art">' + MEIKO.vessel.side(v.type, v) + '</div>' : '') + ui.kv(rows) +
       '<div class="actions"><button class="btn btn-primary" data-chatnow>' + icon('i-chat') + 'Chat' + (st.unread[id] ? ' <span class="badge-n">' + st.unread[id] + '</span>' : '') + '</button>' +
       (p.pos && opts.onMap ? '<button class="btn btn-ghost" data-mapnow>' + icon('i-map') + 'Show on map</button>' : '') + '</div>' +
-      '<div class="actions fs-mod"><button class="btn btn-ghost btn-sm" data-block>' + icon('i-x') + 'Block</button><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + reportURL(id, p.name) + '">' + icon('i-info') + 'Report</a></div>' +
-      '<small class="muted">Block hides this person and their messages on this phone. Report opens a form for the CUMIE team (needs a GitHub account); include the ID.</small></div>',
+      '<div class="actions fs-mod"><button class="btn btn-ghost btn-sm" data-block>' + icon('i-x') + 'Block</button><button class="btn btn-ghost btn-sm" data-report>' + icon('i-info') + 'Report</button></div>' +
+      '<small class="muted">Block hides this person and their messages on this phone. Report sends their ID and recent messages to the CUMIE team, who can remove them for everyone.</small></div>',
       onMount: function (body, close) {
         ui.$('[data-block]', body).addEventListener('click', function () { close(); setBlocked(id, true); ui.toast(p.name + ' blocked'); });
+        ui.$('[data-report]', body).addEventListener('click', function () { close(); setTimeout(function () { reportSheet(id, p.name); }, 250); });
         ui.$('[data-chatnow]', body).addEventListener('click', function () { close(); opts.onChat(id); });
         var m = ui.$('[data-mapnow]', body); if (m) m.addEventListener('click', function () { close(); opts.onMap(p); });
       } });
   }
   function reportURL(id, name) {
-    var title = 'Laporan kapal ' + C.fleet.shortId(id), body = 'ID kapal: ' + id + '\nNama yang terlihat: ' + name + '\nApa yang terjadi (tanpa data pribadi Anda):\n';
+    var title = 'Laporan pengguna ' + C.fleet.shortId(id), body = 'ID pengguna: ' + id + '\nNama yang terlihat: ' + name + '\nApa yang terjadi (tanpa data pribadi Anda):\n';
     return 'https://github.com/aryameiko/meiko/issues/new?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
   }
   /** Show the other online vessels on the main Map too. Tap one → its data and Chat (opens Chat). */
@@ -581,6 +631,9 @@
     render: function (view) {
       var c = cfg(), handover = null, pendingName = '';
       try { handover = JSON.parse(sessionStorage.getItem('cumie:chat') || 'null'); sessionStorage.removeItem('cumie:chat'); } catch (e) {}
+      /* "Report" tapped in CUMIE Darat: open the report form here (it needs the account). */
+      var rpt = null; try { rpt = JSON.parse(sessionStorage.getItem('cumie:report') || 'null'); sessionStorage.removeItem('cumie:report'); } catch (e) {}
+      if (rpt && /^[0-9a-f]{64}$/.test(String(rpt.id || ''))) setTimeout(function () { reportSheet(rpt.id, typeof rpt.name === 'string' ? rpt.name.slice(0, 40) : ''); }, 600);
       if (handover && typeof handover.to === 'string' && /^[0-9a-f]{64}$/.test(handover.to)) {
         st.view = handover.to; st.focusChat = true;
         /* The person may not have reached this page's peer list yet: show the name CUMIE Darat knew. */
@@ -611,7 +664,7 @@
         '<div class="actions"><button type="button" class="btn btn-ghost" data-leave>' + icon('i-x') + '<span data-leave-label>Leave group</span></button></div></div>';
       view.innerHTML = ui.pageHead(this) + '<div data-fleet-page class="fleet-page">' + live + setup +
         ui.notice('warn', '<b>Not a safety system.</b> Chat needs internet on both sides and uses free public relays that can be slow or down. In an emergency call 112 on land, or use VHF (Ch 16 / DSC) and AIS at sea.') +
-        ui.help('How it works and privacy', '<p><b>Public network.</b> Everyone signed in to CUMIE joins it automatically, so people who are online see each other without a code, on land and at sea. Anyone using CUMIE can see the nickname, avatar, status and (only if you share it) position of the people in it. Your position is shared by default; switch <b>Share my position</b> off to hide it. <b>General Group</b> is one chat room for everyone, no code: join it under Chat. It is not private and not moderated; tap a name to <b>Block</b> or <b>Report</b> someone.</p>' +
+        ui.help('How it works and privacy', '<p><b>Public network.</b> Everyone signed in to CUMIE joins it automatically, so people who are online see each other without a code, on land and at sea. Anyone using CUMIE can see the nickname, avatar, status and (only if you share it) position of the people in it. Your position is shared only if you switch on <b>Share my position</b>. <b>General Group</b> is one chat room for everyone, no code: join it under Chat. It is not private. Rude words are hidden automatically; tap a name to <b>Block</b> or <b>Report</b> someone. The CUMIE team reviews reports within 24 hours and removes people who break the rules.</p>' +
           '<p>CUMIE has no server of its own. Messages travel through free public <b>Nostr relays</b>, encrypted, so the relays see only scrambled data. In a <b>private group</b> the key is made from the group code: anyone who knows the code can read the group, so share it only with people you trust. The public network\'s key is given only to signed-in CUMIE accounts (it is not in the app\'s code), so people without a CUMIE account cannot read positions or General Group. Anyone who creates a CUMIE account can.</p>' +
           '<p>Your position is sent only while <b>Share my position</b> is on, every 30 seconds, and only while CUMIE is open. Phones pause web apps in the background, so others may see you as offline. <b>Private chat</b>: tap a person on the map or in the list, then <b>Chat</b>. No extra code is needed. It is encrypted a second time with a key only your device and theirs can compute, so nobody else, including other CUMIE users, can read it. For very sensitive information you can optionally compare the number under <i>Verify</i> by VHF or phone. Relays and group members can still see <i>that</i> you sent a private message and when, but not to whom or what it says. Anyone who gets hold of an unlocked phone can read its messages.</p><p>Positions are not stored by the relays; recent chat (up to 2 days) is, so people who join later can read it. The last 100 messages are also kept on this device.</p><p><b>Photos and files</b> (the paperclip) are encrypted like messages (private ones end-to-end) and sent in small parts of 16 KB, because public relays refuse large messages. Photos are compressed to about 300 KB; other files can be up to 512 KB. A 300 KB photo takes about 20 parts and roughly 6–10 seconds; keep CUMIE open until it says sent. Some relays limit how fast you may send, so a large file can arrive incomplete. Received files are kept in this browser\'s storage for 3 days.</p>' +
           '<p>People show as online if they sent something in the last 3 minutes; otherwise you see when they were last seen.</p>' +
@@ -782,7 +835,7 @@
           $('[data-chatsub]').textContent = isPublic() ? 'Everyone online can read it' : st.code;
           $('[data-chatav]').innerHTML = icon('i-chat');
           $('[data-msg]').placeholder = isPublic() ? 'Message to everyone in General Group' : 'Message to the whole group';
-          $('[data-dmhead]').innerHTML = isPublic() && cfg().general ? '<div class="dm-head gen-head">' + icon('i-chat') + '<div><b>General Group</b><small>Open to every CUMIE user, no code. Not private and not moderated: be polite, and tap a name to block or report someone.</small> <button type="button" class="btn btn-ghost btn-sm" data-genleave>Leave General Group</button></div></div>' : '';
+          $('[data-dmhead]').innerHTML = isPublic() && cfg().general ? '<div class="dm-head gen-head">' + icon('i-chat') + '<div><b>General Group</b><small>Open to every CUMIE user, no code. Not private: be polite. Tap a name to block or report someone; the CUMIE team reviews reports within 24 hours.</small> <button type="button" class="btn btn-ghost btn-sm" data-genleave>Leave General Group</button></div></div>' : '';
         }
         var noGroup = !dm && !groupOn();
         $('[data-chatform]').hidden = noGroup;
