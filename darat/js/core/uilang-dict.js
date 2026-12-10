@@ -2155,6 +2155,94 @@
   "Nguy hiểm",
   "อันตราย",
   "危险"
+  ],
+  "⛴️ Jalur laut: <b>{a} → {b}</b>, ±{nm} NM ({km}), sekitar <b>{t}</b> dengan kapal (perkiraan {kn} knot).": [
+  "⛴️ Sea leg: <b>{a} → {b}</b>, ±{nm} NM ({km}), about <b>{t}</b> by ship (assuming {kn} knots).",
+  "⛴️ Laluan laut: <b>{a} → {b}</b>, ±{nm} NM ({km}), kira-kira <b>{t}</b> dengan kapal (anggaran {kn} knot).",
+  "⛴️ Bahaging dagat: <b>{a} → {b}</b>, ±{nm} NM ({km}), mga <b>{t}</b> sakay ng barko (tantiyang {kn} knot).",
+  "⛴️ Chặng biển: <b>{a} → {b}</b>, ±{nm} hải lý ({km}), khoảng <b>{t}</b> bằng tàu (ước tính {kn} hải lý/giờ).",
+  "⛴️ ช่วงทางทะเล: <b>{a} → {b}</b> ±{nm} ไมล์ทะเล ({km}) ประมาณ <b>{t}</b> โดยเรือ (สมมติ {kn} นอต)",
+  "⛴️ 海上航段：<b>{a} → {b}</b>，约 {nm} 海里（{km}），乘船约 <b>{t}</b>（按 {kn} 节估算）。"
+  ],
+  "🚗 Darat: {a} ke pelabuhan, {b} dari pelabuhan.": [
+  "🚗 Road: {a} to the port, {b} from the port.",
+  "🚗 Darat: {a} ke pelabuhan, {b} dari pelabuhan.",
+  "🚗 Lupa: {a} papunta sa daungan, {b} mula sa daungan.",
+  "🚗 Đường bộ: {a} đến cảng, {b} từ cảng.",
+  "🚗 ทางบก: {a} ไปท่าเรือ และ {b} จากท่าเรือ",
+  "🚗 陆路：到港口 {a}，离港后 {b}。"
+  ],
+  "Ini perkiraan, bukan jadwal kapal. Kapal penumpang (mis. Pelni) tidak berangkat setiap hari: cek jadwal dan tiket di pelabuhan atau situs operator. Waktu menunggu kapal belum dihitung.": [
+  "This is an estimate, not a ship schedule. Passenger ships (e.g. Pelni) do not sail every day: check schedules and tickets at the port or on the operator's website. Waiting time for the ship is not included.",
+  "Ini anggaran, bukan jadual kapal. Kapal penumpang (cth. Pelni) tidak belayar setiap hari: semak jadual dan tiket di pelabuhan atau laman web pengendali. Masa menunggu kapal belum dikira.",
+  "Tantiya ito, hindi iskedyul ng barko. Hindi araw-araw bumibiyahe ang mga barkong pampasahero (hal. Pelni): tingnan ang iskedyul at tiket sa daungan o sa website ng operator. Hindi kasama ang oras ng paghihintay sa barko.",
+  "Đây là ước tính, không phải lịch tàu. Tàu khách (ví dụ Pelni) không chạy hằng ngày: hãy xem lịch và vé tại cảng hoặc trên trang của hãng tàu. Chưa tính thời gian chờ tàu.",
+  "นี่เป็นการประมาณ ไม่ใช่ตารางเรือ เรือโดยสาร (เช่น Pelni) ไม่ได้ออกทุกวัน ตรวจสอบตารางและตั๋วที่ท่าเรือหรือเว็บไซต์ของผู้ให้บริการ ยังไม่รวมเวลารอเรือ",
+  "这是估算，不是船期表。客轮（如 Pelni）并非每天开航：请在港口或船公司网站查询船期和船票。未计入候船时间。"
+  ],
+  "Pelabuhan lain:": [
+  "Other ports:",
+  "Pelabuhan lain:",
+  "Ibang daungan:",
+  "Cảng khác:",
+  "ท่าเรืออื่น:",
+  "其他港口："
+  ],
+  "Mencari rute darat + laut lewat pelabuhan…": [
+  "Looking for a land + sea route via ports…",
+  "Mencari laluan darat + laut melalui pelabuhan…",
+  "Naghahanap ng rutang lupa + dagat sa mga daungan…",
+  "Đang tìm đường bộ + biển qua các cảng…",
+  "กำลังหาเส้นทางบก + ทะเลผ่านท่าเรือ…",
+  "正在查找经港口的陆路 + 海路路线…"
+  ],
+  "Tidak ada jalan darat ke tujuan ini, juga tidak dari pelabuhan terdekat. Tujuan ini mungkin hanya bisa dicapai dengan pesawat atau kapal lokal.": [
+  "There is no road to this destination, not even from the nearest ports. It may only be reachable by plane or a local boat.",
+  "Tiada jalan darat ke destinasi ini, walaupun dari pelabuhan terdekat. Destinasi ini mungkin hanya boleh dicapai dengan kapal terbang atau bot tempatan.",
+  "Walang daan papunta sa destinasyong ito, kahit mula sa pinakamalapit na daungan. Maaaring eroplano o lokal na bangka lang ang paraan.",
+  "Không có đường bộ đến điểm này, kể cả từ các cảng gần nhất. Có thể chỉ đến được bằng máy bay hoặc thuyền địa phương.",
+  "ไม่มีถนนไปยังจุดหมายนี้ แม้จากท่าเรือที่ใกล้ที่สุด อาจไปได้ด้วยเครื่องบินหรือเรือท้องถิ่นเท่านั้น",
+  "没有通往此目的地的道路，即使从最近的港口出发也没有。可能只能乘飞机或当地船只到达。"
+  ],
+  "⛴️ Darat + laut": [
+  "⛴️ Land + sea",
+  "⛴️ Darat + laut",
+  "⛴️ Lupa + dagat",
+  "⛴️ Bộ + biển",
+  "⛴️ บก + ทะเล",
+  "⛴️ 陆路 + 海路"
+  ],
+  "▶ Mulai ke pelabuhan": [
+  "▶ Start to the port",
+  "▶ Mula ke pelabuhan",
+  "▶ Simulan papunta sa daungan",
+  "▶ Đi đến cảng",
+  "▶ เริ่มไปท่าเรือ",
+  "▶ 导航到港口"
+  ],
+  "⚓ Anda sudah tiba di pelabuhan {a}. Lanjutkan dengan kapal ke {b}. Setelah tiba, cari tujuan Anda lagi.": [
+  "⚓ You have arrived at the port of {a}. Continue by ship to {b}. When you arrive, search for your destination again.",
+  "⚓ Anda telah tiba di pelabuhan {a}. Teruskan dengan kapal ke {b}. Setelah tiba, cari destinasi anda semula.",
+  "⚓ Nakarating ka na sa daungan ng {a}. Magpatuloy sakay ng barko papunta sa {b}. Pagdating, hanapin ulit ang iyong destinasyon.",
+  "⚓ Bạn đã đến cảng {a}. Tiếp tục đi tàu đến {b}. Khi đến nơi, hãy tìm lại điểm đến của bạn.",
+  "⚓ คุณถึงท่าเรือ {a} แล้ว เดินทางต่อด้วยเรือไป {b} เมื่อถึงแล้วให้ค้นหาจุดหมายอีกครั้ง",
+  "⚓ 您已到达 {a} 港。请乘船前往 {b}。到达后再次搜索目的地。"
+  ],
+  "{d} hari {h} j": [
+  "{d} d {h} h",
+  "{d} hr {h} j",
+  "{d} araw {h} oras",
+  "{d} ngày {h} giờ",
+  "{d} วัน {h} ชม.",
+  "{d} 天 {h} 小时"
+  ],
+  "{d} hari": [
+  "{d} d",
+  "{d} hr",
+  "{d} araw",
+  "{d} ngày",
+  "{d} วัน",
+  "{d} 天"
   ]
   };
   if (typeof module === 'object' && module.exports) module.exports = D;
