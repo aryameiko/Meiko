@@ -25,7 +25,7 @@
     hazard: { icon: '⚠️', label: 'Bahaya', ttl: 2 * H, lvl: 0, back: 0, ahead: 0, add: 0 }
   };
   var ORDER = ['accident', 'police', 'jam', 'flood', 'closed', 'works', 'hazard'];
-  var MERGE_M = 150, PER_SENDER = 5, GONE_VOTES = 2;
+  var MERGE_M = 150, PER_SENDER = 5, GONE_VOTES = 2, MAX_PENDING = 300;
   function rad(d) { return d * Math.PI / 180; }
   function dist(a, b) {
     var k = Math.cos(rad((a.lat + b.lat) / 2)) * 111320, dx = (a.lon - b.lon) * k, dy = (a.lat - b.lat) * 110540;
@@ -73,7 +73,14 @@
       vote: function (v) {
         if (!v || !validId(v.id) || (v.v !== 1 && v.v !== -1) || !v.from) return null;
         var r = byId[v.id];
-        if (!r) { (pending[v.id] = pending[v.id] || []).push(v); return null; }
+        if (!r) {
+          // keep a bounded buffer so a flood of votes for unknown ids cannot grow memory without end
+          var keys = Object.keys(pending);
+          if (!pending[v.id] && keys.length >= MAX_PENDING) delete pending[keys[0]];
+          var q = pending[v.id] = pending[v.id] || [];
+          if (q.length < 20) q.push(v);
+          return null;
+        }
         applyVote(r, v); return r;
       },
       get: function (id) { return byId[id] || null; },
