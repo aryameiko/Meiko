@@ -142,6 +142,7 @@
     a.push(at); sent[from] = a.slice(-50); return false;
   }
   function addChat(m) {
+    if (m.at <= ((st.cleared || {}).group || 0)) return false; // deleted on this phone; relays may send it again
     if (st.chat.some(function (x) { return x.id === m.id; })) return false;
     st.chat.push({ id: m.id, from: m.from, me: m.me, name: m.name, callsign: m.callsign, cc: m.cc || '', lang: m.lang || '', text: m.text, att: m.att || null, at: m.at });
     st.chat.sort(function (a, b) { return a.at - b.at; });
@@ -152,10 +153,11 @@
   function dmKey() { return 'fleet:dm:' + st.tag; }
   function loadDM() {
     var d = MEIKO.storage.get(dmKey(), null) || {};
-    st.dm = d.threads && typeof d.threads === 'object' ? d.threads : {}; st.dmName = d.names || {}; st.unread = d.unread || {};
+    st.dm = d.threads && typeof d.threads === 'object' ? d.threads : {}; st.dmName = d.names || {}; st.unread = d.unread || {}; st.cleared = d.cleared && typeof d.cleared === 'object' ? d.cleared : {};
   }
-  function saveDM() { MEIKO.storage.set(dmKey(), { threads: st.dm, names: st.dmName, unread: st.unread }); }
+  function saveDM() { MEIKO.storage.set(dmKey(), { threads: st.dm, names: st.dmName, unread: st.unread, cleared: st.cleared || {} }); }
   function addDM(m) {
+    if (m.at <= ((st.cleared || {})[m.peer] || 0)) return false; // chat deleted on this phone; relays may send old messages again
     var t = st.dm[m.peer] || (st.dm[m.peer] = []);
     if (t.some(function (x) { return x.id === m.id; })) return false;
     t.push({ id: m.id, me: !!m.me, from: m.from, name: m.name, text: m.text, att: m.att || null, at: m.at });
@@ -164,6 +166,19 @@
     var viewing = st.view === m.peer && st.chatOpen && document.querySelector('[data-fleet-page]');
     if (!m.me && !viewing) st.unread[m.peer] = (st.unread[m.peer] || 0) + 1;
     saveDM(); return true;
+  }
+  /**
+   * Delete a chat ('group' or a person's key) from this phone only, like WhatsApp: the other side keeps its copy.
+   * Messages up to now are ignored if a relay sends them again; new messages still arrive. Meiko, 2026-12-10.
+   */
+  function clearChat(id) {
+    if (!st.tag) return;
+    st.cleared = st.cleared || {};
+    var list = id === 'group' ? st.chat : (st.dm[id] || []), last = list.length ? list[list.length - 1].at : 0;
+    st.cleared[id] = Math.max(Date.now(), last);
+    if (id === 'group') { st.chat = []; MEIKO.storage.set(chatKey(), st.chat); }
+    else { delete st.dm[id]; delete st.unread[id]; }
+    saveDM(); emit('chat');
   }
   /* ---- files: kept in IndexedDB on this device (localStorage is too small) ---- */
   var dbP = null, urls = {};
@@ -361,7 +376,7 @@
     clearInterval(st.timer); st.timer = null;
     if (st.client) { try { st.client.sendLive({ k: 'bye', name: me().name }); } catch (e) {} var c = st.client; setTimeout(function () { c.stop(); }, 400); }
     var was = st.code;
-    st.client = null; st.tag = null; st.code = null; st.peers = {}; st.chat = []; st.dm = {}; st.dmName = {}; st.unread = {}; st.view = 'group'; st.status = { relays: 0, connected: 0 };
+    st.client = null; st.tag = null; st.code = null; st.peers = {}; st.chat = []; st.dm = {}; st.dmName = {}; st.unread = {}; st.cleared = {}; st.view = 'group'; st.status = { relays: 0, connected: 0 };
     if (MEIKO.gps && MEIKO.gps.offFix) MEIKO.gps.offFix(onFix);
     gpsOff();
     if (!silent) { saveCfg(was === PUB ? { publicOff: true } : { joined: false }); emit('all'); }
@@ -478,7 +493,7 @@
   // Phones close the connections while CUMIE is in the background: reconnect as soon as it is opened again.
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') wake(); });
 
-  MEIKO.fleet = { report: reportSheet, banned: banned, driveWarning: driveWarning, movingKmh: movingKmh, attachMap: attachMap, isPublic: isPublic, setGeneral: setGeneral, setBlocked: setBlocked, join: join, leave: leave, setShare: setShare, sendChat: sendChat, sendDM: sendDM, sendAttachment: sendAttachment, fileURL: fileURL, state: st, cfg: cfg, subscribe: function (fn) { subs.push(fn); return function () { subs = subs.filter(function (x) { return x !== fn; }); }; } };
+  MEIKO.fleet = { report: reportSheet, banned: banned, driveWarning: driveWarning, movingKmh: movingKmh, attachMap: attachMap, isPublic: isPublic, setGeneral: setGeneral, setBlocked: setBlocked, join: join, leave: leave, setShare: setShare, sendChat: sendChat, sendDM: sendDM, clearChat: clearChat, sendAttachment: sendAttachment, fileURL: fileURL, state: st, cfg: cfg, subscribe: function (fn) { subs.push(fn); return function () { subs = subs.filter(function (x) { return x !== fn; }); }; } };
 
   /* ======================= page ======================= */
   function ago(ms) {
@@ -675,7 +690,8 @@
       var chatEl = document.createElement('div');
       chatEl.className = 'chat-full'; chatEl.hidden = true; chatEl.setAttribute('role', 'dialog'); chatEl.setAttribute('aria-modal', 'true');
       chatEl.innerHTML = '<div class="chat-top"><button type="button" class="icon-btn" data-chatclose aria-label="Close chat">' + icon('i-back') + '</button>' +
-        '<span class="ct-av" data-chatav></span><div class="ct-title"><b data-chattitle></b><small data-chatsub></small></div></div>' +
+        '<span class="ct-av" data-chatav></span><div class="ct-title"><b data-chattitle></b><small data-chatsub></small></div>' +
+        '<button type="button" class="icon-btn ct-del" data-chatdel aria-label="Delete chat" title="Delete chat">' + icon('i-trash') + '</button></div>' +
         '<div class="chat-body"><div data-dmhead></div><div class="chat-list" data-chat aria-live="polite"></div></div>' +
         '<div class="send-prog small muted" data-sendprog hidden></div>' +
         '<form class="chat-form" data-chatform><button type="button" class="btn btn-ghost att-btn" data-attach aria-label="Send a photo or file">' + icon('i-clip') + '</button>' +
@@ -719,6 +735,32 @@
        * earlier visit must ignore clicks once its own page is gone (otherwise one tap opens two sheets). */
       var page = $('[data-fleet-page]');
       (function () { var slot = $('[data-convs-slot]'), fc = ui.$('.fleet-chat', view); if (slot && fc) slot.replaceWith(fc); })();
+      /* Delete a chat: press and hold it in the list (or right-click), or the bin in the open chat. */
+      var held = false, holdT = null;
+      function askDelete(id) {
+        var grp = id === 'group', name = grp ? (isPublic() ? 'General Group' : 'Group') : peerName(id);
+        if (grp ? !st.chat.length : !(st.dm[id] || []).length) { ui.toast('No messages to delete.'); return; }
+        ui.sheet({ title: 'Delete this chat?', html: '<p><b' + (grp ? '' : ' translate="no"') + '>' + esc(name) + '</b></p>' +
+          '<p>' + (grp ? 'The messages are deleted from this phone only. Others still see them, and new messages will still arrive.' : 'The messages are deleted from this phone only. The other person keeps their copy, and new messages will still arrive.') + '</p>' +
+          '<div class="actions"><button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-danger" data-del>' + icon('i-trash') + 'Delete</button></div>',
+          onMount: function (body, close) {
+            ui.$('[data-del]', body).addEventListener('click', function () {
+              close(); MEIKO.fleet.clearChat(id);
+              if (st.chatOpen && st.view === id) { if (grp) paintChat(); else closeChat(); }
+              paintConvs(); paintPeers(); ui.toast('Chat deleted');
+            });
+          } });
+      }
+      function holdStart(e) {
+        var row = e.target.closest('[data-open]'); if (!row) return;
+        clearTimeout(holdT); held = false;
+        holdT = setTimeout(function () { held = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) {} askDelete(row.dataset.open); }, 550);
+      }
+      function holdEnd() { clearTimeout(holdT); }
+      view.addEventListener('touchstart', holdStart, { passive: true });
+      view.addEventListener('mousedown', holdStart);
+      ['touchend', 'touchmove', 'touchcancel', 'mouseup', 'mouseleave', 'scroll'].forEach(function (ev) { view.addEventListener(ev, holdEnd, { passive: true }); });
+      view.addEventListener('contextmenu', function (e) { var row = e.target.closest('[data-open]'); if (!row || !page.isConnected) return; e.preventDefault(); clearTimeout(holdT); if (!held) askDelete(row.dataset.open); held = false; });
       function onClick(fn) { [view, chatEl].forEach(function (el) { el.addEventListener('click', function (e) { if (page.isConnected) fn(e); }); }); }
       function paintMode() {
         var joined = !!st.client;
@@ -788,7 +830,7 @@
             var av = v && v.type === 'animal' ? '<span class="conv-emoji" style="background:' + esc(v.h || '#1A3863') + '">' + esc(v.e || '🐟') + '</span>' : icon('i-lock');
             return convRow(id, '<span translate="no">' + flagOf(p || {}) + esc(peerName(id)) + '</span>', '', lastOf(st.dm[id]), st.unread[id] || 0, av);
           }).join('');
-        el.innerHTML = html + (ids.length ? '' : '<p class="small muted conv-hint">Start a private chat: tap Chat next to a person above.</p>');
+        el.innerHTML = html + '<p class="small muted conv-hint">' + (ids.length ? 'Press and hold a chat to delete it.' : 'Start a private chat: tap Chat next to a person above.') + '</p>';
       }
       function attHTML(m) {
         var a = m.att; if (!a || !m.from) return '';
@@ -935,7 +977,9 @@
         var dl = e.target.closest('a.att-dl[data-warn]');
         if (dl && !dl.dataset.ok) { e.preventDefault(); fileWarning(dl); return; }
         var im = e.target.closest('.att-img img'); if (im) { ui.sheet({ title: im.alt || 'Photo', html: '<img class="att-full" src="' + im.src + '" alt="">' }); return; }
+        if (held) { held = false; return; } // the tap that ended a long press
         var op = e.target.closest('[data-open]'); if (op) { openChat(op.dataset.open); return; }
+        if (e.target.closest('[data-chatdel]')) { askDelete(st.view); return; }
         if (e.target.closest('[data-chatclose]')) { closeChat(); return; }
         var d = e.target.closest('[data-dm]'); if (d) { openDM(d.dataset.dm); return; }
         var b = e.target.closest('[data-peer]'); if (b) tapVessel(b.dataset.peer);

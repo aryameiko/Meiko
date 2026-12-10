@@ -194,4 +194,22 @@ t('CUMIE network: road reports and votes pass the sanitizer, junk does not', () 
   assert.deepEqual(FL.sanitize({ k: 'rvote', id: 'ab'.repeat(8), v: -1 }), { k: 'rvote', id: 'ab'.repeat(8), v: -1 });
   assert.equal(FL.sanitize({ k: 'rvote', id: 'ab'.repeat(8), v: 5 }), null);
 });
+t('Darat screens follow the app language (uilang)', () => {
+  const UI = require('../js/core/uilang.js'), DICT = require('../js/core/uilang-dict.js'), fs = require('fs'), path = require('path');
+  UI.setLang('id'); assert.equal(UI.t('Rute ke {x}', { x: 'Bali' }), 'Rute ke Bali');
+  UI.setLang('en'); assert.equal(UI.t('Rute ke {x}', { x: 'Bali' }), 'Route to Bali');
+  assert.equal(UI.text('Tidak ditemukan.'), 'Nothing found.');
+  assert.equal(UI.html('<li class="hd"><span>Terakhir dicari</span><button aria-label="Hapus dari riwayat">Hapus riwayat</button></li>'), '<li class="hd"><span>Recent searches</span><button aria-label="Remove from history">Clear history</button></li>');
+  assert.equal(UI.html('<b translate="no">Rumah</b> <span>Rumah</span>'), '<b translate="no">Rumah</b> <span>Home</span>', 'names marked translate=no stay');
+  assert.equal(UI.text('Teks yang tidak dikenal'), 'Teks yang tidak dikenal');
+  UI.setLang('zh'); assert.equal(UI.t('{n} mnt', { n: 5 }), '5 分钟');
+  UI.setLang('xx'); assert.equal(UI.lang(), 'id');
+  // every t('…') key in the Darat app and every report / mode label has all 6 translations with the same {placeholders}
+  const src = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8'), keys = new Set();
+  src.replace(/\bt\('((?:[^'\\]|\\.)*)'/g, (m, k) => keys.add(k.replace(/\\'/g, "'")));
+  Object.keys(RPT.TYPES).forEach(k => keys.add(RPT.TYPES[k].label)); Object.keys(G.MODES).forEach(k => keys.add(G.MODES[k].label));
+  const miss = [...keys].filter(k => /[a-z]/.test(k) && !k.startsWith('[') && !(DICT[k] && DICT[k].length === 6 && DICT[k].every(Boolean)));
+  assert.deepEqual(miss, []);
+  Object.keys(DICT).forEach(k => DICT[k].forEach(v => assert.deepEqual((v.match(/\{\w+\}/g) || []).sort(), (k.match(/\{\w+\}/g) || []).sort(), k)));
+});
 console.log(n + ' tests passed');
