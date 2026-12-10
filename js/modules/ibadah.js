@@ -31,8 +31,27 @@
   function daysTo(k) { return Math.round((keyMs(k) - keyMs(todayKey())) / DAY); }
   function inDays(k) { var n = daysTo(k); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n + ' days'; }
   function estimate() { return '<span class="badge warn">estimate</span>'; }
+  /*
+   * The official Indonesian name stays as it is; in other app languages a short explanation is shown under it
+   * (English here, translated by the page translator). Meiko, 2026-12-10: "sesuai bahasa yang dipilih".
+   */
+  var GLOSS = [
+    [/^1 Muharam/, 'Islamic New Year'], [/^Idulfitri .*hari kedua/, 'Eid al-Fitr, second day'], [/^Idulfitri/, 'Eid al-Fitr'], [/^Iduladha/, 'Eid al-Adha'],
+    [/^Isra Mikraj/, 'Isra and Mi\'raj, the Prophet\'s night journey'], [/^Maulid Nabi/, 'Birthday of the Prophet Muhammad'], [/^Awal Ramadan/, 'Start of Ramadan'],
+    [/\(Natal\)/, 'Christmas'], [/\(Paskah\)/, 'Easter Sunday'], [/\(Jumat Agung\)/, 'Good Friday'], [/^Kenaikan Yesus/, 'Ascension Day'], [/^Rabu Abu/, 'Ash Wednesday'],
+    [/^Minggu Palma/, 'Palm Sunday'], [/^Kamis Putih/, 'Maundy Thursday'], [/^Pentakosta/, 'Pentecost'], [/Bunda Allah/, 'Solemnity of Mary, Mother of God'],
+    [/Diangkat ke Surga/, 'Assumption of Mary'], [/Semua Orang Kudus/, 'All Saints\' Day'], [/^Misa Hari Minggu/, 'Sunday Mass (also Saturday evening)'], [/^Ibadah Minggu/, 'Sunday service'],
+    [/^Hari Suci Nyepi/, 'Nyepi, Balinese New Year: day of silence'], [/^Hari Raya Galungan/, 'Galungan: victory of dharma'], [/^Hari Raya Kuningan/, 'Kuningan: end of Galungan'],
+    [/^Purnama \(/, 'Full-moon Uposatha'], [/^Purnama$/, 'Full moon'], [/^Tilem$/, 'New moon'], [/^Hari Raya Waisak/, 'Vesak'],
+    [/^Tahun Baru Imlek/, 'Chinese New Year'], [/^Cap Go Meh/, 'Lantern Festival, 15th day of Chinese New Year'], [/^Ceng Beng/, 'Qingming, tomb-sweeping day (around 4–5 April)']
+  ];
+  function gloss(name) {
+    if (!MEIKO.i18n || MEIKO.i18n.lang() === 'id') return '';
+    for (var i = 0; i < GLOSS.length; i++) if (GLOSS[i][0].test(name)) return '<small class="ev-gloss">' + GLOSS[i][1] + '</small>';
+    return '';
+  }
   function row(k, name, badges) {
-    return '<div class="ev"><div class="ev-date"><b>' + esc(fmtDate(k)) + '</b><small>' + inDays(k) + '</small></div><div class="ev-name"><span translate="no">' + esc(name) + '</span>' + (badges || '') + '</div></div>';
+    return '<div class="ev"><div class="ev-date"><b>' + esc(fmtDate(k)) + '</b><small>' + inDays(k) + '</small></div><div class="ev-name"><span translate="no">' + esc(name) + '</span>' + (badges || '') + gloss(name) + '</div></div>';
   }
 
   /* ---------- calendars ---------- */

@@ -112,7 +112,7 @@
           bearingEl.innerHTML = '—'; subEl.textContent = 'You are at the Kaaba.'; kvEl.innerHTML = ''; draw(); return;
         }
         bearingEl.innerHTML = ui.bearing(current.bearing) + '<small> T</small>';
-        subEl.textContent = C.geo.compassPoint(current.bearing) + ' · clockwise from true north';
+        subEl.textContent = C.geo.compassPoint(current.bearing) + ' ' + (MEIKO.i18n && MEIKO.i18n.tr ? MEIKO.i18n.tr('· clockwise from true north') : '· clockwise from true north');
         var v = variation();
         kvEl.innerHTML = ui.kv([
           ['Qibla (true)', ui.bearing(current.bearing) + ' <small>T</small>'],

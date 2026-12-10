@@ -1695,3 +1695,40 @@
 1693|Laporan belum bisa diterima. Coba lagi nanti.|Laporan belum boleh diterima. Sila cuba lagi kemudian.|Hindi pa matanggap ang mga ulat. Subukan ulit mamaya.|Chưa thể nhận báo cáo. Vui lòng thử lại sau.|ยังรับรายงานไม่ได้ โปรดลองอีกครั้งภายหลัง|暂时无法接收举报，请稍后再试。
 1694|Laporan tidak dapat dikirim.|Laporan tidak dapat dihantar.|Hindi maipadala ang ulat.|Không gửi được báo cáo.|ส่งรายงานไม่ได้|举报无法发送。
 1695|Tidak ada koneksi internet. Coba lagi saat online.|Tiada sambungan internet. Cuba lagi apabila dalam talian.|Walang koneksyon sa internet. Subukan ulit kapag online ka na.|Không có kết nối internet. Thử lại khi bạn trực tuyến.|ไม่มีการเชื่อมต่ออินเทอร์เน็ต ลองอีกครั้งเมื่อออนไลน์|没有网络连接。联网后再试。
+1696|Hapus chat|Padam sembang|Burahin ang chat|Xóa cuộc trò chuyện|ลบแชท|删除聊天
+1697|Hapus chat ini?|Padam sembang ini?|Burahin ang chat na ito?|Xóa cuộc trò chuyện này?|ลบแชทนี้ไหม?|删除此聊天？
+1698|Pesan hanya dihapus dari HP ini. Lawan bicara tetap menyimpan salinannya, dan pesan baru tetap akan masuk.|Mesej hanya dipadam daripada telefon ini. Orang itu masih menyimpan salinannya, dan mesej baharu tetap akan masuk.|Sa teleponong ito lang mabubura ang mga mensahe. May kopya pa rin ang kausap mo, at darating pa rin ang mga bagong mensahe.|Tin nhắn chỉ bị xóa trên điện thoại này. Người kia vẫn giữ bản sao, và tin nhắn mới vẫn sẽ đến.|ข้อความจะถูกลบจากโทรศัพท์นี้เท่านั้น อีกฝ่ายยังมีสำเนาอยู่ และข้อความใหม่จะยังเข้ามาตามปกติ|消息仅从此手机删除。对方仍保留其副本，新消息仍会送达。
+1699|Pesan hanya dihapus dari HP ini. Orang lain tetap melihatnya, dan pesan baru tetap akan masuk.|Mesej hanya dipadam daripada telefon ini. Orang lain masih melihatnya, dan mesej baharu tetap akan masuk.|Sa teleponong ito lang mabubura ang mga mensahe. Nakikita pa rin ito ng iba, at darating pa rin ang mga bagong mensahe.|Tin nhắn chỉ bị xóa trên điện thoại này. Người khác vẫn thấy, và tin nhắn mới vẫn sẽ đến.|ข้อความจะถูกลบจากโทรศัพท์นี้เท่านั้น คนอื่นยังเห็นอยู่ และข้อความใหม่จะยังเข้ามาตามปกติ|消息仅从此手机删除。其他人仍能看到，新消息仍会送达。
+1700|Chat dihapus|Sembang dipadam|Nabura ang chat|Đã xóa cuộc trò chuyện|ลบแชทแล้ว|聊天已删除
+1701|Tidak ada pesan untuk dihapus.|Tiada mesej untuk dipadam.|Walang mensaheng mabubura.|Không có tin nhắn để xóa.|ไม่มีข้อความให้ลบ|没有可删除的消息。
+1702|Tekan lama sebuah chat untuk menghapusnya.|Tekan lama sembang untuk memadamnya.|Pindutin nang matagal ang isang chat para burahin ito.|Nhấn giữ một cuộc trò chuyện để xóa.|กดค้างที่แชทเพื่อลบ|长按聊天即可删除。
+1703|struktur baja kapal dan peralatan listrik|struktur keluli kapal dan peralatan elektrik|mga estrukturang bakal ng barko at kagamitang elektrikal|kết cấu thép của tàu và thiết bị điện|โครงสร้างเหล็กของเรือและอุปกรณ์ไฟฟ้า|船舶钢结构和电气设备
+1704|Tahun Baru Islam|Tahun Baru Islam|Bagong Taon ng Islam|Tết Hồi giáo|ปีใหม่อิสลาม|伊斯兰新年
+1705|Idulfitri, hari kedua|Aidilfitri, hari kedua|Eid al-Fitr, ikalawang araw|Lễ Eid al-Fitr, ngày thứ hai|วันอีดิลฟิตรี วันที่สอง|开斋节第二天
+1706|Idulfitri|Aidilfitri|Eid al-Fitr|Lễ Eid al-Fitr|วันอีดิลฟิตรี|开斋节
+1707|Iduladha|Aidiladha|Eid al-Adha|Lễ Eid al-Adha|วันอีดิลอัฎฮา|宰牲节
+1708|Isra Mikraj, perjalanan malam Nabi|Israk dan Mikraj, perjalanan malam Nabi|Isra at Mi'raj, ang paglalakbay sa gabi ng Propeta|Isra và Mi'raj, chuyến đi đêm của Nhà tiên tri|อิสรออ์และเมียะอ์รอจ การเดินทางยามค่ำคืนของท่านศาสดา|登霄节（先知夜行）
+1709|Maulid Nabi Muhammad|Maulidur Rasul|Kaarawan ng Propeta Muhammad|Sinh nhật Nhà tiên tri Muhammad|วันเกิดท่านศาสดามุฮัมมัด|先知穆罕默德诞辰
+1710|Awal Ramadan|Awal Ramadan|Simula ng Ramadan|Bắt đầu tháng Ramadan|เริ่มเดือนรอมฎอน|斋月开始
+1711|Natal|Krismas|Pasko|Lễ Giáng sinh|วันคริสต์มาส|圣诞节
+1712|Minggu Paskah|Ahad Easter|Linggo ng Pagkabuhay|Chúa nhật Phục sinh|วันอีสเตอร์|复活节
+1713|Jumat Agung|Jumaat Agung|Biyernes Santo|Thứ Sáu Tuần Thánh|วันศุกร์ประเสริฐ|耶稣受难日
+1714|Kenaikan Yesus Kristus|Hari Kenaikan|Pag-akyat sa Langit|Lễ Thăng Thiên|วันเสด็จสู่สวรรค์|耶稣升天节
+1715|Rabu Abu|Rabu Abu|Miyerkules ng Abo|Thứ Tư Lễ Tro|วันพุธรับเถ้า|圣灰星期三
+1716|Minggu Palma|Ahad Palma|Linggo ng Palaspas|Chúa nhật Lễ Lá|วันอาทิตย์ใบลาน|圣枝主日
+1717|Kamis Putih|Khamis Putih|Huwebes Santo|Thứ Năm Tuần Thánh|วันพฤหัสศักดิ์สิทธิ์|濯足节
+1718|Pentakosta|Pentakosta|Pentekostes|Lễ Hiện Xuống|วันเพนเทคอสต์|五旬节
+1719|Hari Raya Santa Maria Bunda Allah|Hari Raya Santa Maria Bonda Allah|Dakilang Kapistahan ni Maria, Ina ng Diyos|Lễ Đức Maria Mẹ Thiên Chúa|สมโภชพระนางมารีย์พระมารดาพระเจ้า|天主之母圣母节
+1720|Santa Perawan Maria Diangkat ke Surga|Pengangkatan Maria ke Syurga|Pag-akyat ni Maria sa Langit|Lễ Đức Mẹ Lên Trời|สมโภชแม่พระรับเกียรติยกขึ้นสวรรค์|圣母升天节
+1721|Hari Raya Semua Orang Kudus|Hari Semua Orang Kudus|Araw ng mga Santo|Lễ Các Thánh|วันสมโภชนักบุญทั้งหลาย|诸圣节
+1722|Misa Hari Minggu (juga Sabtu sore)|Misa Hari Ahad (juga petang Sabtu)|Misa ng Linggo (pati Sabado ng gabi)|Thánh lễ Chúa nhật (cả chiều thứ Bảy)|มิสซาวันอาทิตย์ (รวมเย็นวันเสาร์)|主日弥撒（周六晚也有）
+1723|Nyepi, Tahun Baru Saka: hari sunyi|Nyepi, Tahun Baru Bali: hari sunyi|Nyepi, Bagong Taon ng Bali: araw ng katahimikan|Nyepi, Tết của người Bali: ngày tĩnh lặng|เญอปี ปีใหม่บาหลี: วันแห่งความเงียบ|安宁日（巴厘新年静默日）
+1724|Galungan: kemenangan dharma|Galungan: kemenangan dharma|Galungan: tagumpay ng dharma|Galungan: chiến thắng của dharma|กาลุงงัน: ชัยชนะของธรรมะ|加隆安节：正法的胜利
+1725|Kuningan: akhir Galungan|Kuningan: penghujung Galungan|Kuningan: pagtatapos ng Galungan|Kuningan: kết thúc Galungan|กุนิงงัน: สิ้นสุดกาลุงงัน|库宁安节：加隆安节结束
+1726|Uposatha bulan purnama|Uposatha bulan purnama|Uposatha sa kabilugan ng buwan|Uposatha ngày rằm|วันอุโบสถเพ็ญ|满月布萨日
+1727|Bulan purnama|Bulan purnama|Kabilugan ng buwan|Trăng tròn|พระจันทร์เต็มดวง|满月
+1728|Bulan baru|Anak bulan|Bagong buwan|Trăng non|พระจันทร์ดับ|新月
+1729|Waisak|Hari Wesak|Vesak|Lễ Phật đản|วันวิสาขบูชา|卫塞节
+1730|Tahun Baru Imlek|Tahun Baru Cina|Bagong Taon ng mga Tsino|Tết Nguyên đán|ตรุษจีน|春节
+1731|Cap Go Meh, hari ke-15 Tahun Baru Imlek|Chap Goh Mei, hari ke-15 Tahun Baru Cina|Pista ng mga Parol, ika-15 araw ng Bagong Taon ng mga Tsino|Tết Nguyên tiêu, ngày 15 Tết Nguyên đán|เทศกาลโคมไฟ วันที่ 15 ของตรุษจีน|元宵节（农历正月 15 日）
+1732|Ceng Beng, hari ziarah makam (sekitar 4–5 April)|Cheng Beng, hari menziarahi kubur (sekitar 4–5 April)|Qingming, araw ng paglilinis ng puntod (mga 4–5 Abril)|Tiết Thanh minh, ngày tảo mộ (khoảng 4–5 tháng 4)|เชงเม้ง วันไหว้บรรพบุรุษ (ราว 4–5 เมษายน)|清明节，扫墓日（约 4 月 4–5 日）

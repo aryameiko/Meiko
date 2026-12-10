@@ -1694,3 +1694,40 @@ Sign in to send a report.
 Reports cannot be received yet. Please try again later.
 The report could not be sent.
 No internet connection. Try again when you are online.
+Delete chat
+Delete this chat?
+The messages are deleted from this phone only. The other person keeps their copy, and new messages will still arrive.
+The messages are deleted from this phone only. Others still see them, and new messages will still arrive.
+Chat deleted
+No messages to delete.
+Press and hold a chat to delete it.
+ship steel structures and electrical equipment
+Islamic New Year
+Eid al-Fitr, second day
+Eid al-Fitr
+Eid al-Adha
+Isra and Mi'raj, the Prophet's night journey
+Birthday of the Prophet Muhammad
+Start of Ramadan
+Christmas
+Easter Sunday
+Good Friday
+Ascension Day
+Ash Wednesday
+Palm Sunday
+Maundy Thursday
+Pentecost
+Solemnity of Mary, Mother of God
+Assumption of Mary
+All Saints' Day
+Sunday Mass (also Saturday evening)
+Nyepi, Balinese New Year: day of silence
+Galungan: victory of dharma
+Kuningan: end of Galungan
+Full-moon Uposatha
+Full moon
+New moon
+Vesak
+Chinese New Year
+Lantern Festival, 15th day of Chinese New Year
+Qingming, tomb-sweeping day (around 4–5 April)
