@@ -537,10 +537,38 @@
   };
   function sayNav(text) { if (nav && text) voice.say(text); }
   /* Keep the screen on while navigating (Screen Wake Lock; Safari 16.4+, Chrome). */
-  var wake = null;
-  function wakeOn() { if (!nav || wake || !navigator.wakeLock) return; navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); }).catch(function () {}); }
-  function wakeOff() { if (wake) { wake.release().catch(function () {}); wake = null; } }
+  /* Keep the screen on while navigating. Screen Wake Lock where it works; on iPhone/iPad (and browsers without Wake Lock)
+     also a tiny silent looping video, because Wake Lock in home-screen apps does not work on many iOS versions
+     (Meiko's screen went off during a drive, 2026-12-10). Released on Selesai / arrival. */
+  var wake = null, waking = false, awakeVid = null;
+  var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function wakeOn() {
+    if (!nav) return;
+    if (!wake && !waking && navigator.wakeLock) { waking = true; navigator.wakeLock.request('screen').then(function (w) {
+      waking = false;
+      if (!nav) { w.release().catch(function () {}); return; }
+      wake = w; w.addEventListener('release', function () { wake = null; });
+    }).catch(function () { waking = false; videoOn(); }); }
+    if (IOS || !navigator.wakeLock) videoOn();
+  }
+  function videoOn() {
+    if (!nav) return;
+    if (!awakeVid) {
+      awakeVid = document.createElement('video');
+      awakeVid.setAttribute('playsinline', ''); awakeVid.setAttribute('muted', ''); awakeVid.muted = true; awakeVid.loop = true;
+      awakeVid.setAttribute('aria-hidden', 'true'); awakeVid.src = 'assets/keep-awake.mp4';
+      awakeVid.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0.01;pointer-events:none;z-index:-1';
+      document.body.appendChild(awakeVid);
+    }
+    if (awakeVid.paused) { var pr = awakeVid.play(); if (pr && pr.catch) pr.catch(function () {}); }
+  }
+  function wakeOff() {
+    if (wake) { wake.release().catch(function () {}); wake = null; }
+    if (awakeVid) awakeVid.pause();
+  }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') wakeOn(); });
+  // iOS may only start the video after a tap: any tap during navigation tries again.
+  document.addEventListener('touchend', function () { if (nav) wakeOn(); }, { passive: true });
   function startNav() {
     if (!route) return;
     nav = { i: 0, off: 0, lastReroute: 0, free: false, said: {}, intro: 'Memulai navigasi ke ' + CD.voice.spoken(ptName(route.to)) + '.' };
