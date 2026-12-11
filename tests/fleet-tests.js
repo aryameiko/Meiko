@@ -244,6 +244,24 @@ module.exports = function run(test) {
       });
   });
 
+  t('Fleet: unfinished files from one sender cannot pile up in memory; finished files are freed', function () {
+    var relay = new MockRelay(), files = [], prog = {}, WS0 = relay.socket(), sent = 0;
+    // The spammer's socket passes only the header of each file (1 of every 3 events), so its files never finish.
+    function SpamWS(u) { WS0.call(this, u); }
+    SpamWS.prototype = Object.create(WS0.prototype);
+    SpamWS.prototype.send = function (txt) { if (JSON.parse(txt)[0] === 'EVENT' && (sent++ % 3) !== 0) return; WS0.prototype.send.call(this, txt); };
+    var m = client(relay, 'MEIKO-SPAM-0011', { partDelay: 0, WebSocket: SpamWS }), a = client(relay, 'MEIKO-SPAM-0011', { partDelay: 0 });
+    var b = client(relay, 'MEIKO-SPAM-0011', { onFile: function (f) { files.push(f); }, onFileProgress: function (p) { (prog[p.from] = prog[p.from] || {})[p.fid] = 1; } });
+    var seq = Promise.all([a.start(), b.start(), m.start()]).then(function () { return wait(20); });
+    for (var i = 0; i < 10; i++) seq = seq.then(function () { return m.sendFile('group', new Uint8Array(20000).fill(1), { name: 'spam.bin', mime: 'application/octet-stream' }, '', {}); });
+    for (var j = 0; j < 6; j++) seq = seq.then(function () { return a.sendFile('group', new Uint8Array(20000).fill(2), { name: 'ok.bin', mime: 'application/octet-stream' }, '', {}); });
+    return seq.then(function () { return wait(120); }).then(function () {
+      assert.ok(Object.keys(prog[m.pubkey] || {}).length <= 4, 'spam files tracked: ' + Object.keys(prog[m.pubkey] || {}).length);
+      assert.strictEqual(files.filter(function (f) { return f.from === a.pubkey; }).length, 6);
+      [a, b, m].forEach(function (c) { c.stop(); });
+    });
+  });
+
   t('Fleet: navigational status travels with the live message; invalid codes are dropped', function () {
     assert.strictEqual(fleet.sanitize({ k: 'live', ns: 1 }).ns, 1);
     assert.strictEqual(fleet.sanitize({ k: 'live', ns: 8 }).ns, 8);

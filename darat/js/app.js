@@ -539,12 +539,16 @@
       '<br><small>' + t('Ini perkiraan, bukan jadwal kapal. Kapal penumpang (mis. Pelni) tidak berangkat setiap hari: cek jadwal dan tiket di pelabuhan atau situs operator. Waktu menunggu kapal belum dihitung.') + '</small></div>' +
       (alts ? '<div class="sub" style="margin:6px 0 2px">' + t('Pelabuhan lain:') + '</div><div class="row alts">' + alts + '</div>' : '');
   }
+  var gpsWait = null;
   function planRoute(keepChoice) {
+    clearInterval(gpsWait);
     endpointMarkers(); syncOD(); wireModes();
     if (!rt.to) { if (!nav) plannerSheet('Isi kolom "Ke" di atas untuk melihat rute.'); return Promise.resolve(null); }
     if ((rt.from.me || rt.to.me) && !me.pos) {
       startGPS(); if (!nav) plannerSheet('Menunggu lokasi Anda…');
-      var tries = 0, iv = setInterval(function () { if (me.pos) { clearInterval(iv); planRoute(keepChoice); } else if (++tries > 30) { clearInterval(iv); plannerSheet('Lokasi Anda belum ditemukan. Pilih titik awal lain atau aktifkan GPS.'); } }, 500);
+      // one waiting timer at a time (2.12.1: each tap used to add another, and each one planned the route again)
+      clearInterval(gpsWait);
+      var tries = 0, iv = gpsWait = setInterval(function () { if (me.pos) { clearInterval(iv); planRoute(keepChoice); } else if (++tries > 30) { clearInterval(iv); if (rt.to) plannerSheet('Lokasi Anda belum ditemukan. Pilih titik awal lain atau aktifkan GPS.'); } }, 500);
       return Promise.resolve(null);
     }
     var from = ptPos(rt.from), dest = navPort ? { lat: navPort.lat, lon: navPort.lon } : ptPos(rt.to); dest.name = navPort ? navPort.name : rt.to.me ? t('Posisi saat ini') : rt.to.name;
@@ -927,7 +931,7 @@
     $('sheet').hidden = true; document.body.classList.remove('sheet-open'); document.documentElement.style.setProperty('--sheet-h', '0px');
     if (sheetKind === 'place') clearPlace();
     if (sheetKind === 'route') routeMin = true;
-    if (sheetKind === 'route' && !nav) { clearRoute(); clearPlace(); if (fromMarker) fromMarker.remove(); mapPick = null; rt = { from: ME, to: null }; syncOD(); }
+    if (sheetKind === 'route' && !nav) { clearInterval(gpsWait); clearRoute(); clearPlace(); if (fromMarker) fromMarker.remove(); mapPick = null; rt = { from: ME, to: null }; syncOD(); }
     sheetKind = null;
   }
   $('sheetClose').onclick = closeSheet;
