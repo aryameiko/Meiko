@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sc_darat">CUMIE Darat</string>
+    <string name="sc_laut">CUMIE Laut</string>
+    <string name="sc_ibadah">Ibadah</string>
+    <string name="sc_chat">Chat</string>
+</resources>

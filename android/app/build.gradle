@@ -1,0 +1,48 @@
+plugins { id 'com.android.application' }
+
+// Satu tempat untuk alamat aplikasi web.
+def twaHost = 'aryameiko.github.io'
+def twaStart = 'https://aryameiko.github.io/Meiko/?utm_source=play#/'
+
+android {
+    namespace 'com.cumie.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.cumie.app'
+        minSdk 23
+        targetSdk 36
+        versionCode 1
+        versionName '2.12.1'
+
+        manifestPlaceholders = [
+            hostName: twaHost,
+            defaultUrl: twaStart,
+            launcherName: 'CUMIE',
+            fileProviderAuthority: 'com.cumie.app.fileprovider'
+        ]
+        resValue 'string', 'appName', 'CUMIE'
+        resValue 'string', 'launcherName', 'CUMIE'
+        resValue 'string', 'providerAuthority', 'com.cumie.app.fileprovider'
+        resValue 'color', 'colorPrimary', '#0B1F3A'
+        resValue 'color', 'colorPrimaryDark', '#03142E'
+        resValue 'color', 'navigationColor', '#03142E'
+        resValue 'color', 'backgroundColor', '#03142E'
+        resValue 'color', 'iconBackground', '#0B1F3A'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+}
