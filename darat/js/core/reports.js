@@ -89,7 +89,10 @@
         now = now || Date.now();
         var seen = {}, out = [];
         Object.keys(byId).forEach(function (k) {
-          var r = byId[k]; if (seen[r.id]) return; seen[r.id] = 1;
+          var r = byId[k];
+          // Forget reports whose own time is over (2.12.1): add() refuses them anyway, so memory does not grow all day.
+          if (r.at + TYPES[r.t].ttl < now && expiry(r) < now) { delete byId[k]; return; }
+          if (seen[r.id]) return; seen[r.id] = 1;
           if (r.removed || isGone(r) || expiry(r) < now) return;
           out.push(r);
         });

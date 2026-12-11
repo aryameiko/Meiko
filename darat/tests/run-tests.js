@@ -160,7 +160,7 @@ t('road reports: same type nearby merges, votes, expiry, reporter can remove, pe
   assert(a); assert.equal(S.active(t0).length, 1);
   S.add({ id: 'b'.repeat(16), t: 'accident', lat: -6.2005, lon: 106.8, from: 'B', at: t0 + 1000 }, t0 + 1000); // 55 m away: same accident
   assert.equal(S.active(t0 + 1000).length, 1); assert.equal(S.confirms(a), 2);
-  assert.equal(S.active(t0 + 2.5 * H).length, 0, 'expires 2 h after the last confirmation');
+  assert.equal(S.expiresAt(a), t0 + 1000 + 2 * H, 'expires 2 h after the last confirmation');
   S.vote({ id: 'a'.repeat(16), v: 1, from: 'C', at: t0 + 1.5 * H });
   assert.equal(S.active(t0 + 2.5 * H).length, 1, '"masih ada" extends it');
   S.vote({ id: 'a'.repeat(16), v: -1, from: 'D', at: t0 + 1.6 * H }); assert.equal(S.active(t0 + 1.7 * H).length, 1, 'one "gone" is not enough');
@@ -180,6 +180,10 @@ t('road reports: same type nearby merges, votes, expiry, reporter can remove, pe
   for (let i = 0; i < 50; i++) S4.vote({ id: 'd'.repeat(16), v: -1, from: 'Y' + i, at: t0 });
   S4.add({ id: 'd'.repeat(16), t: 'hazard', lat: 0, lon: 0, from: 'Q', at: t0 }, t0);
   assert.equal(S4.active(t0 + 1).length, 0, 'buffered votes still apply');
+  const S5 = RPT.create(); // expired reports are forgotten, not kept in memory all day
+  for (let i = 0; i < 20; i++) S5.add({ id: (i + 100).toString(16).padStart(16, '0'), t: 'police', lat: i, lon: 0, from: 'P' + i, at: t0 }, t0);
+  assert.equal(S5.active(t0 + 10).length, 20); assert.equal(S5.active(t0 + 1.5 * H).length, 0);
+  assert.equal(S5.get((100).toString(16).padStart(16, '0')), null, 'pruned');
 });
 t('road reports on the route add delay and colour; other direction ignored', () => {
   const at = { lat: -6.2 + 10 * 0.0009, lon: 106.8 }, ty = RPT.TYPES.accident;
@@ -240,5 +244,11 @@ t('land + sea trips: when to offer, port choice, combined route', () => {
   assert.deepEqual(m.steps.map(x => x.code), ['depart', 'ship', 'depart', 'arrive']);
   assert(Math.abs(m.distance - (2000 + pick.nm * 1852)) < 1 && Math.abs(m.seaSec - pick.nm / M.SHIP_KN * 3600) < 1);
   assert.equal(LG.stepText('en', m.steps[1]), '⛴️ Take a ship: Tanjung Perak → Sorong');
+});
+t('CUMIE Darat asks for the same Privacy/Terms version as the start page', () => {
+  const fs = require('fs'), path = require('path');
+  const a = /LEGAL_VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(__dirname, '../js/account.js'), 'utf8'));
+  const b = /var VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(__dirname, '../../js/modules/legal.js'), 'utf8'));
+  assert(a && b); assert.equal(a[1], b[1]);
 });
 console.log(n + ' tests passed');

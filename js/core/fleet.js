@@ -219,18 +219,39 @@
     var pub = nc.bytesToHex(nc.schnorr.getPublicKey(o.sk));
     var pairs = {};
     function pk(peer) { return pairs[peer] || (pairs[peer] = pairKey(nc, subtle, o.sk, peer)); }
-    var files = {};
+    var files = {}, nFiles = 0;
+    /* Files being received are kept in memory until complete. Bounded (2.12.1) so someone in the room cannot
+       fill the phone's memory with parts of files that never finish: at most FILES_MAX in all and
+       FILES_PER_SENDER per sender; a transfer with no new part for 15 minutes is dropped. */
+    var FILES_MAX = 40, FILES_PER_SENDER = 4, FILE_IDLE_MS = 15 * 60000;
+    function dropFile(k) { if (files[k]) { delete files[k]; nFiles--; } }
+    function roomForFile(from) {
+      var t = now(), oldest = null, mine = 0;
+      Object.keys(files).forEach(function (k) {
+        var f = files[k];
+        if (t - f.seen > FILE_IDLE_MS) { dropFile(k); return; }
+        if (f.from === from) mine++;
+        if (!oldest || f.seen < files[oldest].seen) oldest = k;
+      });
+      if (mine >= FILES_PER_SENDER) return false;
+      if (nFiles >= FILES_MAX && oldest) dropFile(oldest);
+      return true;
+    }
     /** Collect header + parts; when complete, hand the bytes to onFile once. */
     function filePiece(key, from, peer, meta, part) {
-      var f = files[key] || (files[key] = { parts: {}, got: 0, meta: null, done: false, from: from, peer: peer });
-      if (f.done) return;
+      var f = files[key];
+      if (!f) {
+        if (!roomForFile(from)) return;
+        f = files[key] = { parts: {}, got: 0, meta: null, done: false, from: from, peer: peer, seen: now() }; nFiles++;
+      }
+      f.seen = now();
       if (meta) f.meta = meta;
       if (part && f.parts[part.i] == null) { f.parts[part.i] = part.d; f.got++; }
       if (o.onFileProgress && f.meta) o.onFileProgress({ fid: f.meta.fid, from: from, peer: peer, got: f.got, n: f.meta.n });
       if (!f.meta || f.got < f.meta.n) return;
       var chunks = [], total = 0;
       for (var i = 0; i < f.meta.n; i++) { if (f.parts[i] == null) return; var u; try { u = unb64(f.parts[i]); } catch (e) { return; } chunks.push(u); total += u.length; }
-      f.done = true; f.parts = {};
+      dropFile(key); // complete: free the memory (repeats of the same events are skipped by their id)
       if (total !== f.meta.size) return;
       var bytes = new Uint8Array(total), off = 0; chunks.forEach(function (c) { bytes.set(c, off); off += c.length; });
       if (o.onFile) o.onFile({ fid: f.meta.fid, from: from, peer: peer, meta: f.meta, bytes: bytes });
