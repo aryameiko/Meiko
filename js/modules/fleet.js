@@ -471,7 +471,7 @@
             ui.toast('Thank you. Your report was sent to the CUMIE team.');
           }, function (e) {
             btn.disabled = false; err.hidden = false;
-            err.innerHTML = esc(e.message) + ' <a href="' + reportURL(id, name) + '" target="_blank" rel="noopener">Report on GitHub instead</a>';
+            err.innerHTML = esc(e.message) + ' <a href="' + esc(mailURL(id, name)) + '">Report by email instead</a>';
           });
         });
       } });
@@ -565,9 +565,9 @@
         var m = ui.$('[data-mapnow]', body); if (m) m.addEventListener('click', function () { close(); opts.onMap(p); });
       } });
   }
-  function reportURL(id, name) {
-    var title = 'Laporan pengguna ' + C.fleet.shortId(id), body = 'ID pengguna: ' + id + '\nNama yang terlihat: ' + name + '\nApa yang terjadi (tanpa data pribadi Anda):\n';
-    return 'https://github.com/aryameiko/meiko/issues/new?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
+  /** Fallback when the in-app report cannot be sent: an email to the CUMIE team (no GitHub account needed). */
+  function mailURL(id, name) {
+    return 'mailto:cumie296@gmail.com?subject=' + encodeURIComponent('Laporan pengguna CUMIE ' + C.fleet.shortId(id)) + '&body=' + encodeURIComponent('ID pengguna: ' + id + '\nNama yang terlihat: ' + name + '\nApa yang terjadi:\n');
   }
   /** Show the other online vessels on the main Map too. Tap one → its data and Chat (opens Chat). */
   function attachMap(ctl) {
