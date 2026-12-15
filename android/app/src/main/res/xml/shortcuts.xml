@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="darat" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_darat">
+    <intent android:action="android.intent.action.MAIN" android:targetPackage="com.cumie.app" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://aryameiko.github.io/Meiko/darat/" />
+  </shortcut>
+  <shortcut android:shortcutId="laut" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_laut">
+    <intent android:action="android.intent.action.MAIN" android:targetPackage="com.cumie.app" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://aryameiko.github.io/Meiko/#/laut" />
+  </shortcut>
+  <shortcut android:shortcutId="ibadah" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_ibadah">
+    <intent android:action="android.intent.action.MAIN" android:targetPackage="com.cumie.app" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://aryameiko.github.io/Meiko/#/t/ibadah" />
+  </shortcut>
+  <shortcut android:shortcutId="chat" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_chat">
+    <intent android:action="android.intent.action.MAIN" android:targetPackage="com.cumie.app" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://aryameiko.github.io/Meiko/#/t/fleet" />
+  </shortcut>
+</shortcuts>
