@@ -2331,6 +2331,62 @@
   "Ảnh vệ tinh rõ nhất ở mức thu phóng thị trấn/quận (10 m mỗi điểm ảnh). Đường và tên vẫn hiển thị bên trên.",
   "ภาพดาวเทียมคมชัดที่สุดถึงระดับซูมเมือง/อำเภอ (10 ม. ต่อพิกเซล) ถนนและชื่อยังแสดงอยู่ด้านบน",
   "卫星照片在城镇/区县级缩放时最清晰（每像素 10 米）。道路和名称仍显示在上方。"
+  ],
+  "Simpan rute perjalanan Anda (tanpa identitas) untuk memperkaya data jalan CUMIE?": [
+  "Save your trip routes (without identity) to enrich CUMIE road data?",
+  "Simpan laluan perjalanan anda (tanpa identiti) untuk memperkaya data jalan CUMIE?",
+  "I-save ang ruta ng biyahe mo (walang pagkakakilanlan) para pagyamanin ang datos ng kalsada ng CUMIE?",
+  "Lưu lộ trình chuyến đi của bạn (ẩn danh) để làm giàu dữ liệu đường của CUMIE?",
+  "บันทึกเส้นทางการเดินทางของคุณ (ไม่ระบุตัวตน) เพื่อเพิ่มข้อมูลถนนของ CUMIE หรือไม่",
+  "保存您的行程路线（匿名）以丰富 CUMIE 道路数据？"
+  ],
+  "Bisa diubah kapan saja di Pengaturan.": [
+  "You can change this any time in Settings.",
+  "Boleh diubah bila-bila masa dalam Tetapan.",
+  "Mababago mo ito anumang oras sa Settings.",
+  "Bạn có thể thay đổi bất cứ lúc nào trong Cài đặt.",
+  "เปลี่ยนได้ทุกเมื่อในการตั้งค่า",
+  "可随时在设置中更改。"
+  ],
+  "Ya": [
+  "Yes",
+  "Ya",
+  "Oo",
+  "Có",
+  "ใช่",
+  "是"
+  ],
+  "Tidak": [
+  "No",
+  "Tidak",
+  "Hindi",
+  "Không",
+  "ไม่",
+  "否"
+  ],
+  "Selengkapnya": [
+  "Learn more",
+  "Selanjutnya",
+  "Alamin pa",
+  "Tìm hiểu thêm",
+  "เพิ่มเติม",
+  "了解更多"
+  ],
+  "Terima kasih. Rute perjalanan Anda membantu data jalan CUMIE.": [
+  "Thank you. Your trip routes help CUMIE road data.",
+  "Terima kasih. Laluan perjalanan anda membantu data jalan CUMIE.",
+  "Salamat. Nakakatulong ang mga ruta mo sa datos ng kalsada ng CUMIE.",
+  "Cảm ơn. Lộ trình của bạn giúp dữ liệu đường của CUMIE.",
+  "ขอบคุณ เส้นทางของคุณช่วยข้อมูลถนนของ CUMIE",
+  "谢谢。您的行程路线有助于 CUMIE 道路数据。"
+  ],
+  "<b>Simpan rute perjalanan saya</b><br>Tanpa identitas; 300 m awal dan akhir dipotong. Untuk memperkaya data jalan CUMIE.": [
+  "<b>Save my trip routes</b><br>Without identity; the first and last 300 m are cut. To enrich CUMIE road data.",
+  "<b>Simpan laluan perjalanan saya</b><br>Tanpa identiti; 300 m awal dan akhir dipotong. Untuk memperkaya data jalan CUMIE.",
+  "<b>I-save ang mga ruta ng biyahe ko</b><br>Walang pagkakakilanlan; tinatanggal ang unang at huling 300 m. Para pagyamanin ang datos ng kalsada ng CUMIE.",
+  "<b>Lưu lộ trình chuyến đi của tôi</b><br>Ẩn danh; cắt bỏ 300 m đầu và cuối. Để làm giàu dữ liệu đường của CUMIE.",
+  "<b>บันทึกเส้นทางการเดินทางของฉัน</b><br>ไม่ระบุตัวตน ตัด 300 ม. แรกและสุดท้ายออก เพื่อเพิ่มข้อมูลถนนของ CUMIE",
+  "<b>保存我的行程路线</b><br>匿名；去掉开头和结尾各 300 米。用于丰富 CUMIE 道路数据。"
   ]
   };
   if (typeof module === 'object' && module.exports) module.exports = D;

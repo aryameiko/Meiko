@@ -250,6 +250,7 @@
       hdg: c.heading != null && !isNaN(c.heading) && c.speed > 0.7 ? Math.round(c.heading) : (me.pos && me.pos.hdg), t: p.timestamp || Date.now() };
     if (me.pos.spd == null && prev) { var sp = CD.drive.speedFrom(prev, me.pos, G.dist(prev, me.pos)); if (sp != null) me.pos.spd = sp; }
     if (nav && me.pos.spd != null) mySpeeds.push({ t: Date.now(), v: me.pos.spd });
+    if (nav && tripRec) tripRec.add(me.pos);
     driveTick();
     if (!meMarker._map) meMarker.setLngLat([me.pos.lon, me.pos.lat]).addTo(map); else glide(meMarker, [me.pos.lon, me.pos.lat], 900);
     pose(meEl, me.pos.hdg, me.pos.spd != null && me.pos.spd > 2);
@@ -874,12 +875,14 @@
     }
     nav = { i: 0, off: 0, lastReroute: 0, free: false, said: {}, rpt: {}, intro: LG.phrase(LANG, 'start', { name: CD.voice.spoken(ptName(route.to)) }) };
     voice.unlock(); voiceBtn(); mySpeeds = [];
+    tripRec = tripShare === false ? null : CD.trips.recorder(); // not asked yet: kept so the first trip can be saved after a Ya
     closeSheet(); document.body.classList.add('navigating'); $('navBanner').hidden = false;
     drawRoute(route); // hides the other route choices
     setFollow(true); wakeOn(); navTick(); compassUI();
   }
   function stopNav() {
-    if (!nav) return; nav = null; navPort = null; voice.stop(); wakeOff();
+    if (!nav) return; nav = null;
+    var rec = tripRec; tripRec = null; if (rec) tripDone(rec); navPort = null; voice.stop(); wakeOff();
     document.body.classList.remove('navigating'); $('navBanner').hidden = true; $('btnRecenter').hidden = true;
     map.easeTo({ pitch: 0, bearing: 0 }); compassUI();
   }
@@ -936,6 +939,25 @@
     passedS = pr.s;
     var src = map.getSource('route'); if (!src) return;
     src.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: CD.traffic.slice(c, cum, passedS, cum[cum.length - 1]) }, properties: {} });
+  }
+
+  /* ---------------- trips that enrich CUMIE road data (2.13.0, only with a Ya; js/core/trips.js) ---------------- */
+  var tripShare = get('tripShare', null), tripRec = null; // null = not asked yet
+  function tripDone(rec) {
+    var trip = CD.trips.finish(rec.points(), mode);
+    if (!trip) return;
+    if (tripShare === true) CD.trips.enqueue(localStorage, trip);
+    else if (tripShare == null) setTimeout(function () { askTrip(trip); }, 1500);
+  }
+  /** Asked once, after the first trip long enough to keep. Nothing is kept unless the person taps Ya. */
+  function askTrip(trip) {
+    if (tripShare != null || !$('modal').hidden) return;
+    openModal('<h1 style="font-size:19px">' + t('Simpan rute perjalanan Anda (tanpa identitas) untuk memperkaya data jalan CUMIE?') + '</h1>' +
+      '<p class="sub">' + t('Bisa diubah kapan saja di Pengaturan.') + '</p>' +
+      '<div class="row"><button class="btn primary" id="tsYes">' + t('Ya') + '</button><button class="btn" id="tsNo">' + t('Tidak') + '</button></div>' +
+      '<p class="note" style="text-align:center"><a href="../privacy.html#rute" target="_blank" rel="noopener">' + t('Selengkapnya') + '</a></p>');
+    $('tsYes').onclick = function () { tripShare = true; set('tripShare', true); CD.trips.enqueue(localStorage, trip); closeModal(); toast(t('Terima kasih. Rute perjalanan Anda membantu data jalan CUMIE.')); };
+    $('tsNo').onclick = function () { tripShare = false; set('tripShare', false); closeModal(); };
   }
 
   /* ---------------- satellite (2.13.0) ---------------- */
@@ -1039,12 +1061,14 @@
       '<label class="field"><span>Status saya (tampil di samping avatar Anda, di peta darat dan laut)</span>' + nsSelect(typeof c.ns === 'number' ? c.ns : null) + '</label>' +
       '<label class="check"><input type="checkbox" id="fShare"' + (c.share ? ' checked' : '') + '><span>' + t('<b>Tampilkan posisi saya di peta</b><br>Posisi Anda terlihat oleh <b>semua pengguna CUMIE yang online</b> (darat dan laut). Pengaturan yang sama dengan Chat.') + '</span></label>' +
       '<label class="check"><input type="checkbox" id="fOff"' + (c.publicOff ? ' checked' : '') + '><span>' + t('<b>Mode tidak terlihat</b><br>Putus dari jaringan CUMIE: Anda tidak terlihat dan tidak melihat orang lain.') + '</span></label>' +
+      '<label class="check"><input type="checkbox" id="fTrip"' + (tripShare === true ? ' checked' : '') + '><span>' + t('<b>Simpan rute perjalanan saya</b><br>Tanpa identitas; 300 m awal dan akhir dipotong. Untuk memperkaya data jalan CUMIE.') + ' <a href="../privacy.html#rute" target="_blank" rel="noopener">' + t('Selengkapnya') + '</a></span></label>' +
       '<div class="row"><button class="btn primary" id="fSave">Simpan</button><button class="btn" id="fCancel">Batal</button></div>' +
       '<hr><div class="row"><a class="btn" href="../#/">⌂ Menu CUMIE</a><a class="btn" href="../#/t/account">Akun</a><button class="btn danger" id="fWipe">Hapus data darat</button></div>' +
       '<p class="note">' + t('ID perangkat: {id}', { id: '<span translate="no">' + esc(myPub ? FL.shortId(myPub) : '–') + '</span>' }) + '<br>' + t('Peta © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">kontributor OpenStreetMap</a>. Pencarian: Photon (komoot). Rute: Valhalla (FOSSGIS), cadangan OSRM. Posisi: relay Nostr publik, terenkripsi.') + '</p>');
     $('fSave').onclick = function () {
       var wasOff = !!fcfg().publicOff, off = $('fOff').checked;
       profile = { spdLim: +$('fSpd').value, restMin: +$('fRest').value, veh: $('fVeh').value, gol: /^g\d$/.test($('fVeh').value) ? +$('fVeh').value.slice(1) : (pr.gol || 1) };
+      var tr = $('fTrip').checked; if (tr !== (tripShare === true)) { tripShare = tr; set('tripShare', tr); if (!tr) CD.trips.clear(localStorage); }
       set('profile', profile); setFcfg({ share: $('fShare').checked, shareAsked: true, shareV: SHARE_V, publicOff: off, ns: $('fNs').value === '' ? null : +$('fNs').value }); closeModal();
       mode = VEH_MODE[profile.veh] || 'car'; set('mode', mode); wireModes(); drive.set('speedLimit', profile.spdLim); drive.set('restAfterMin', profile.restMin);
       if (off && client) { sendBye(); client.stop(); client = null; peers = {}; renderPeers(); netNote('Mode tidak terlihat'); }
@@ -1055,6 +1079,7 @@
     $('fWipe').onclick = function () {
       if (!confirm(t('Hapus pengaturan CUMIE Darat (kendaraan, peringatan, tampilan peta, riwayat pencarian, Rumah/Kantor) dari HP ini? Akun dan avatar CUMIE tidak terhapus.'))) return;
       Object.keys(localStorage).filter(function (k) { return k.indexOf('cd:') === 0; }).forEach(function (k) { localStorage.removeItem(k); });
+      CD.trips.clear(localStorage);
       location.reload();
     };
   }

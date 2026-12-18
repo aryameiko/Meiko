@@ -295,6 +295,35 @@
     });
   }
   initFirebase();
-  window.addEventListener('online', function () { syncRegion(); });
-  setTimeout(function () { syncRegion(); }, 4000);
+  /*
+   * Trips from CUMIE Darat (2.13.0): sent only while the person keeps "Simpan rute perjalanan saya" on
+   * (localStorage cd:tripShare, asked with Ya/Tidak in Darat). Each trip is already cut 300 m at both ends there and
+   * carries no name, account or device ID: the document holds only the line, mode, length, date and app version.
+   * Firestore trips/ can be created by signed-in accounts and read only by the owner (security rules).
+   */
+  var tripSending = false;
+  function uploadTrips() {
+    var Q = 'meiko:v1:tripQueue', on = false, q = [];
+    try { on = localStorage.getItem('cd:tripShare') === 'true'; q = JSON.parse(localStorage.getItem(Q)) || []; } catch (e) { return; }
+    if (!on) { try { localStorage.removeItem(Q); } catch (e) {} return; }
+    var p = profile();
+    if (!Array.isArray(q) || !q.length || tripSending || !p || !p.uid || active !== 'firebase' || navigator.onLine === false) return;
+    var lim = Date.now() - 30 * 86400000; q = q.filter(function (x) { return x && typeof x.line === 'string' && x.at > lim; });
+    tripSending = true;
+    (function next() {
+      var x = q[0];
+      if (!x) { tripSending = false; try { localStorage.removeItem(Q); } catch (e) {} return; }
+      var body = { fields: {
+        line: { stringValue: String(x.line).slice(0, 20000) }, mode: { stringValue: ['car', 'moto', 'bike', 'foot'].indexOf(x.mode) >= 0 ? x.mode : 'car' },
+        km: { doubleValue: Math.min(1999, Math.max(0, +x.km || 0)) }, day: { stringValue: /^\d{4}-\d{2}-\d{2}$/.test(x.day) ? x.day : new Date().toISOString().slice(0, 10) },
+        v: { stringValue: String(MEIKO.VERSION || '').slice(0, 10) }, createdAt: { timestampValue: new Date().toISOString() }
+      } };
+      fsFetch('trips', { method: 'POST', body: JSON.stringify(body) }).then(function (r) {
+        if (r.ok || r.status === 400) { q.shift(); try { localStorage.setItem(Q, JSON.stringify(q)); } catch (e) {} return next(); } // 400: a bad trip is dropped
+        tripSending = false; // 403 until the owner adds the trips rules, or offline: kept for later
+      }, function () { tripSending = false; });
+    })();
+  }
+  window.addEventListener('online', function () { syncRegion(); uploadTrips(); });
+  setTimeout(function () { syncRegion(); uploadTrips(); }, 4000);
 })();
