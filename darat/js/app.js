@@ -240,7 +240,7 @@
     if (!('geolocation' in navigator)) { toast('Perangkat ini tidak punya GPS/lokasi.'); return; }
     if (watchId != null) return;
     watchId = navigator.geolocation.watchPosition(onPos, function (err) {
-      if (err.code === 1) { toast('Izin lokasi ditolak. Aktifkan lokasi untuk CUMIE di pengaturan browser.', 5000); watchId = null; }
+      if (err.code === 1) { geoDenied = true; toast('Izin lokasi ditolak. Aktifkan lokasi untuk CUMIE di pengaturan browser.', 5000); watchId = null; }
     }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
   }
   function onPos(p) {
@@ -1140,11 +1140,17 @@
     if (share && me.pos && Date.now() - me.pos.t < 30 * 60000) p.pos = { lat: Math.round(me.pos.lat * 1e5) / 1e5, lon: Math.round(me.pos.lon * 1e5) / 1e5, cog: me.pos.hdg != null ? me.pos.hdg : null, sog: me.pos.spd != null ? Math.round(me.pos.spd / 1.852 * 10) / 10 : null, t: me.pos.t, acc: me.pos.acc };
     client.sendLive(p).catch(function () {});
   }
-  var refreshingPos = false;
+  var refreshingPos = false, geoDenied = false;
+  /* 2.13.1: this runs every 15 s in the background. It never asks for location: only when location is already
+     allowed (iPhone kept showing "Would Like to Use Your Location" again and again), and never after a refusal. */
   function refreshPos() {
-    if (refreshingPos || !('geolocation' in navigator)) return;
+    if (refreshingPos || geoDenied || !('geolocation' in navigator)) return;
     refreshingPos = true;
-    navigator.geolocation.getCurrentPosition(function (pos) { refreshingPos = false; onPos(pos); }, function () { refreshingPos = false; }, { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 });
+    var go = function () {
+      navigator.geolocation.getCurrentPosition(function (pos) { refreshingPos = false; onPos(pos); }, function (e) { refreshingPos = false; if (e && e.code === 1) geoDenied = true; }, { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 });
+    };
+    if (!navigator.permissions || !navigator.permissions.query) { if (watchId != null) go(); else refreshingPos = false; return; }
+    navigator.permissions.query({ name: 'geolocation' }).then(function (r) { if (r.state === 'granted') go(); else refreshingPos = false; }, function () { refreshingPos = false; });
   }
   function sendBye() { if (client) client.sendLive({ k: 'bye', name: myName() }).catch(function () {}); }
   setInterval(sendLive, CFG.liveEveryMs);

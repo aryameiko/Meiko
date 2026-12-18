@@ -117,14 +117,33 @@
     st.client.sendLive(p).catch(function () {});
   }
   var refreshing = false;
+  /*
+   * 2.13.1: sharing in the background (start page, Chat, Ibadah…) never makes the phone ASK for location.
+   * iPhone (Safari / home-screen CUMIE) asks again on every page load while its setting is "Ask", and the
+   * background refresh used to bring that question back again and again. Here the GPS is only used when the
+   * permission is already "granted"; the question comes only from a tap (Share my position) or a map page.
+   */
+  function bgAllowed() {
+    if (!MEIKO.gps || !MEIKO.gps.permissionState) return Promise.resolve(false);
+    return MEIKO.gps.permissionState().then(function (s) { return s === 'granted'; }, function () { return false; });
+  }
   function refreshFix() {
     if (refreshing || !MEIKO.gps || !MEIKO.gps.getPosition) return;
     refreshing = true;
-    MEIKO.gps.getPosition({ enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 }).then(function (f) { refreshing = false; onFix(f); }, function () { refreshing = false; });
+    bgAllowed().then(function (ok) {
+      if (!ok) { refreshing = false; return; }
+      MEIKO.gps.getPosition({ enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 }).then(function (f) { refreshing = false; onFix(f); }, function () { refreshing = false; });
+    });
   }
-  function ensureGps() {
+  /** ask = true only from the person's own tap; otherwise the GPS starts only if location is already allowed. */
+  function ensureGps(ask) {
     if (!MEIKO.gps) return;
     var l = MEIKO.gps.last && MEIKO.gps.last(); if (l) onFix(l);
+    if (st.gw) return;
+    if (ask) return startGw();
+    bgAllowed().then(function (ok) { if (ok && !st.gw && cfg().share && st.client) startGw(); });
+  }
+  function startGw() {
     if (!st.gw) st.gw = MEIKO.gps.watch(function () { st.gpsWarned = false; }, function (e) {
       // Signal loss repeats every 30 s while it lasts: say it once, not every time.
       if (e.code === 2 || e.code === 3) { if (!st.gpsWarned) ui.toast(e.message); st.gpsWarned = true; return; }
@@ -383,7 +402,7 @@
   }
   function setShare(on) {
     saveCfg({ share: !!on, shareAsked: true, shareV: SHARE_V });
-    if (on) ensureGps(); else gpsOff(); // stop the GPS again when sharing is switched off (saves battery)
+    if (on) ensureGps(true); else gpsOff(); // a tap: may ask for location. Off stops the GPS again (saves battery)
     beat(); emit('status');
   }
   function sendChat(text) {
