@@ -82,7 +82,7 @@
   function routeUrl(base, mode, a, b, opts) {
     var md = MODES[mode] || MODES.car;
     return base + '/' + md.path + '/route/v1/driving/' + a.lon.toFixed(6) + ',' + a.lat.toFixed(6) + ';' + b.lon.toFixed(6) + ',' + b.lat.toFixed(6) +
-      '?overview=full&geometries=geojson&steps=true&alternatives=false' + (opts && opts.noToll ? '&exclude=toll' : '');
+      '?overview=full&geometries=geojson&steps=true&alternatives=' + (opts && opts.alts ? 'true' : 'false') + (opts && opts.noToll ? '&exclude=toll' : '');
   }
   /** Metres of the route on toll roads, from OSRM intersection classes (each step counted by the class of its first intersection, split evenly). */
   function tollMetres(steps) {
@@ -131,6 +131,8 @@
       costing: c, costing_options: {}, directions_options: { units: 'kilometers', language: 'en-US' } };
     req.costing_options[c] = co;
     // Reported road closures (2.9.0): Valhalla avoids the roads at these points.
+    // Other roads to the same place (2.13.0), like the grey alternatives in other map apps.
+    if (opts && opts.alts) req.alternates = Math.min(3, opts.alts);
     if (opts && opts.avoid && opts.avoid.length) req.exclude_locations = opts.avoid.slice(0, 20).map(function (p) { return { lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6) }; });
     return base + '/route?json=' + encodeURIComponent(JSON.stringify(req));
   }
@@ -184,9 +186,16 @@
   var VCODE = { 1: 'depart', 2: 'depart', 3: 'depart', 4: 'arrive', 5: 'arriveR', 6: 'arriveL', 7: 'straight', 8: 'straight', 22: 'straight', 9: 'slightR', 10: 'right', 11: 'sharpR',
     12: 'uturn', 13: 'uturn', 14: 'sharpL', 15: 'left', 16: 'slightL', 17: 'ramp', 18: 'rampR', 19: 'rampL', 20: 'exitR', 21: 'exitL', 23: 'keepR', 24: 'keepL', 25: 'merge', 37: 'merge', 38: 'merge',
     26: 'roundabout', 27: 'exitRoundabout', 28: 'ferry', 29: 'ferryOff' };
-  /** Convert a Valhalla response to the route shape the app uses. */
-  function fromValhalla(j) {
-    var trip = j && j.trip; if (!trip || trip.status !== 0 || !trip.legs || !trip.legs[0]) return null;
+  /** Convert a Valhalla response to the route shape the app uses (the best route only). */
+  function fromValhalla(j) { return fromTrip(j && j.trip); }
+  /** The best route and the alternates Valhalla found (2.13.0), best first. */
+  function fromValhallaAll(j) {
+    var out = [], main = fromTrip(j && j.trip); if (!main) return out; out.push(main);
+    ((j && j.alternates) || []).forEach(function (a) { var r = fromTrip(a && a.trip); if (r) { r.alt = true; out.push(r); } });
+    return out;
+  }
+  function fromTrip(trip) {
+    if (!trip || trip.status !== 0 || !trip.legs || !trip.legs[0]) return null;
     var leg = trip.legs[0], coords = decodePolyline6(leg.shape), toll = 0, stretches = 0, prev = false, ferry = false;
     var steps = (leg.maneuvers || []).map(function (m) {
       var isFerry = m.type === 28 || m.travel_type === 'ferry' || !!m.ferry; if (isFerry) ferry = true;
@@ -199,6 +208,23 @@
     return { geometry: { type: 'LineString', coordinates: coords }, distance: trip.summary.length * 1000, duration: trip.summary.time, steps: steps,
       toll: { m: toll, stretches: stretches }, hasToll: !!trip.summary.has_toll, hasFerry: !!trip.summary.has_ferry || ferry, engine: 'valhalla' };
   }
+  /**
+   * Same road? (2.13.0) True when at least `share` (default 0.9) of points sampled every ~100 m along a lie
+   * within 40 m of b and the lengths differ by under 5 %. Used to drop alternatives that only look different.
+   */
+  function sameRoute(a, b, share) {
+    var ca = a.geometry.coordinates, cb = b.geometry.coordinates;
+    if (Math.abs(a.distance - b.distance) > 0.05 * Math.max(a.distance, b.distance)) return false;
+    var n = Math.max(10, Math.min(60, Math.round(a.distance / 100))), near = 0, step = (ca.length - 1) / (n - 1);
+    for (var i = 0; i < n; i++) { var c = ca[Math.round(i * step)]; if (distToLine({ lat: c[1], lon: c[0] }, cb) < 40) near++; }
+    return near / n >= (share || 0.9);
+  }
+  /** The road name that best tells route r apart from the others: its longest named step not used by them. */
+  function viaName(r, others) {
+    var used = {}; (others || []).forEach(function (o) { if (o !== r) (o.steps || []).forEach(function (s) { if (s.name) used[s.name] = 1; }); });
+    var best = null; (r.steps || []).forEach(function (s) { if (s.name && /[A-Za-z]{3}/.test(s.name) && !used[s.name] && (!best || s.distance > best.distance)) best = s; });
+    return best ? best.name : '';
+  }
 
-  return { valhallaUrl: valhallaUrl, decodePolyline6: decodePolyline6, valhallaText: valhallaText, fromValhalla: fromValhalla, tollMetres: tollMetres, tollCost: tollCost, rupiah: rupiah, TOLL: TOLL, dist: dist, bearing: bearing, fmtDist: fmtDist, fmtDur: fmtDur, ago: ago, stepText: stepText, MODES: MODES, routeUrl: routeUrl, distToLine: distToLine };
+  return { valhallaUrl: valhallaUrl, decodePolyline6: decodePolyline6, valhallaText: valhallaText, fromValhalla: fromValhalla, fromValhallaAll: fromValhallaAll, sameRoute: sameRoute, viaName: viaName, tollMetres: tollMetres, tollCost: tollCost, rupiah: rupiah, TOLL: TOLL, dist: dist, bearing: bearing, fmtDist: fmtDist, fmtDur: fmtDur, ago: ago, stepText: stepText, MODES: MODES, routeUrl: routeUrl, distToLine: distToLine };
 });

@@ -126,12 +126,14 @@
     return out;
   }
   /** GeoJSON: the coloured stretches only (lvl 1 and 2); the normal blue line is drawn underneath. */
-  function features(route, est) {
+  function features(route, est, fromS) {
     var coords = route.geometry.coordinates, fs = [], i = 0, n = est.bins.length;
+    fromS = fromS || 0; // 2.13.0: nothing is drawn on the road already driven
     while (i < n) {
       var L = est.bins[i]; if (!L) { i++; continue; }
       var j = i; while (j + 1 < n && est.bins[j + 1] === L) j++;
-      fs.push({ type: 'Feature', properties: { lvl: L }, geometry: { type: 'LineString', coordinates: slice(coords, est.cum, i * BIN, Math.min(est.total, (j + 1) * BIN)) } });
+      var a = Math.max(i * BIN, fromS), b = Math.min(est.total, (j + 1) * BIN);
+      if (b > a) fs.push({ type: 'Feature', properties: { lvl: L }, geometry: { type: 'LineString', coordinates: slice(coords, est.cum, a, b) } });
       i = j + 1;
     }
     return { type: 'FeatureCollection', features: fs };

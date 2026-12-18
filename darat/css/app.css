@@ -149,8 +149,9 @@ body.navigating .nav-banner { top: calc(10px + var(--st)); }
 .field select { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 12px; padding: 0 10px; background: var(--card); color: var(--fg); font: inherit; }
 .toll { margin: 6px 0; padding: 8px 12px; border-radius: 12px; background: rgba(241,196,15,.16); font-size: 14px; }
 .toll.ok { background: rgba(39,174,96,.12); }
-.opts { display: flex; gap: 6px; margin: 6px 0 8px; }
-.opts button { flex: 1; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; border: 1px solid var(--line); background: transparent; border-radius: 12px; padding: 8px 10px; font-size: 13px; text-align: left; }
+.opts { display: flex; gap: 6px; margin: 6px 0 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.opts::-webkit-scrollbar { display: none; }
+.opts button { flex: 1 0 118px; max-width: 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; border: 1px solid var(--line); background: transparent; border-radius: 12px; padding: 8px 10px; font-size: 13px; text-align: left; }
 .opts button.on { border-color: var(--brand); background: rgba(26,56,99,.1); }
 
 .od { display: flex; gap: 6px; align-items: center; margin: 4px 0 6px; }
@@ -264,3 +265,8 @@ body.asking .toast { bottom: calc(190px + var(--sb)); }
 .fab.compass svg { transition: transform .15s linear; }
 .fab.compass .cmp-n { position: absolute; top: 2px; left: 0; right: 0; text-align: center; font: 700 9px/1 system-ui, sans-serif; color: #e53935; }
 .fab.compass.north { outline: 2px solid #1A3863; outline-offset: -2px; }
+
+/* 2.13.0: route choices name a road; satellite button */
+.opts button b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; line-height: 1.25; }
+.fab.sat { font-size: 22px; }
+.fab.sat.on { outline: 2px solid #1A3863; outline-offset: -2px; }
