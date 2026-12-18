@@ -2291,6 +2291,46 @@
   "ước tính, không phải lịch tàu",
   "ประมาณการ ไม่ใช่ตารางเรือ",
   "估算，非船期"
+  ],
+  "Lewat {x}": [
+  "Via {x}",
+  "Melalui {x}",
+  "Sa {x}",
+  "Qua {x}",
+  "ผ่าน {x}",
+  "经 {x}"
+  ],
+  "Alternatif {n}": [
+  "Alternative {n}",
+  "Alternatif {n}",
+  "Alternatibo {n}",
+  "Phương án {n}",
+  "ทางเลือก {n}",
+  "备选 {n}"
+  ],
+  "Peta satelit": [
+  "Satellite map",
+  "Peta satelit",
+  "Satellite na mapa",
+  "Bản đồ vệ tinh",
+  "แผนที่ดาวเทียม",
+  "卫星地图"
+  ],
+  "Peta biasa": [
+  "Standard map",
+  "Peta biasa",
+  "Karaniwang mapa",
+  "Bản đồ thường",
+  "แผนที่ปกติ",
+  "普通地图"
+  ],
+  "Foto satelit paling tajam sampai zoom kota/kecamatan (10 m per piksel). Jalan dan nama tetap tampil di atasnya.": [
+  "Satellite photos are sharpest down to town/district zoom (10 m per pixel). Roads and names stay on top.",
+  "Foto satelit paling jelas sehingga zum bandar/daerah (10 m setiap piksel). Jalan dan nama tetap dipaparkan di atasnya.",
+  "Pinakamalinaw ang satellite na larawan hanggang zoom ng bayan/distrito (10 m bawat pixel). Nananatili sa ibabaw ang mga kalsada at pangalan.",
+  "Ảnh vệ tinh rõ nhất ở mức thu phóng thị trấn/quận (10 m mỗi điểm ảnh). Đường và tên vẫn hiển thị bên trên.",
+  "ภาพดาวเทียมคมชัดที่สุดถึงระดับซูมเมือง/อำเภอ (10 ม. ต่อพิกเซล) ถนนและชื่อยังแสดงอยู่ด้านบน",
+  "卫星照片在城镇/区县级缩放时最清晰（每像素 10 米）。道路和名称仍显示在上方。"
   ]
   };
   if (typeof module === 'object' && module.exports) module.exports = D;

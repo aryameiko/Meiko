@@ -251,4 +251,29 @@ t('CUMIE Darat asks for the same Privacy/Terms version as the start page', () =>
   const b = /var VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(__dirname, '../../js/modules/legal.js'), 'utf8'));
   assert(a && b); assert.equal(a[1], b[1]);
 });
+t('2.13.0 route choices: alternates asked, parsed, same roads dropped, named by a road', () => {
+  const u = JSON.parse(decodeURIComponent(G.valhallaUrl('https://v', 'car', { lat: 0, lon: 0 }, { lat: 1, lon: 1 }, { alts: 2 }).split('json=')[1]));
+  assert.equal(u.alternates, 2);
+  assert(!('alternates' in JSON.parse(decodeURIComponent(G.valhallaUrl('https://v', 'car', { lat: 0, lon: 0 }, { lat: 1, lon: 1 }).split('json=')[1]))));
+  assert(/alternatives=true/.test(G.routeUrl('https://x', 'car', { lat: 0, lon: 0 }, { lat: 1, lon: 1 }, { alts: true })));
+  const trip = { status: 0, summary: { length: 3, time: 600 }, legs: [{ shape: '_izlhA~rlgdF_{geC~ywl@_kwzCn`{nI', maneuvers: [{ type: 1, length: 3, time: 600, begin_shape_index: 0 }] }] };
+  const all = G.fromValhallaAll({ trip, alternates: [{ trip }, { trip: { status: 1 } }] });
+  assert.equal(all.length, 2); assert(all[1].alt && !all[0].alt);
+  const line = (pts, d, names) => ({ geometry: { type: 'LineString', coordinates: pts }, distance: d, steps: names.map(([n, m]) => ({ name: n, distance: m })) });
+  const A = line([[106.80, -6.20], [106.81, -6.20], [106.82, -6.20]], 2210, [['Jl. Sudirman', 2210]]);
+  const A2 = line([[106.80, -6.2001], [106.82, -6.2001]], 2215, [['Jl. Sudirman', 2215]]);
+  const B = line([[106.80, -6.20], [106.81, -6.21], [106.82, -6.20]], 2400, [['Jl. Sudirman', 400], ['Jl. Gatot Subroto', 1600], ['Jl. Kecil', 400]]);
+  assert(G.sameRoute(A, A2) && G.sameRoute(A2, A), 'same road, 11 m apart');
+  assert(!G.sameRoute(A, B), 'different road');
+  assert.equal(G.viaName(B, [A, B]), 'Jl. Gatot Subroto'); assert.equal(G.viaName(A2, [A, A2]), '');
+});
+t('2.13.0 congestion is not drawn on the road already driven', () => {
+  const TR = require('../js/core/traffic.js');
+  const coords = [[106.80, -6.20], [106.82, -6.20]], cum = TR.cumulative(coords), total = cum[1];
+  const est = { bins: Array(Math.ceil(total / TR.BIN)).fill(2), cum, total };
+  const all = TR.features({ geometry: { coordinates: coords } }, est), part = TR.features({ geometry: { coordinates: coords } }, est, total * 0.75);
+  assert.equal(all.features.length, 1); assert.equal(part.features.length, 1);
+  assert(part.features[0].geometry.coordinates[0][0] > 106.814, part.features[0].geometry.coordinates[0]);
+  assert.equal(TR.features({ geometry: { coordinates: coords } }, est, total + 10).features.length, 0);
+});
 console.log(n + ' tests passed');
