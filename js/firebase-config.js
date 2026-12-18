@@ -7,7 +7,9 @@
 window.MEIKO = window.MEIKO || {};
 MEIKO.FIREBASE_CONFIG = {
   apiKey: 'AIzaSyDyrItkHzz8QSdig4Q818YpFY_lWRvtT5k',
-  authDomain: 'meiko-33002.firebaseapp.com',
+  /* Sign-in helper is self-hosted at https://aryameiko.github.io/__/auth/ (repo aryameiko.github.io), so Google sign-in
+   * stays on the app's own domain (needed by iPhone Home Screen apps). Old value: 'meiko-33002.firebaseapp.com'. */
+  authDomain: 'aryameiko.github.io',
   projectId: 'meiko-33002',
   storageBucket: 'meiko-33002.firebasestorage.app',
   messagingSenderId: '130685004974',
