@@ -61,6 +61,10 @@
       });
     } catch (e) { console.warn('Firebase init failed', e); return false; }
     function asProfile(u) { return { email: u.email, verified: !!u.emailVerified, uid: u.uid, name: u.displayName || '', via: (u.providerData || []).some(function (x) { return x && x.providerId === 'google.com'; }) ? 'google' : 'password' }; }
+    function iosStandalone() {
+      var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      return ios && (navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+    }
     function google() { var g = new F.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' }); return g; }
     /* A Google redirect sign-in (used when a popup is blocked) finishes after the page reloads. */
     var redirected = F.getRedirectResult(fbAuth).then(function (c) { return c && c.user ? asProfile(c.user) : null; }, function (e) { console.warn('Google redirect', e && e.code); return null; });
@@ -69,6 +73,9 @@
       signUp: function (email, pw) { return F.createUserWithEmailAndPassword(fbAuth, email, pw).then(function (c) { return asProfile(c.user); }, function (e) { throw fbErr(e); }); },
       signIn: function (email, pw) { return F.signInWithEmailAndPassword(fbAuth, email, pw).then(function (c) { return asProfile(c.user); }, function (e) { throw fbErr(e); }); },
       signInGoogle: function () {
+        /* iPhone/iPad Home Screen app: a popup opens in a separate sheet whose result never comes back to the app,
+         * so go straight to a full-page redirect. Works because authDomain is this site (self-hosted /__/auth/ helper). */
+        if (iosStandalone()) return F.signInWithRedirect(fbAuth, google()).then(function () { return new Promise(function () {}); }, function (e) { throw fbErr(e); });
         return F.signInWithPopup(fbAuth, google()).then(function (c) { return asProfile(c.user); }, function (e) {
           var c = (e && e.code) || '';
           if (/popup-blocked|operation-not-supported-in-this-environment/.test(c)) return F.signInWithRedirect(fbAuth, google()).then(function () { return new Promise(function () {}); });
