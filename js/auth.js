@@ -312,7 +312,7 @@
   function uploadTrips() {
     var Q = 'meiko:v1:tripQueue', on = false, q = [];
     try { on = localStorage.getItem('cd:tripShare') === 'true'; q = JSON.parse(localStorage.getItem(Q)) || []; } catch (e) { return; }
-    if (!on) { try { localStorage.removeItem(Q); } catch (e) {} return; }
+    if (!on) { try { localStorage.removeItem(Q); localStorage.removeItem('meiko:v1:tripSeen'); } catch (e) {} return; }
     var p = profile();
     if (!Array.isArray(q) || !q.length || tripSending || !p || !p.uid || active !== 'firebase' || navigator.onLine === false) return;
     var lim = Date.now() - 30 * 86400000; q = q.filter(function (x) { return x && typeof x.line === 'string' && x.at > lim; });
@@ -323,6 +323,7 @@
       var body = { fields: {
         line: { stringValue: String(x.line).slice(0, 20000) }, mode: { stringValue: ['car', 'moto', 'bike', 'foot'].indexOf(x.mode) >= 0 ? x.mode : 'car' },
         km: { doubleValue: Math.min(1999, Math.max(0, +x.km || 0)) }, day: { stringValue: /^\d{4}-\d{2}-\d{2}$/.test(x.day) ? x.day : new Date().toISOString().slice(0, 10) },
+        fresh: { stringValue: /^[\d,-]*$/.test(x.fresh || '') ? String(x.fresh || '').slice(0, 2000) : '' }, todo: { booleanValue: true }, // 2.15.0, for tools/roads
         v: { stringValue: String(MEIKO.VERSION || '').slice(0, 10) }, createdAt: { timestampValue: new Date().toISOString() }
       } };
       fsFetch('trips', { method: 'POST', body: JSON.stringify(body) }).then(function (r) {
@@ -331,6 +332,30 @@
       }, function () { tripSending = false; });
     })();
   }
-  window.addEventListener('online', function () { syncRegion(); uploadTrips(); });
-  setTimeout(function () { syncRegion(); uploadTrips(); }, 4000);
+  /*
+   * Road data learned from everyone's trips (2.15.0, tools/roads): one Firestore document, roads/all = { rev, j }, read
+   * by signed-in accounts. Kept in meiko:v1:roads for CUMIE Darat, which has no Firebase of its own. The small `rev` is
+   * asked first (at most every 10 minutes); the roads are fetched only when it changed.
+   */
+  var roadsAt = 0;
+  function syncRoads() {
+    var p = profile();
+    if (!p || !p.uid || active !== 'firebase' || navigator.onLine === false || Date.now() - roadsAt < 600000) return Promise.resolve(false);
+    roadsAt = Date.now();
+    var json = function (r) { if (r.status === 404) return { fields: { rev: { integerValue: '0' }, j: { stringValue: '[]' } } }; if (!r.ok) throw new Error('roads ' + r.status); return r.json(); };
+    var rev = function (d) { return +(d.fields && d.fields.rev && d.fields.rev.integerValue) || 0; }, have = null;
+    try { have = JSON.parse(localStorage.getItem('meiko:v1:roads')); } catch (e) {}
+    return fsFetch('roads/all?mask.fieldPaths=rev', { method: 'GET' }).then(json).then(function (d) {
+      if (have && have.rev === rev(d)) return false;
+      return fsFetch('roads/all', { method: 'GET' }).then(json).then(function (f) {
+        var list = JSON.parse(f.fields.j.stringValue); if (!Array.isArray(list)) return false;
+        localStorage.setItem('meiko:v1:roads', JSON.stringify({ rev: rev(f), list: list })); return true;
+      });
+    }).catch(function () { return false; }); // 403 until the owner adds the roads rules, or offline: the old list stays
+  }
+  function syncAll() { syncRegion(); uploadTrips(); syncRoads(); }
+  window.addEventListener('online', syncAll);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') syncRoads(); });
+  setTimeout(syncAll, 4000);
+  setInterval(syncRoads, 610000);
 })();

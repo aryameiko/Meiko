@@ -201,6 +201,12 @@ Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONF
 
 - **Port positions (v1.16).** 36 of the 62 positions come from the NGA World Port Index (Pub. 150, public domain, 1′ precision; CSV supplied by the owner, an older 1,477-port edition). The other 22 still come from the Kemenhub/Dephub port point datasets (18) and the SMDG Terminal Code List (4), because that WPI file does not list them; Ranai, Teluk Ratai, Miangas and Dili remain CUMIE estimates (`source: null`). Each record's `source` names where its position came from. A test checks that no port lies more than 4 km inland of the Natural Earth 10 m coastline (river ports are exempt). After changing positions, regenerate the sea distances.
 
+## Road data from users (v2.15.0)
+
+Trips shared with a "Ya" become road data for everyone: `tools/roads` (GitHub Actions) compares them with OpenStreetMap and
+publishes stretches driven by enough different phones to Firestore `roads/all`; CUMIE Darat offers them as an extra route.
+Setup, limits and owner switches: [tools/roads/README.md](tools/roads/README.md). Tests: `node tools/roads/test.js`.
+
 ## 3D graphics (v2.14.0)
 
 Captain CUMIE in 3D, drawn with WebGL 2 (`js/scene3d.js`, built from `tools/scene3d`, see its README). One switch for all of it: Settings → Appearance → 3D graphics (Auto, On, Off); CUMIE Darat has the same switch in its own settings.
