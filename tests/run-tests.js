@@ -538,6 +538,16 @@ test('Prayer times Jakarta 9 Dec 2026 (Kemenag-style) within 2 min of the usual 
   near(hm(t.maghrib), 18 * 60 + 2, 2, 'maghrib'); near(hm(t.isya), 19 * 60 + 18, 2, 'isya');
 });
 
+console.log('\nApp files');
+test('every script of index.html is in the offline list, and the optional 3D scene is built', function () {
+  var fs = require('fs'), path = require('path'), read = function (f) { return fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); };
+  var html = read('index.html'), sw = read('service-worker.js'), re = /<script src="([^"]+)"/g, m;
+  while ((m = re.exec(html))) assert.ok(sw.indexOf("'" + m[1] + "'") !== -1, m[1] + ' is missing in service-worker.js');
+  assert.ok(html.indexOf('js/scene3d.js') === -1, 'scene3d.js must be loaded on demand, not with the page');
+  assert.ok(/CumieScene=/.test(read('js/scene3d.js')) && /Permission is hereby granted/.test(read('js/scene3d.js')), 'scene3d.js or its licence is missing');
+  assert.ok(sw.indexOf("'meiko-v" + /MEIKO\.VERSION = '([^']+)'/.exec(read('js/app.js'))[1] + "'") !== -1, 'CACHE_VERSION and MEIKO.VERSION differ');
+});
+
 console.log('\nChat');
 require('./fleet-tests.js')(function (name, fn) {
   return Promise.resolve().then(fn).then(function () { passed++; console.log('  ✓ ' + name); }, function (e) { failed++; console.log('  ✗ ' + name + '\n      ' + e.message); });

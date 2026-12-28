@@ -839,6 +839,17 @@ body.is-home .topbar .title { visibility: hidden; }
 .cumie-tag { margin-top: 4px; font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: #E9D18A; }
 .cumie-av { width: 84px; flex: none; }
 .cumie-av svg { width: 100%; height: auto; display: block; }
+.cumie-hero.has-3d { display: block; height: clamp(236px, 32vw, 310px); padding: 16px; background: linear-gradient(180deg, #2B6CB4, #9CCBE8 55%, #1D5C92); touch-action: pan-y; }
+.cumie-hero.has-3d::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, rgba(6,20,42,.74), rgba(6,20,42,.34) 34%, transparent 54%); }
+.cumie-scene { position: absolute; inset: 0; opacity: 0; transition: opacity .6s; }
+.cumie-scene canvas { width: 100%; height: 100%; display: block; }
+.ready-3d .cumie-scene { opacity: 1; }
+.has-3d .cumie-logo { position: absolute; right: 20%; bottom: 18%; width: 110px; height: 110px; transition: opacity .4s; }
+.ready-3d .cumie-logo { opacity: 0; }
+.has-3d .cumie-hi { position: relative; z-index: 1; max-width: 62%; text-shadow: 0 1px 6px rgba(4,14,30,.65); pointer-events: none; }
+.has-3d .cumie-greet { color: #EAF1F9; }
+.has-3d .cumie-tag { max-width: 150px; color: #FFE6A3; }
+.has-3d .cumie-av { position: absolute; z-index: 1; top: 12px; right: 12px; width: 60px; }
 .cumie-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (min-width: 900px) { .cumie-grid { grid-template-columns: repeat(4, 1fr); } }
 .cumie-choice { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 150px; padding: 16px; border-radius: 20px; color: #fff; text-decoration: none; transition: transform .12s;

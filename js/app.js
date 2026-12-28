@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  MEIKO.VERSION = '2.13.2';
+  MEIKO.VERSION = '2.14.0';
   var ui = MEIKO.ui, F = MEIKO.features, icon = ui.icon, C = window.MeikoCore;
   var view = ui.$('#view'), cleanup = null, clockTimer = null, deferredInstall = null;
 
@@ -77,7 +77,7 @@
       }
       MEIKO.storage.set('recent', [route.tool].concat((MEIKO.storage.get('recent', []) || []).filter(function (x) { return x !== route.tool; })).slice(0, 4));
     } else if (route.name === 'laut') { title = 'CUMIE Laut'; renderLaut(); }
-    else renderHome();
+    else cleanup = renderHome();
     document.body.classList.toggle('is-home', route.name === 'home');
     ui.$('#pageTitle').textContent = route.name === 'home' ? 'CUMIE' : title;
     document.title = route.name === 'home' ? 'CUMIE' : MEIKO.i18n.tr(title) + ' · CUMIE';
@@ -104,7 +104,7 @@
       ['#/t/fleet', 'home-chat', 'cumi-chat', 'Chat', 'Group chat and private messages']
     ];
     view.innerHTML =
-      '<section class="cumie-hero">' +
+      '<section class="cumie-hero" data-hero>' +
         '<img class="cumie-logo" src="assets/icons/logo.webp" alt="" width="84" height="84">' +
         '<div class="cumie-hi"><div class="cumie-name" translate="no">CUMIE</div>' + (nick ? '<div class="cumie-greet"><span>Hello</span>, <b translate="no">' + ui.esc(nick) + '</b></div>' : '') + '<div class="cumie-tag">' + ui.esc(MEIKO.t('tagline')) + '</div></div>' +
         (v ? '<a class="cumie-av" href="#/t/vessel" aria-label="My Avatar">' + MEIKO.vessel.side(v.type, v, { noWater: v.type === 'animal' }) + '</a>' : '') +
@@ -117,6 +117,7 @@
       var st = MEIKO.fleet.state, n = Object.keys(st.unread || {}).reduce(function (s, k) { return s + (st.unread[k] || 0); }, 0), b = ui.$('[data-chat-n]', view);
       if (b && n) { b.hidden = false; b.textContent = n > 99 ? '99+' : n; }
     }
+    return MEIKO.hero3d ? MEIKO.hero3d.attach(ui.$('[data-hero]', view)) : null; // 3D scene, js/hero3d.js
   }
 
   /* ---------- CUMIE Laut home (the former CUMIE dashboard) ---------- */
