@@ -269,18 +269,30 @@
       var dm = drive.drivingMin(me.pos.t); $('spdT').textContent = dm >= 1 ? '⏱ ' + CD.drive.fmtHM(dm) : '';
     } else b.hidden = true;
     drive.update({ spd: v, t: me.pos.t }).forEach(function (e) {
-      if (e.type === 'speed') alertCard(t('⚠️ Kecepatan Anda <b>{v} km/j</b>, di atas {lim} km/j. Kurangi kecepatan dan jaga jarak aman.', { v: e.spd, lim: e.limit }) +
-        '<div class="note">' + t('<b>Aturan batas kecepatan</b> (PP 79/2013 Pasal 23): jalan tol paling tinggi 100 km/j, jalan antarkota 80 km/j, kawasan perkotaan 50 km/j, kawasan permukiman 30 km/j. Ikuti juga rambu di jalan.') + '</div>', 'speed');
-      if (e.type === 'rest') alertCard(t('😴 Anda sudah berkendara <b>{d}</b> tanpa istirahat. Berhentilah di tempat aman (rest area, SPBU) dan istirahat minimal <b>30 menit</b>.', { d: CD.drive.fmtHM(e.min) }) +
-        '<div class="note">' + t('<b>Aturan istirahat</b> (UU No. 22/2009 tentang LLAJ, Pasal 90 ayat 3): pengemudi kendaraan bermotor umum setelah mengemudi 4 jam berturut-turut <b>wajib beristirahat paling singkat 30 menit</b>. Waktu kerja pengemudi paling lama 8 jam sehari (ayat 2). Aturan ini juga baik diikuti pengendara pribadi karena kantuk dan lelah adalah penyebab umum kecelakaan.') + '</div>', 'rest');
+      if (e.type === 'speed') speedWarn(e.limit);
+      if (e.type === 'speedok') $('spdWarn').hidden = true;
+      if (e.type === 'rest') alertCard(t('😴 Anda sudah berkendara <b>{d}</b> tanpa istirahat. Berhentilah di tempat aman (rest area, SPBU) dan istirahat minimal <b>30 menit</b>.', { d: CD.drive.fmtHM(e.min) }), 'rest');
       if (e.type === 'rested') { var a = $('alertCard'); if (a.dataset.kind === 'rest') a.hidden = true; }
     });
     set('drive', drive.state());
   }
-  /** A message card (no sound, no vibration) that stays until closed or replaced. */
+  /*
+   * Messages while driving must not cover the road ahead (asked by Meiko 2026-12-28). The speed warning is one small
+   * line beside the speedometer, which shows the live speed in red; it goes away by itself after 8 s, when the speed is
+   * back under the limit, or when tapped. The legal rules are read in the profile sheet, not while driving.
+   */
+  var spdTimer = null, alertTimer = null;
+  function speedWarn(lim) {
+    var w = $('spdWarn'); w.innerHTML = t('⚠️ <b>Kurangi kecepatan</b>, di atas {lim} km/j', { lim: lim }); w.hidden = false;
+    clearTimeout(spdTimer); spdTimer = setTimeout(function () { w.hidden = true; }, 8000);
+  }
+  $('spdWarn').onclick = function () { this.hidden = true; };
+  /** A message card (no sound, no vibration) below the turn banner or search card; closes with OK or after 20 s. */
   function alertCard(html, kind) {
     var a = $('alertCard'); a.dataset.kind = kind; $('alertText').innerHTML = trH(html); a.hidden = false;
     a.classList.toggle('rest', kind === 'rest');
+    a.style.top = nav ? $('navBanner').getBoundingClientRect().bottom + 8 + 'px' : '';
+    clearTimeout(alertTimer); alertTimer = setTimeout(function () { a.hidden = true; }, 20000);
   }
   $('alertOk').onclick = function () { $('alertCard').hidden = true; };
   function setFollow(on) {
@@ -1167,6 +1179,7 @@
       '<label class="field"><span>Kendaraan utama (jadi pilihan awal rute & golongan tol)</span><select id="fVeh">' + VEHICLES.map(function (v) { return '<option value="' + v[0] + '"' + (vehOf(pr) === v[0] ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('') + '</select></label>' +
       '<div class="row" style="gap:10px"><label class="field" style="flex:1;margin:0"><span>Peringatan kecepatan di atas</span><select id="fSpd">' + [[80, '80 km/j'], [100, '100 km/j'], [120, '120 km/j'], [0, 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + ((pr.spdLim != null ? pr.spdLim : 100) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<label class="field" style="flex:1;margin:0"><span>Ingatkan istirahat setelah</span><select id="fRest">' + [[120, '2 jam'], [180, '3 jam'], [240, '4 jam (sesuai UU, bawaan)'], [0, 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + ((pr.restMin != null ? pr.restMin : 240) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
+      '<details class="rules"><summary>' + t('Aturan kecepatan dan istirahat') + '</summary><p class="note">' + t('<b>Aturan batas kecepatan</b> (PP 79/2013 Pasal 23): jalan tol paling tinggi 100 km/j, jalan antarkota 80 km/j, kawasan perkotaan 50 km/j, kawasan permukiman 30 km/j. Ikuti juga rambu di jalan.') + '</p><p class="note">' + t('<b>Aturan istirahat</b> (UU No. 22/2009 tentang LLAJ, Pasal 90 ayat 3): pengemudi kendaraan bermotor umum setelah mengemudi 4 jam berturut-turut <b>wajib beristirahat paling singkat 30 menit</b>. Waktu kerja pengemudi paling lama 8 jam sehari (ayat 2). Aturan ini juga baik diikuti pengendara pribadi karena kantuk dan lelah adalah penyebab umum kecelakaan.') + '</p></details>' +
       '<label class="field"><span>Navigasi 3D (kendaraan, langit, gedung)</span><select id="fG3">' + [['auto', 'Otomatis (mati di HP lambat)'], ['on', 'Nyala'], ['off', 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + (g3Mode() === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<label class="field"><span>Status saya (tampil di samping avatar Anda, di peta darat dan laut)</span>' + nsSelect(typeof c.ns === 'number' ? c.ns : null) + '</label>' +
       '<label class="check"><input type="checkbox" id="fShare"' + (c.share ? ' checked' : '') + '><span>' + t('<b>Tampilkan posisi saya di peta</b><br>Posisi Anda terlihat oleh <b>semua pengguna CUMIE yang online</b> (darat dan laut). Pengaturan yang sama dengan Chat.') + '</span></label>' +
@@ -1181,7 +1194,7 @@
       var tr = $('fTrip').checked; if (tr !== (tripShare === true)) { tripShare = tr; set('tripShare', tr); if (!tr) CD.trips.clear(localStorage); }
       if ($('fG3').value !== g3Mode()) { mset('settings', Object.assign({}, mget('settings', null) || {}, { graphics3d: $('fG3').value })); set('g3slow', 0); g3Off = false; if (nav) { if (g3Allowed()) g3Start(); else { g3Stop(); navTick(); } } }
       set('profile', profile); setFcfg({ share: $('fShare').checked, shareAsked: true, shareV: SHARE_V, publicOff: off, ns: $('fNs').value === '' ? null : +$('fNs').value }); closeModal();
-      mode = VEH_MODE[profile.veh] || 'car'; set('mode', mode); wireModes(); drive.set('speedLimit', profile.spdLim); drive.set('restAfterMin', profile.restMin);
+      mode = VEH_MODE[profile.veh] || 'car'; set('mode', mode); wireModes(); drive.set('speedLimit', profile.spdLim); $('spdWarn').hidden = true; drive.set('restAfterMin', profile.restMin);
       if (off && client) { sendBye(); client.stop(); client = null; peers = {}; renderPeers(); netNote('Mode tidak terlihat'); }
       else if (!off && (wasOff || !client)) startLive();
       else sendLive();

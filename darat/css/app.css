@@ -198,7 +198,11 @@ body.sheet-open .speedo { bottom: calc(var(--sheet-h, 40vh) + 12px); }
 .alert-card > div { flex: 1; }
 .alert-card .note { color: inherit; opacity: .75; margin-top: 4px; }
 .alert-card .btn { flex: none; padding: 6px 14px; }
-body.navigating .alert-card { top: calc(120px + var(--st)); }
+.spd-warn { position: fixed; left: 96px; right: 74px; bottom: calc(24px + var(--sb)); z-index: 4; width: fit-content; max-width: 300px; border: 0; border-left: 4px solid #e67e22; border-radius: 12px; background: #fff4e5; color: #4a2c00; box-shadow: var(--shadow); padding: 8px 12px; font-size: 14px; line-height: 1.3; text-align: left; }
+body.sheet-open .spd-warn { bottom: calc(var(--sheet-h, 40vh) + 12px); }
+@media (min-width: 760px) { body.sheet-open .spd-warn { bottom: calc(24px + var(--sb)); left: 508px; } }
+.rules { margin: 8px 0 12px; }
+.rules summary { cursor: pointer; font-size: 14px; color: var(--brand); font-weight: 600; padding: 6px 0; }
 
 /* CUMIE: vessel avatars (side view on a white disc) next to sea animals */
 .av.ship { background: #fff; overflow: hidden; }

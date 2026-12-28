@@ -788,13 +788,21 @@
   "การอนุญาตตำแหน่งถูกปฏิเสธ เปิดตำแหน่งสำหรับ CUMIE ในการตั้งค่าเบราว์เซอร์",
   "位置权限被拒绝。请在浏览器设置中为 CUMIE 开启定位。"
   ],
-  "⚠️ Kecepatan Anda <b>{v} km/j</b>, di atas {lim} km/j. Kurangi kecepatan dan jaga jarak aman.": [
-  "⚠️ Your speed is <b>{v} km/h</b>, above {lim} km/h. Slow down and keep a safe distance.",
-  "⚠️ Kelajuan anda <b>{v} km/j</b>, melebihi {lim} km/j. Perlahankan kenderaan dan jaga jarak selamat.",
-  "⚠️ Ang bilis mo ay <b>{v} km/h</b>, lampas sa {lim} km/h. Magdahan-dahan at panatilihin ang ligtas na layo.",
-  "⚠️ Tốc độ của bạn là <b>{v} km/h</b>, vượt {lim} km/h. Hãy giảm tốc và giữ khoảng cách an toàn.",
-  "⚠️ ความเร็วของคุณ <b>{v} กม./ชม.</b> เกิน {lim} กม./ชม. ลดความเร็วและเว้นระยะให้ปลอดภัย",
-  "⚠️ 您的车速为 <b>{v} 公里/时</b>，超过 {lim} 公里/时。请减速并保持安全距离。"
+  "⚠️ <b>Kurangi kecepatan</b>, di atas {lim} km/j": [
+  "⚠️ <b>Slow down</b>, above {lim} km/h",
+  "⚠️ <b>Perlahankan kenderaan</b>, melebihi {lim} km/j",
+  "⚠️ <b>Magdahan-dahan</b>, lampas sa {lim} km/h",
+  "⚠️ <b>Hãy giảm tốc</b>, vượt {lim} km/h",
+  "⚠️ <b>ลดความเร็ว</b> เกิน {lim} กม./ชม.",
+  "⚠️ <b>请减速</b>，已超过 {lim} 公里/时"
+  ],
+  "Aturan kecepatan dan istirahat": [
+  "Speed and rest rules",
+  "Peraturan kelajuan dan rehat",
+  "Mga patakaran sa bilis at pahinga",
+  "Quy định về tốc độ và nghỉ ngơi",
+  "กฎความเร็วและการพัก",
+  "车速与休息规定"
   ],
   "<b>Aturan batas kecepatan</b> (PP 79/2013 Pasal 23): jalan tol paling tinggi 100 km/j, jalan antarkota 80 km/j, kawasan perkotaan 50 km/j, kawasan permukiman 30 km/j. Ikuti juga rambu di jalan.": [
   "<b>Speed limits in Indonesia</b> (PP 79/2013 Art. 23): toll roads up to 100 km/h, intercity roads 80 km/h, urban areas 50 km/h, residential areas 30 km/h. Also follow the road signs.",
