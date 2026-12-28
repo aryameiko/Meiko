@@ -2404,6 +2404,14 @@
   "อัตโนมัติ (ปิดบนโทรศัพท์ที่ช้า)",
   "自动（较慢的手机上关闭）"
   ],
+  "Rute biasa": [
+  "Usual route",
+  "Laluan biasa",
+  "Karaniwang ruta",
+  "Tuyến thông thường",
+  "เส้นทางปกติ",
+  "常规路线"
+  ],
   "👥 Jalan dari pengguna": [
   "👥 Road from users",
   "👥 Jalan daripada pengguna",

@@ -689,7 +689,7 @@
     if (o.multi) return t('⛴️ Darat + laut');
     if (o.learned) return t('👥 Jalan dari pengguna');
     var road = opts.filter(function (x) { return !x.multi; });
-    if (o === road[0]) return t('Rute tercepat');
+    if (o === road[0]) return opts.some(function (x) { return x.learned; }) ? t('Rute biasa') : t('Rute tercepat');
     var via = G.viaName(o, road);
     if (via) return t('Lewat {x}', { x: '<span translate="no">' + esc(via) + '</span>' });
     return o.noToll && o.toll.m <= 200 ? t('Tanpa tol') : t('Alternatif {n}', { n: road.indexOf(o) });
@@ -704,7 +704,7 @@
   function renderRoute() {
     var r = route, opts = r.options || [r], min = routeMin; // a new route starts small
     var alt = opts.length > 1 ? '<div class="opts">' + opts.map(function (o, i) {
-      return '<button data-o="' + i + '" class="' + (o === r ? 'on' : '') + '"><b>' + optLabel(o, i, opts) + '</b><span>' + G.fmtDur(etaSec(o)) + ' · ' + G.fmtDist(o.distance) + '</span><span>' + (o.toll.m > 200 ? G.rupiah(o.tollCost) : 'Gratis') + '</span></button>';
+      return '<button data-o="' + i + '" class="' + (o === r ? 'on' : '') + '"><b>' + optLabel(o, i, opts) + '</b><span>' + G.fmtDur(etaSec(o)) + ' · ' + G.fmtDist(o.distance) + '</span><span>' + (o.toll.m > 200 ? G.rupiah(o.tollCost) : o.learned ? '' : 'Gratis') + '</span></button>';
     }).join('') + '</div>' : '';
     var steps = r.steps.map(function (s) { var tl = s.toll && !s.ferry; return '<li><span>' + (tl ? '🛣️ ' : '') + esc(T(s)) + '</span><span class="d">' + (s.distance ? G.fmtDist(s.distance) : '') + '</span></li>'; }).join('');
     var canNav = r.from && r.from.me && !(r.to && r.to.me);
