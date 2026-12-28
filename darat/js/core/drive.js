@@ -1,7 +1,9 @@
 /*
  * Cumie Darat core — speed and driving-time monitor (no sound, messages only).
  * update({ spd km/h | null, t ms }) returns a list of events:
- *   { type: 'speed', spd }  when speed goes above the limit (again at most once a minute while it stays above);
+ *   { type: 'speed', spd }  when speed goes above the limit (again every 5 minutes while it stays above; after slowing
+ *                           down below limit - 5 it can warn again, at least a minute after the last warning);
+ *   { type: 'speedok' }     when speed is back at or under the limit;
  *   { type: 'rest', min }   when driving without a real stop reaches restAfterMin, then every 30 min until a stop.
  * A stop = speed under 5 km/h for at least stopMin minutes (default 15). Driving = 10 km/h or more.
  * Works in the browser (window.CD.drive) and in Node (tests).
@@ -15,15 +17,20 @@
   function create(o, saved) {
     o = o || {};
     var st = saved && typeof saved === 'object' ? saved : {}; // { start, slowSince, lastRestWarn }
-    var over = false, lastSpeedWarn = 0;
+    var over = false, armed = true, lastSpeedWarn = null;
     function cfg(k, d) { return o[k] == null ? d : o[k]; }
     function update(p) {
       var ev = [], t = p.t, v = p.spd, limit = cfg('speedLimit', 100), restMin = cfg('restAfterMin', 240), stopMs = cfg('stopMin', 15) * 60000;
       if (v == null || !isFinite(v)) return ev;
       // speed message with hysteresis (limit, then below limit - 5 to re-arm)
       if (limit > 0) {
-        if (v > limit && (!over || t - lastSpeedWarn > 60000)) { ev.push({ type: 'speed', spd: Math.round(v), limit: limit }); lastSpeedWarn = t; }
-        if (v > limit) over = true; else if (v < limit - 5) over = false;
+        if (v > limit) {
+          over = true;
+          if (lastSpeedWarn == null || t - lastSpeedWarn >= (armed ? 60000 : 300000)) { ev.push({ type: 'speed', spd: Math.round(v), limit: limit }); lastSpeedWarn = t; armed = false; }
+        } else {
+          if (over) { over = false; ev.push({ type: 'speedok' }); }
+          if (v < limit - 5) armed = true;
+        }
       }
       // continuous driving
       if (v >= 10) {

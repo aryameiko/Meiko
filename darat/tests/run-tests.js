@@ -42,13 +42,20 @@ t('fromValhalla: shape, toll, ferry, Indonesian text', () => {
   assert.equal(G.fromValhalla({ trip: { status: 442 } }), null);
 });
 const D = require('../js/core/drive.js');
-t('speed message above 100 km/h, once per minute, re-armed below 95', () => {
+t('speed message above 100 km/h: ends when slowing down, no nagging, re-armed below 95', () => {
   const m = D.create({ speedLimit: 100 }); let t0 = 0;
   assert.equal(m.update({ spd: 90, t: t0 }).length, 0);
   assert.equal(m.update({ spd: 105, t: t0 += 1000 })[0].type, 'speed');
   assert.equal(m.update({ spd: 108, t: t0 += 1000 }).length, 0);
-  assert.equal(m.update({ spd: 108, t: t0 += 61000 })[0].spd, 108);
-  m.update({ spd: 90, t: t0 += 1000 }); assert.equal(m.update({ spd: 101, t: t0 += 1000 })[0].type, 'speed');
+  assert.equal(m.update({ spd: 108, t: t0 += 61000 }).length, 0, 'not again every minute');
+  assert.equal(m.update({ spd: 108, t: t0 += 240000 })[0].spd, 108, 'again after 5 minutes above the limit');
+  assert.deepEqual(m.update({ spd: 99, t: t0 += 1000 }), [{ type: 'speedok' }]);
+  assert.equal(m.update({ spd: 98, t: t0 += 1000 }).length, 0, 'speedok only once');
+  assert.equal(m.update({ spd: 101, t: t0 += 120000 }).length, 0, 'hovering around the limit does not warn again');
+  assert.equal(m.update({ spd: 75, t: t0 += 1000 })[0].type, 'speedok');
+  assert.equal(m.update({ spd: 101, t: t0 += 1000 })[0].type, 'speed', 'really slowed down, then too fast again');
+  m.update({ spd: 75, t: t0 += 1000 });
+  assert.equal(m.update({ spd: 101, t: t0 += 1000 }).length, 0, 'at least a minute between two warnings');
   assert.equal(D.create({ speedLimit: 0 }).update({ spd: 150, t: 0 }).length, 0);
 });
 t('rest message after 3 h of driving; short stops do not reset, 15 min stop does', () => {
