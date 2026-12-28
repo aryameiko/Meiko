@@ -107,6 +107,38 @@
       if (lastFix && live) L.polyline([[lastFix.lat, lastFix.lon], [pts[n.idx].lat, pts[n.idx].lon]], { className: 'nav-goto', weight: 2, interactive: false }).addTo(layer);
     }
 
+    /* 3D view of the sea ahead: the real heading, speed, sun and the next waypoints (js/hero3d.js). */
+    var sea = null, seaOff = false, seaLabels = null;
+    function seaStop() { if (sea) { sea = null; MEIKO.hero3d.release(); } }
+    function seaView() {
+      var box = ui.$('[data-ln-sea]', el), h3 = MEIKO.hero3d; if (!box) return;
+      var on = live && lastFix && st && !seaOff && h3 && h3.allowed();
+      if (!on) { seaStop(); box.hidden = true; box.innerHTML = ''; return; }
+      if (!sea) {
+        box.hidden = false;
+        box.innerHTML = '<div class="sea-hdg" translate="no"></div><div class="sea-wps" translate="no"></div><small class="sea-note">Illustration, not to scale. Steer by the chart.</small>';
+        sea = h3.attach(box, { view: 'nav', onFrame: function (s) { seaDraw(box, s); }, onGone: function () { sea = null; seaOff = true; box.hidden = true; } });
+        if (!sea) { box.hidden = true; return; }
+      }
+      var n = getNav(), hold = sm.state().cogHeld, pts = [];
+      if (n && !n.done) pts = n.points.slice(n.idx, n.idx + 4).map(function (p, i) {
+        var g = { brg: C.geo.initialBearing(lastFix.lat, lastFix.lon, p.lat, p.lon), nm: C.geo.haversine(lastFix.lat, lastFix.lon, p.lat, p.lon) / 1852 };
+        return { brg: g.brg, nm: g.nm, label: i ? 'WP' + (n.idx + i + 1) : wpName(n, n.idx) + ' · ' + dist(g.nm) };
+      });
+      seaLabels = pts; ui.$('.sea-hdg', box).textContent = 'COG ' + pad3(st.cog) + ' · ' + kn(st.sogKn) + ' kn';
+      sea.feed({ hdg: hold == null ? (pts[0] ? pts[0].brg : 0) : hold, kn: st.sogKn || 0, points: pts, at: { lat: lastFix.lat, lon: lastFix.lon } });
+    }
+    function seaDraw(box, s) {
+      var w = ui.$('.sea-wps', box); if (!w) return;
+      var got = s.labels().filter(function (l, k, all) { return seaLabels && seaLabels[l.i] && (!l.i || !all[0] || all[0].i || Math.abs(l.x - all[0].x) > 0.34 || Math.abs(l.y - all[0].y) > 0.14); }); // the active name stays readable
+      while (w.children.length < got.length) w.appendChild(document.createElement('span'));
+      while (w.children.length > got.length) w.removeChild(w.lastChild);
+      got.forEach(function (l, k) {
+        var e = w.children[k], t = seaLabels[l.i].label; if (e.textContent !== t) e.textContent = t;
+        e.className = l.i ? '' : 'act'; e.style.left = Math.max(12, Math.min(88, l.x * 100)) + '%'; e.style.top = Math.max(16, l.y * 100) + '%';
+      });
+    }
+
     var actKey = null;
     function render() {
       var n = getNav(), h = '', a = '';
@@ -151,13 +183,14 @@
       // The live part is redrawn on every GPS fix. The planned speed / arrival radius controls are redrawn only
       // when they change and never while the user is editing them (otherwise typing is wiped about once a second).
       if (!el.querySelector('[data-ln-dyn]')) {
-        el.innerHTML = '<div data-ln-dyn></div><div data-ln-act></div><p class="ln-note small muted">COG/SOG are smoothed over a few seconds. ' + esc(ui.NAV_DISCLAIMER) + '</p>';
+        el.innerHTML = '<div class="ln-sea" data-ln-sea hidden></div><div data-ln-dyn></div><div data-ln-act></div><p class="ln-note small muted">COG/SOG are smoothed over a few seconds. ' + esc(ui.NAV_DISCLAIMER) + '</p>';
         actKey = null;
       }
       ui.$('[data-ln-dyn]', el).innerHTML = h;
       bind(n, ui.$('[data-ln-dyn]', el));
       var actEl = ui.$('[data-ln-act]', el), busy = actEl.contains(document.activeElement);
       if (a !== actKey && !busy) { actEl.innerHTML = a; actKey = a; bind(n, actEl); }
+      seaView();
     }
     function bind(n, root) {
       var $ = function (s) { return ui.$(s, root); };
@@ -208,7 +241,7 @@
 
     var api = {
       startRoute: startRoute,
-      destroy: function () { document.removeEventListener('visibilitychange', onVis); if (live) releaseWake(); gpsOff(); live = false; if (current === api) current = null; }
+      destroy: function () { document.removeEventListener('visibilitychange', onVis); if (live) releaseWake(); gpsOff(); seaStop(); live = false; if (current === api) current = null; }
     };
     current = api;
     return api;

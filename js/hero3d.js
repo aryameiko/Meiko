@@ -1,11 +1,12 @@
 /*
- * CUMIE — 3D scene on the home hero (Captain CUMIE in his boat). This file only decides whether to
- * show it, loads js/scene3d.js (built from tools/scene3d) when needed, and pauses it to save battery.
- * Without WebGL 2, with data saver, or when it is switched off, the normal hero stays.
+ * CUMIE — 3D scene (Captain CUMIE in his boat): home, CUMIE Laut, tool headers, welcome page and the
+ * sea view of live navigation. There is one scene; it moves to the screen that is open. This file only
+ * decides whether to show it, loads js/scene3d.js (built from tools/scene3d) when needed, and pauses it to save battery.
+ * Without WebGL 2, with data saver, or when it is switched off, the normal page stays.
  */
 (function () {
   'use strict';
-  var KEY = 'scene3d', IDLE = 90000; // stop moving after 90 s without a touch
+  var KEY = 'scene3d', IDLE = { home: 90000, laut: 45000, welcome: 90000, nav: 180000 }; // stop moving after this time without a touch (others: 20 s)
   var scene = null, loading = null, broken = false;
 
   function mode() { var m = MEIKO.settings.get('graphics3d'); return m === 'on' || m === 'off' ? m : 'auto'; }
@@ -41,9 +42,17 @@
   }
 
   var current = null;
-  /** Put the scene in the hero element. Returns the clean-up function for the router. */
-  function attach(el) {
+  /** Take the scene off the screen that shows it. */
+  function release() { if (current) current.fail(true); }
+  /**
+   * Put the scene in an element, behind its content. opts: view (VIEWS in tools/scene3d/src/main.js),
+   * onFrame(scene), onGone(). Returns the clean-up function, with feed(data) for live navigation.
+   */
+  function attach(el, opts) {
+    opts = opts || {}; var view = opts.view || 'home', nav = view === 'nav', data = null;
     if (!el || !allowed()) return null;
+    if (document.body.classList.contains('onb-open') && !el.closest('.onb')) return null; // hidden behind the welcome pages
+    release();
     var gone = false, live = null, seen = true, idle = false, idleTimer = 0, clockTimer = 0, io = null, box = document.createElement('div');
     box.className = 'cumie-scene'; box.setAttribute('aria-hidden', 'true');
     el.insertBefore(box, el.firstChild); el.classList.add('has-3d');
@@ -53,32 +62,39 @@
       if (!live) return;
       if (seen && !idle && !document.hidden && !still()) live.play(); else live.pause();
     }
-    function wake() { clearTimeout(idleTimer); idleTimer = setTimeout(function () { idle = true; sync(); }, IDLE); if (idle) { idle = false; sync(); } }
+    function wake() { clearTimeout(idleTimer); idleTimer = setTimeout(function () { idle = true; sync(); }, IDLE[view] || 20000); if (idle) { idle = false; sync(); } }
     function at(e) { var r = box.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1]; }
     function move(e) { if (live && !still()) { var p = at(e); live.aim(p[0], p[1]); } wake(); }
     function tilt(e) { if (live && e.gamma != null && !idle && !still()) live.aim(e.gamma / 28, (e.beta - 45) / 40); }
-    function tap(e) { if (e.target.closest('a') || !live) return; var p = at(e); live.tap(p[0], -p[1]); }
+    function tap(e) { if (e.target.closest('a,button,input,select') || !live) return; var p = at(e); live.tap(p[0], -p[1]); }
     function resize() { if (live) { live.resize(); live.redraw(); } }
     function stop() {
       gone = true; clearTimeout(idleTimer); clearInterval(clockTimer); if (io) io.disconnect(); if (current === me) current = null;
       window.removeEventListener('scroll', wake); window.removeEventListener('resize', resize); window.removeEventListener('deviceorientation', tilt);
       document.removeEventListener('visibilitychange', sync);
-      if (live) live.unmount(); live = null;
+      el.removeEventListener('pointermove', move); el.removeEventListener('pointerdown', move); el.removeEventListener('click', tap);
+      if (live) { live.onFrame(null); live.unmount(); } live = null;
     }
-    function fail() { stop(); box.remove(); el.classList.remove('has-3d', 'ready-3d'); }
+    function fail(moved) { stop(); box.remove(); el.classList.remove('has-3d', 'ready-3d'); if (!moved && opts.onGone) opts.onGone(); }
+    stop.feed = function (d) {
+      data = d; if (!live) return;
+      live.setSail(d); if (idle || still()) live.redraw(1); // standing still: one new picture for each GPS fix
+    };
     var me = current = { fail: fail };
 
     function start() {
       if (gone) return;
       load().then(function (s) { return s.ready().then(function () { return s; }); }).then(function (s) {
         if (gone) return;
-        live = s; s.setHour(hour()); s.mount(box); el.classList.add('ready-3d');
+        live = s; if (!nav) s.setHour(hour()); s.setView(view); if (nav && data) s.setSail(data);
+        if (opts.onFrame) s.onFrame(function () { opts.onFrame(s); });
+        s.mount(box); s.redraw(); el.classList.add('ready-3d');
         el.addEventListener('pointermove', move, { passive: true }); el.addEventListener('pointerdown', move, { passive: true }); el.addEventListener('click', tap);
         window.addEventListener('scroll', wake, { passive: true }); window.addEventListener('resize', resize); document.addEventListener('visibilitychange', sync);
         // Phone tilt moves the view. iPhone would ask for permission first, so it is not used there.
         if (window.DeviceOrientationEvent && !DeviceOrientationEvent.requestPermission) window.addEventListener('deviceorientation', tilt);
         if (window.IntersectionObserver) { io = new IntersectionObserver(function (x) { seen = x[x.length - 1].isIntersecting; sync(); }); io.observe(el); }
-        clockTimer = setInterval(function () { s.setHour(hour()); if (idle || still()) s.redraw(); }, 300000);
+        if (!nav) clockTimer = setInterval(function () { s.setHour(hour()); if (idle || still()) s.redraw(); }, 300000);
         wake(); sync();
       }).catch(function (e) { console.warn('CUMIE 3D scene is off:', e && e.message); if (!gone) fail(); });
     }
@@ -90,7 +106,7 @@
   MEIKO.settings.onChange(function (k) {
     if (k !== 'graphics3d') return;
     MEIKO.storage.set(KEY, {}); broken = false; loading = null;
-    if (scene) { scene.unmount(); scene.dispose(); scene = null; } // created again with the new choice
+    release(); if (scene) { scene.unmount(); scene.dispose(); scene = null; } // created again with the new choice
   });
-  MEIKO.hero3d = { attach: attach, allowed: allowed, scene: function () { return scene; } };
+  MEIKO.hero3d = { attach: attach, release: release, allowed: allowed, scene: function () { return scene; } };
 })();

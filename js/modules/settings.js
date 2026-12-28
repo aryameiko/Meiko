@@ -21,7 +21,7 @@
         '<div class="card card-pad form-gap"><div class="card-title">' + icon('i-sun') + 'Appearance</div>' +
         '<label class="field"><span>' + icon('i-globe') + ' Language</span><select data-langsel>' + MEIKO.region.langOptions(MEIKO.i18n.lang()) + '</select><small class="hint" translate="no">Bahasa · Language · Ngôn ngữ · ภาษา · 语言</small></label>' +
         '<div class="field"><span>Theme</span>' + seg('theme', [['dark', 'Dark'], ['light', 'Light']], s.theme === 'light' ? 'light' : 'dark') + '</div>' +
-        '<div class="field"><span>3D scene on Home</span>' + seg('graphics3d', [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']], s.graphics3d || 'auto') + '<small class="hint">Auto turns it off or makes it lighter on slow phones and with data saver.</small></div></div>' +
+        '<div class="field"><span>3D graphics</span>' + seg('graphics3d', [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']], s.graphics3d || 'auto') + '<small class="hint">Auto turns it off or makes it lighter on slow phones and with data saver.</small></div></div>' +
         '<div class="card card-pad form-gap"><div class="card-title">' + icon('i-ruler') + 'Units & formats</div>' +
         '<div class="field"><span>Default distance unit</span>' + seg('distUnit', [['nm', 'Nautical miles'], ['km', 'Kilometres']], s.distUnit) + '</div>' +
         '<div class="field"><span>Default speed unit</span>' + seg('speedUnit', [['kn', 'Knots'], ['kmh', 'km/h'], ['ms', 'm/s'], ['mph', 'mph']], s.speedUnit) + '</div>' +

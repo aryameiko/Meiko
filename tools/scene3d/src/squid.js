@@ -4,13 +4,13 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { badge, compassFace } from './textures.js';
+import { badge, compassFace, phoneScreen } from './textures.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const SKIN = new THREE.Color('#ff5a28'), DARK = new THREE.Color('#ea4418'), PINK = new THREE.Color('#ffb39c');
 const ARM_BONES = 6;
 /** Arms: path in rest pose, radius at the root, side the suckers show on. */
-const ARMS = [
+const SAIL = [
   { name: 'wave', r: 0.15, face: V(-0.5, 0.4, 1), p: [V(0.26, 0.5, 0.1), V(0.62, 0.52, 0.28), V(0.95, 0.72, 0.34), V(1.12, 1.05, 0.3), V(1.14, 1.4, 0.26), V(1.02, 1.62, 0.28), V(0.88, 1.58, 0.32)] },
   { name: 'rest', r: 0.15, face: V(0.5, 0.3, 1), p: [V(-0.26, 0.5, 0.1), V(-0.62, 0.54, 0.3), V(-0.95, 0.62, 0.4), V(-1.22, 0.82, 0.38), V(-1.3, 1.08, 0.34), V(-1.17, 1.24, 0.36), V(-1.04, 1.15, 0.4)] },
   { name: 'd1', r: 0.15, face: V(0.4, 0, 1), p: [V(-0.24, 0.42, 0.18), V(-0.4, 0.5, 0.46), V(-0.55, 0.46, 0.76), V(-0.64, 0.2, 0.9), V(-0.74, -0.02, 0.92), V(-0.88, -0.08, 0.96), V(-0.95, 0.03, 1)] },
@@ -18,6 +18,21 @@ const ARMS = [
   { name: 'd3', r: 0.15, face: V(-0.4, 0, 1), p: [V(0.12, 0.4, 0.22), V(0.24, 0.5, 0.5), V(0.36, 0.46, 0.78), V(0.42, 0.2, 0.92), V(0.5, -0.02, 0.92), V(0.63, -0.09, 0.96), V(0.72, 0.02, 1)] },
   { name: 'back', r: 0.13, face: V(0, 1, 0), p: [V(-0.12, 0.42, -0.16), V(-0.5, 0.46, -0.3), V(-0.9, 0.55, -0.4), V(-1.2, 0.8, -0.42), V(-1.5, 0.92, -0.4), V(-1.66, 1.12, -0.36), V(-1.55, 1.24, -0.34)] }
 ];
+const mirror = (a, name) => ({ name, r: a.r, face: V(-a.face.x, a.face.y, a.face.z), p: a.p.map(q => V(-q.x, q.y, q.z)) });
+/** Both arms on a steering wheel or handlebar in front, two short legs. */
+const WHEEL = { name: 'wave', r: 0.14, face: V(-0.3, -0.6, 0.6), p: [V(0.26, 0.5, 0.1), V(0.58, 0.48, 0.24), V(0.64, 0.48, 0.52), V(0.46, 0.52, 0.72), V(0.33, 0.62, 0.78), V(0.23, 0.7, 0.72), V(0.2, 0.62, 0.66)] };
+const LEG = { name: 'd1', r: 0.14, face: V(0.2, 0, 1), p: [V(-0.17, 0.4, 0.16), V(-0.3, 0.36, 0.34), V(-0.37, 0.18, 0.46), V(-0.4, 0, 0.48), V(-0.42, -0.14, 0.55), V(-0.44, -0.16, 0.68), V(-0.45, -0.1, 0.76)] };
+/** Arms folded in front of the chest. */
+const FOLD = { name: 'wave', r: 0.14, face: V(-0.6, 0.2, 0.5), p: [V(0.26, 0.5, 0.1), V(0.6, 0.38, 0.26), V(0.6, 0.34, 0.58), V(0.34, 0.36, 0.82), V(0.14, 0.44, 0.9), V(0.075, 0.6, 0.9), V(0.06, 0.74, 0.86)] };
+/** Arm that holds up a phone. */
+const HOLD = { name: 'rest', r: 0.15, face: V(0.5, 0.3, 1), p: [V(-0.26, 0.5, 0.1), V(-0.6, 0.46, 0.3), V(-0.86, 0.5, 0.52), V(-0.98, 0.72, 0.62), V(-0.92, 0.92, 0.62), V(-0.78, 0.98, 0.64), V(-0.72, 0.9, 0.68)] };
+const drape = SAIL.slice(2);
+const POSES = {
+  sail: SAIL,
+  drive: [WHEEL, mirror(WHEEL, 'rest'), LEG, mirror(LEG, 'd3')],
+  pray: [FOLD, mirror(FOLD, 'rest'), SAIL[2], SAIL[4]],
+  phone: [SAIL[0], HOLD, ...drape]
+};
 const BODY = { p: [V(0, 0.28, 0.02), V(0, 0.55, 0.03), V(0, 0.98, 0.04), V(-0.05, 1.36, -0.04), V(-0.3, 1.62, -0.24), V(-0.62, 1.8, -0.4)], r: [0.26, 0.45, 0.62, 0.5, 0.33, 0.03] };
 
 const smooth = (a, x) => { // values a[] spread evenly over 0..1, eased between
@@ -67,7 +82,8 @@ function blob(geo, matrix, color, bone) {
   return finish(g, idx, wt, col);
 }
 
-export function createSquid() {
+export function createSquid(pose = 'sail') {
+  const ARMS = POSES[pose];
   const root = new THREE.Group(), bones = [], parts = [];
   const chain = (points, parent) => points.map((p, i) => {
     const b = new THREE.Bone(), from = i ? points[i - 1] : parent ? parent.userData.at : V(0, 0, 0);
@@ -126,6 +142,11 @@ export function createSquid() {
     add(ball, shine, 0.038, -0.055, 0.08, pupil).scale.setScalar(0.014);
     return { e, pupil };
   });
+  if (pose === 'pray') for (const s of [-1, 1]) { // closed eyes
+    eyes[s < 0 ? 0 : 1].e.visible = false;
+    const lid = Array.from({ length: 7 }, (_, i) => { const a = i / 6 * Math.PI, x = 0.03 + s * 0.235 - Math.cos(a) * 0.12, y = 1.05 - Math.sin(a) * 0.06; return V(x, y, onFace(x, y) + 0.012); });
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lid), 16, 0.02, 8), std('#4a1009'), 0, 0, 0);
+  }
   // smiling mouth, laid on the curve of the face
   const patch = (pts, color, lift) => {
     const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1]))), 1), P = g.attributes.position;
@@ -168,6 +189,12 @@ export function createSquid() {
   add(new THREE.TorusGeometry(0.1, 0.022, 10, 32), gold, 0, 0, 0, med);
   add(new THREE.CircleGeometry(0.1, 32), std('#ffffff', { map: compassFace(), roughness: 0.25 }), 0, 0, 0.006, med);
 
+  if (pose === 'phone') {
+    const phone = new THREE.Group(); phone.position.set(-0.84, 0.98, 0.76).sub(arms.rest[4].userData.at); phone.rotation.set(-0.12, 0.35, 0.1); arms.rest[4].add(phone);
+    add(new THREE.BoxGeometry(0.34, 0.58, 0.04), std('#1b2230', { roughness: 0.3 }), 0, 0, 0, phone);
+    const screen = add(new THREE.PlaneGeometry(0.29, 0.51), new THREE.MeshBasicMaterial({ map: phoneScreen() }), 0, 0, 0.022, phone); screen.castShadow = false;
+  }
+
   const rest = bones.map(b => b.rotation.clone());
   let hello = 0, blink = 2, look = { x: 0, y: 0 };
   return {
@@ -177,17 +204,18 @@ export function createSquid() {
     update(t, dt, aim) {
       hello = Math.max(0, hello - dt * 0.4);
       const h = THREE.MathUtils.smoothstep(hello, 0, 0.3);
-      const turn = (b, x, y, z) => { const r = rest[bones.indexOf(b)]; b.rotation.set(r.x + x, r.y + y, r.z + z); };
+      const calm = pose === 'drive' || pose === 'pray' ? 0.12 : 1; // hands stay on the wheel, or folded
+      const turn = (b, x, y, z, arm) => { if (arm && (pose !== 'phone' || arm === 'rest')) { const c = pose === 'phone' ? 0.3 : calm; x *= c; y *= c; z *= c; } const r = rest[bones.indexOf(b)]; b.rotation.set(r.x + x, r.y + y, r.z + z); };
       const br = Math.sin(t * 1.8);
       body[0].scale.set(1 + br * 0.008, 1 - br * 0.012 + h * 0.05 * Math.sin(t * 10), 1 + br * 0.008);
       turn(body[0], 0, 0, Math.sin(t * 0.9) * 0.03);
       turn(body[1], look.y * 0.12, look.x * 0.22, Math.sin(t * 0.9 + 0.7) * 0.035 + h * Math.sin(t * 7) * 0.05);
       turn(body[2], Math.sin(t * 1.3) * 0.04, 0, Math.sin(t * 1.1) * 0.06);
       turn(body[3], Math.sin(t * 1.3 - 0.6) * 0.09, 0, Math.sin(t * 1.1 - 0.7) * 0.12);
-      arms.wave.forEach((b, i) => turn(b, 0, Math.sin(t * 1.4 - i * 0.5) * 0.03, Math.sin(t * (2.2 + h * 0) - i * 0.55) * (0.035 + i * 0.018) + h * Math.sin(t * 9 - i * 0.6) * (i > 0 ? 0.13 : 0.03)));
-      arms.rest.forEach((b, i) => turn(b, 0, Math.sin(t * 1.1 - i * 0.5) * 0.04, Math.sin(t * 1.5 - i * 0.6 + 1) * (0.02 + i * 0.022)));
-      arms.back.forEach((b, i) => turn(b, Math.sin(t * 1.2 - i * 0.6) * 0.04, 0, Math.sin(t * 1.3 - i * 0.65 + 2) * (0.03 + i * 0.026)));
-      ['d1', 'd2', 'd3'].forEach((n, k) => arms[n].forEach((b, i) => { if (i > 1) turn(b, Math.sin(t * 1.4 - i * 0.7 + k) * 0.035, 0, Math.sin(t * 1.6 - i * 0.7 + k * 1.7) * 0.05 * (i - 1)); }));
+      arms.wave.forEach((b, i) => turn(b, 0, Math.sin(t * 1.4 - i * 0.5) * 0.03, Math.sin(t * (2.2 + h * 0) - i * 0.55) * (0.035 + i * 0.018) + h * Math.sin(t * 9 - i * 0.6) * (i > 0 ? 0.13 : 0.03), 'wave'));
+      arms.rest.forEach((b, i) => turn(b, 0, Math.sin(t * 1.1 - i * 0.5) * 0.04, Math.sin(t * 1.5 - i * 0.6 + 1) * (0.02 + i * 0.022), 'rest'));
+      if (arms.back) arms.back.forEach((b, i) => turn(b, Math.sin(t * 1.2 - i * 0.6) * 0.04, 0, Math.sin(t * 1.3 - i * 0.65 + 2) * (0.03 + i * 0.026)));
+      ['d1', 'd2', 'd3'].forEach((n, k) => arms[n] && arms[n].forEach((b, i) => { if (i > 1) turn(b, Math.sin(t * 1.4 - i * 0.7 + k) * 0.035, 0, Math.sin(t * 1.6 - i * 0.7 + k * 1.7) * 0.05 * (i - 1)); }));
       look.x += (aim.x - look.x) * Math.min(1, dt * 4); look.y += (aim.y - look.y) * Math.min(1, dt * 4);
       blink -= dt; if (blink < -0.16) blink = 2 + Math.random() * 3.5;
       const open = blink < 0 ? Math.max(0.08, Math.abs(blink + 0.08) / 0.08) : 1;

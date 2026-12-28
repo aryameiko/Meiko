@@ -106,7 +106,7 @@
   var map = new maplibregl.Map({
     container: 'map', style: CFG.style,
     center: view ? [view.lon, view.lat] : [106.8272, -6.1754], zoom: view ? view.z : 11,
-    attributionControl: { compact: true }, maxPitch: 60
+    attributionControl: { compact: true }, maxPitch: 75
   });
   window.CD.map = map;
   map.on('moveend', function () { var c = map.getCenter(); set('view', { lat: +c.lat.toFixed(5), lon: +c.lng.toFixed(5), z: +map.getZoom().toFixed(2) }); });
@@ -878,10 +878,10 @@
     tripRec = tripShare === false ? null : CD.trips.recorder(); // not asked yet: kept so the first trip can be saved after a Ya
     closeSheet(); document.body.classList.add('navigating'); $('navBanner').hidden = false;
     drawRoute(route); // hides the other route choices
-    setFollow(true); wakeOn(); navTick(); compassUI();
+    setFollow(true); wakeOn(); navTick(); compassUI(); g3Start();
   }
   function stopNav() {
-    if (!nav) return; nav = null;
+    if (!nav) return; nav = null; g3Stop();
     var rec = tripRec; tripRec = null; if (rec) tripDone(rec); navPort = null; voice.stop(); wakeOff();
     document.body.classList.remove('navigating'); $('navBanner').hidden = true; $('btnRecenter').hidden = true;
     map.easeTo({ pitch: 0, bearing: 0 }); compassUI();
@@ -921,7 +921,13 @@
     sayNav([said, rs].filter(Boolean).join('. '));
     checkClosed();
     trimPassed(p);
-    if (!nav.free) map.easeTo({ center: [p.lon, p.lat], zoom: 17, pitch: northUp ? 0 : 50, bearing: northUp ? 0 : (p.hdg != null ? p.hdg : map.getBearing()), duration: 600 });
+    var d3 = g3On(); if (d3 && Date.now() - g3Light > 120000) g3Sky();
+    // 3D: lower camera and the vehicle in the lower part of the screen, so more of the road ahead is visible
+    if (!nav.free) {
+      var camTo = { center: [p.lon, p.lat], zoom: 17, pitch: northUp ? 0 : 50, bearing: northUp ? 0 : (p.hdg != null ? p.hdg : map.getBearing()), duration: 600 };
+      if (d3 && !northUp) { camTo.zoom = 17.4; camTo.pitch = NAV3D_PITCH; camTo.offset = [0, Math.round(map.getContainer().clientHeight * 0.17)]; camTo.duration = 950; camTo.easing = function (k) { return k; }; }
+      map.easeTo(camTo);
+    }
     // off route → recalculate (at most every 20 s)
     if (G.distToLine(p, route.geometry.coordinates) > 60) nav.off++; else nav.off = 0;
     if (nav.off >= 2 && Date.now() - nav.lastReroute > 20000) { nav.lastReroute = Date.now(); nav.off = 0; toast('Menghitung ulang rute…'); sayNav(LG.phrase(LANG, 'reroute')); planRoute(true).then(function (r) { if (nav && r) { nav.i = 0; nav.said = {}; } }); }
@@ -958,6 +964,64 @@
       '<p class="note" style="text-align:center"><a href="../privacy.html#rute" target="_blank" rel="noopener">' + t('Selengkapnya') + '</a></p>');
     $('tsYes').onclick = function () { tripShare = true; set('tripShare', true); CD.trips.enqueue(localStorage, trip); closeModal(); toast(t('Terima kasih. Rute perjalanan Anda membantu data jalan CUMIE.')); };
     $('tsNo').onclick = function () { tripShare = false; set('tripShare', false); closeModal(); };
+  }
+
+  /*
+   * 3D navigation (2.14.0): Captain CUMIE's vehicle, the destination pin, the sky and a lower camera while
+   * navigating (../js/scene3d.js, built from tools/scene3d). The switch is the one of CUMIE's Settings
+   * (graphics3d: auto | on | off). Without it, or on a slow phone, navigation looks as before.
+   */
+  var g3 = null, g3Load = null, g3Opacity = {}, g3Off = false, g3Light = 0, NAV3D_PITCH = 73, NAV3D_FOV = 50, MAP_FOV = 36.87;
+  function g3Mode() { var st = mget('settings', null); var m = st && st.graphics3d; return m === 'on' || m === 'off' ? m : 'auto'; }
+  function g3Allowed() {
+    if (g3Off || g3Mode() === 'off' || !window.WebGL2RenderingContext) return false;
+    if (g3Mode() === 'on') return true;
+    var net = navigator.connection || {};
+    return !net.saveData && !(navigator.deviceMemory && navigator.deviceMemory < 3) && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) && Date.now() > get('g3slow', 0);
+  }
+  function g3On() { return !!(g3 && nav && document.body.classList.contains('nav3d')); }
+  function g3Kind() { var v = vehOf(profile); return mode === 'car' ? (/^g[2-5]$/.test(v) ? 'truck' : 'car') : mode === 'moto' || mode === 'bike' || mode === 'foot' ? mode : 'car'; }
+  function g3Start() {
+    if (!nav || !g3Allowed()) return;
+    if (!g3Load) g3Load = new Promise(function (ok, fail) {
+      if (window.CumieScene) return ok();
+      var el = document.createElement('script'); el.src = '../js/scene3d.js?v=2.14.0'; el.onload = ok; el.onerror = function () { el.remove(); fail(new Error('scene3d.js')); }; document.head.appendChild(el);
+    });
+    g3Load.then(function () {
+      if (!nav || !map.isStyleLoaded || !map.getStyle()) return;
+      if (!g3) g3 = window.CumieScene.drive(map, { onSlow: function () { if (g3Mode() === 'auto') { set('g3slow', Date.now() + 7 * 86400000); g3Off = true; g3Stop(); if (nav) navTick(); } } });
+      if (!map.getLayer('cumie-3d')) map.addLayer(g3.layer);
+      g3Feed(); g3.start(); g3Sky(); g3Look(true); document.body.classList.add('nav3d'); navTick();
+    }).catch(function (e) { g3Load = null; g3 = null; document.body.classList.remove('nav3d'); console.warn('CUMIE 3D navigation is off:', e && e.message); });
+  }
+  function g3Stop() { if (document.body.classList.contains('nav3d')) g3Look(false); document.body.classList.remove('nav3d'); if (g3) g3.stop(); }
+  /** Wider lens so the horizon shows below the banner, and see-through buildings so the road stays visible. */
+  function g3Look(on) {
+    try {
+      if (map.setVerticalFieldOfView) map.setVerticalFieldOfView(on ? NAV3D_FOV : MAP_FOV);
+      map.getStyle().layers.forEach(function (l) {
+        if (l.type !== 'fill-extrusion') return;
+        if (on) g3Opacity[l.id] = map.getPaintProperty(l.id, 'fill-extrusion-opacity');
+        map.setPaintProperty(l.id, 'fill-extrusion-opacity', on ? 0.6 : g3Opacity[l.id]);
+      });
+    } catch (e) {}
+  }
+  /** Position (gliding with the marker), heading, speed and destination for the 3D layer. */
+  function g3Feed() {
+    if (!g3 || !nav || !me.pos) return;
+    var ll = meMarker._map ? meMarker.getLngLat() : { lng: me.pos.lon, lat: me.pos.lat };
+    g3.set({ lng: ll.lng, lat: ll.lat, hdg: me.pos.hdg != null ? me.pos.hdg : map.getBearing(), speed: me.pos.spd || 0, kind: g3Kind() });
+    if (route && route.dest) g3.dest(route.dest.lon, route.dest.lat); else g3.dest(null);
+  }
+  map.on('render', function () { if (g3On()) g3Feed(); });
+  /** Sky, haze and light of the buildings follow the real sun at this place. */
+  function g3Sky() {
+    if (!g3 || !me.pos) return;
+    g3Light = Date.now(); var d = g3.daylight();
+    try {
+      if (map.setSky) map.setSky({ 'sky-color': d.sky, 'horizon-color': d.horizon, 'fog-color': d.fog, 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75, 'atmosphere-blend': 0 });
+      map.setLight({ anchor: 'map', position: [1.4, d.az, d.polar], color: d.night > 0.5 ? '#9fb4e0' : '#ffffff', intensity: 0.25 });
+    } catch (e) {}
   }
 
   /* ---------------- satellite (2.13.0) ---------------- */
@@ -1058,6 +1122,7 @@
       '<label class="field"><span>Kendaraan utama (jadi pilihan awal rute & golongan tol)</span><select id="fVeh">' + VEHICLES.map(function (v) { return '<option value="' + v[0] + '"' + (vehOf(pr) === v[0] ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('') + '</select></label>' +
       '<div class="row" style="gap:10px"><label class="field" style="flex:1;margin:0"><span>Peringatan kecepatan di atas</span><select id="fSpd">' + [[80, '80 km/j'], [100, '100 km/j'], [120, '120 km/j'], [0, 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + ((pr.spdLim != null ? pr.spdLim : 100) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<label class="field" style="flex:1;margin:0"><span>Ingatkan istirahat setelah</span><select id="fRest">' + [[120, '2 jam'], [180, '3 jam'], [240, '4 jam (sesuai UU, bawaan)'], [0, 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + ((pr.restMin != null ? pr.restMin : 240) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
+      '<label class="field"><span>Navigasi 3D (kendaraan, langit, gedung)</span><select id="fG3">' + [['auto', 'Otomatis (mati di HP lambat)'], ['on', 'Nyala'], ['off', 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + (g3Mode() === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<label class="field"><span>Status saya (tampil di samping avatar Anda, di peta darat dan laut)</span>' + nsSelect(typeof c.ns === 'number' ? c.ns : null) + '</label>' +
       '<label class="check"><input type="checkbox" id="fShare"' + (c.share ? ' checked' : '') + '><span>' + t('<b>Tampilkan posisi saya di peta</b><br>Posisi Anda terlihat oleh <b>semua pengguna CUMIE yang online</b> (darat dan laut). Pengaturan yang sama dengan Chat.') + '</span></label>' +
       '<label class="check"><input type="checkbox" id="fOff"' + (c.publicOff ? ' checked' : '') + '><span>' + t('<b>Mode tidak terlihat</b><br>Putus dari jaringan CUMIE: Anda tidak terlihat dan tidak melihat orang lain.') + '</span></label>' +
@@ -1069,6 +1134,7 @@
       var wasOff = !!fcfg().publicOff, off = $('fOff').checked;
       profile = { spdLim: +$('fSpd').value, restMin: +$('fRest').value, veh: $('fVeh').value, gol: /^g\d$/.test($('fVeh').value) ? +$('fVeh').value.slice(1) : (pr.gol || 1) };
       var tr = $('fTrip').checked; if (tr !== (tripShare === true)) { tripShare = tr; set('tripShare', tr); if (!tr) CD.trips.clear(localStorage); }
+      if ($('fG3').value !== g3Mode()) { mset('settings', Object.assign({}, mget('settings', null) || {}, { graphics3d: $('fG3').value })); set('g3slow', 0); g3Off = false; if (nav) { if (g3Allowed()) g3Start(); else { g3Stop(); navTick(); } } }
       set('profile', profile); setFcfg({ share: $('fShare').checked, shareAsked: true, shareV: SHARE_V, publicOff: off, ns: $('fNs').value === '' ? null : +$('fNs').value }); closeModal();
       mode = VEH_MODE[profile.veh] || 'car'; set('mode', mode); wireModes(); drive.set('speedLimit', profile.spdLim); drive.set('restAfterMin', profile.restMin);
       if (off && client) { sendBye(); client.stop(); client = null; peers = {}; renderPeers(); netNote('Mode tidak terlihat'); }

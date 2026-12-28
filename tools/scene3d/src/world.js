@@ -49,11 +49,12 @@ export function createSea(u, size) {
     textureWidth: size, textureHeight: size, clipBias: 0.002, multisample: 0,
     shader: {
       name: 'CumieSea',
-      uniforms: Object.assign({ color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } }, { uWaves: { value: null }, uTime: { value: 0 }, uDeep: { value: null }, uShallow: { value: null }, uHorizon: { value: null }, uGlow: { value: null }, uSunDir: { value: null }, uLight: { value: 1 }, uIsland: { value: null } }),
+      uniforms: Object.assign({ color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } }, { uWaves: { value: null }, uTime: { value: 0 }, uDeep: { value: null }, uShallow: { value: null }, uHorizon: { value: null }, uGlow: { value: null }, uSunDir: { value: null }, uLight: { value: 1 }, uIsland: { value: null }, uHull: { value: null }, uWorld: { value: null }, uWake: { value: 0 } }),
       vertexShader: 'uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW; void main(){ vUv = textureMatrix * vec4(position, 1.); vW = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `uniform sampler2D tDiffuse, uWaves; uniform vec3 uDeep, uShallow, uHorizon, uGlow, uSunDir; uniform vec3 uIsland; uniform float uTime, uLight; varying vec4 vUv; varying vec3 vW;${NOISE}
+      fragmentShader: `uniform sampler2D tDiffuse, uWaves; uniform vec3 uDeep, uShallow, uHorizon, uGlow, uSunDir; uniform vec3 uIsland, uHull, uWorld; uniform float uTime, uLight, uWake; varying vec4 vUv; varying vec3 vW;${NOISE}
         void main(){
-          vec2 p = vW.xz; float t = uTime;
+          vec2 p = vW.xz, l = p; float t = uTime;
+          p = mat2(cos(uWorld.z), sin(uWorld.z), -sin(uWorld.z), cos(uWorld.z)) * p + uWorld.xy; // place on the sea while the boat sails
           vec3 a = texture2D(uWaves, p * .16 + vec2(t * .018, t * .011)).xyz * 2. - 1.;
           vec3 b = texture2D(uWaves, p * .37 + vec2(-t * .026, t * .02)).xyz * 2. - 1.;
           vec3 c = texture2D(uWaves, p * .9 + vec2(t * .05, -t * .035)).xyz * 2. - 1.;
@@ -63,17 +64,21 @@ export function createSea(u, size) {
           vec2 uv = vUv.xy / vUv.w + n.xz * vec2(.075, .11) * (.35 + calm);
           vec3 mirror = texture2D(tDiffuse, uv).rgb;
           float fres = .08 + .8 * pow(1. - max(dot(eye, n), 0.), 3.2);
-          float isl = length((p - uIsland.xy) * vec2(1., 1.15)) - uIsland.z;
+          float isl = length((l - uIsland.xy) * vec2(1., 1.15)) - uIsland.z;
           vec3 water = mix(uShallow, uDeep, smoothstep(-.3, 2.4, isl));
           water *= .8 + .6 * max(n.x * .8 + n.z * .6 + .25, 0.);
           vec3 col = mix(water * uLight, mirror, clamp(fres, 0., .92));
           vec3 hv = normalize(eye + uSunDir);
           col += uGlow * pow(max(dot(n, hv), 0.), 260.) * 1.5;
           // foam: around the hull and on the beach
-          vec2 q = mat2(cos(.42), sin(.42), -sin(.42), cos(.42)) * (p - vec2(.35, 0.));
+          vec2 q = mat2(cos(uHull.z), sin(uHull.z), -sin(uHull.z), cos(uHull.z)) * (l - uHull.xy);
           float hull = length(q / vec2(1.72, .78)) - 1.;
           float f = vnoise(p * 9. + t * .7) * .6 + vnoise(p * 21. - t) * .4;
           float foam = smoothstep(.34, .0, abs(hull - .05)) * smoothstep(.42, .7, f);
+          if (uWake > 0.) { // V of foam behind a sailing boat (bow towards -z)
+            float zb = l.y - 1.1, arm = .3 + .3 * zb, x = abs(l.x);
+            foam += uWake * step(0., zb) * exp(-zb * .22) * (smoothstep(.18 + zb * .06, 0., abs(x - arm)) + .7 * smoothstep(arm, 0., x)) * smoothstep(.3, .72, f);
+          }
           foam += smoothstep(.2, 0., abs(isl + .22 + sin(t * .8 + p.x * 2.) * .07)) * smoothstep(.3, .62, f);
           col = mix(col, vec3(.95, .98, 1.) * (uLight * .8 + .1), clamp(foam, 0., 1.) * .8);
           col = mix(col, uHorizon, smoothstep(14., 48., dist));
@@ -84,8 +89,8 @@ export function createSea(u, size) {
     }
   });
   const su = sea.material.uniforms;
-  for (const k of ['uTime', 'uDeep', 'uShallow', 'uHorizon', 'uGlow', 'uSunDir', 'uLight']) su[k] = u[k];
-  su.uWaves.value = T.waveNormals(); su.uIsland.value = V(ISLAND.x, ISLAND.z, ISLAND.r * 0.93);
+  for (const k of ['uTime', 'uDeep', 'uShallow', 'uHorizon', 'uGlow', 'uSunDir', 'uLight', 'uIsland', 'uHull', 'uWorld', 'uWake']) su[k] = u[k];
+  su.uWaves.value = T.waveNormals();
   sea.rotation.x = -Math.PI / 2;
   return sea;
 }
@@ -176,8 +181,8 @@ export function createMountains(u) {
   const from = new THREE.PerspectiveCamera(11, 4.6, 1, 80); from.position.set(0, 1.4, 7.5); from.lookAt(0, 3.05, -30); from.updateMatrixWorld();
   const parts = []; // three curved walls at different depths catch the picture
   for (const [z, h, bend] of [[-32, 8, 0.012], [-27, 5, 0.01], [-23, 3, 0.008]]) {
-    const g = new THREE.PlaneGeometry(64, h, 60, 1).translate(0, h / 2 - 0.2, z), P = g.attributes.position;
-    for (let i = 0; i < P.count; i++) P.setZ(i, z + P.getX(i) ** 2 * bend + Math.sin(P.getX(i) * 1.3) * 0.5);
+    const g = new THREE.PlaneGeometry(130, h, 122, 1).translate(0, h / 2 - 0.2, z), P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) P.setZ(i, z + P.getX(i) ** 2 * bend / (1 + (P.getX(i) / 34) ** 2) + Math.sin(P.getX(i) * 1.3) * 0.5);
     parts.push(g);
   }
   const uniforms = { uPaint: { value: T.mountainPainting() }, uProjector: { value: new THREE.Matrix4().multiplyMatrices(from.projectionMatrix, from.matrixWorldInverse) }, uHorizon: u.uHorizon, uLight: u.uLight };
@@ -209,4 +214,48 @@ export function spriteSheet(tex, frames, w, h) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.set(w, h, 1);
   s.userData.show = f => { t.offset.x = (Math.floor(f) % frames) / frames; };
   return s;
+}
+
+/* ---------- Live navigation at sea: compass on the horizon, waypoint buoys, arrows on the water ---------- */
+export function createCourse() {
+  const world = new THREE.Group(); // turned by the heading, so north stays north
+  const flag = (w, h, draw) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.texture(T.canvas(w, h, draw)), transparent: true, depthWrite: false, fog: false })); return s; };
+  const marks = [];
+  ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].forEach((n, i) => {
+    const big = i % 2 === 0, s = flag(128, 96, g => {
+      g.font = '800 ' + (big ? 72 : 46) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 10; g.strokeStyle = 'rgba(6,20,42,.75)'; g.strokeText(n, 64, 48); g.fillStyle = n === 'N' ? '#ff6a55' : '#ffffff'; g.fillText(n, 64, 48);
+    }), a = i * Math.PI / 4;
+    s.position.set(Math.sin(a) * 30, 1.5, -Math.cos(a) * 30); s.scale.set(3.4, 2.55, 1); s.layers.set(1); world.add(s); marks.push(s); // layer 1: not in the mirror
+  });
+  const ticks = []; for (let d = 0; d < 360; d += 15) if (d % 45) { const a = d * Math.PI / 180; ticks.push(new THREE.BoxGeometry(0.07, 0.6, 0.07).translate(Math.sin(a) * 30, 0.5, -Math.cos(a) * 30)); }
+  world.add(new THREE.Mesh(mergeGeometries(ticks), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75 })));
+
+  const red = new THREE.MeshStandardMaterial({ color: '#e5231b', roughness: 0.4 }), gold = new THREE.MeshStandardMaterial({ color: '#f2b632', roughness: 0.4 }), white = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5 });
+  const shape = [[0, -0.2], [0.42, -0.15], [0.46, 0.12], [0.36, 0.24], [0.15, 0.9], [0.1, 1.2], [0, 1.2]].map(p => new THREE.Vector2(p[0], p[1]));
+  const buoys = Array.from({ length: 4 }, () => {
+    const g = new THREE.Group(), body = new THREE.Mesh(new THREE.LatheGeometry(shape, 28), red), ring = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.06, 10, 28).rotateX(Math.PI / 2), white), top = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshStandardMaterial({ color: '#fff2c0', emissive: '#ffd257', emissiveIntensity: 1 }));
+    ring.position.y = 0.5; top.position.y = 1.3; body.castShadow = true; g.add(body, ring, top); g.visible = false; world.add(g); g.userData = { body, top };
+    return g;
+  });
+  const chev = new THREE.Shape([[-0.2, -0.14], [0, 0.06], [0.2, -0.14], [0.2, 0.02], [0, 0.22], [-0.2, 0.02]].map(p => new THREE.Vector2(p[0], p[1])));
+  const arrows = new THREE.InstancedMesh(new THREE.ShapeGeometry(chev).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd257', transparent: true, opacity: 0.9, depthWrite: false }), 90); arrows.count = 0; arrows.frustumCulled = false; world.add(arrows);
+  const o = new THREE.Object3D();
+  return {
+    group: world, buoys,
+    /** points: [{ brg, nm }] from the boat, the active waypoint first. Distances are squeezed: this is not a chart. */
+    set(points, t) {
+      const at = points.slice(0, buoys.length).map(p => { const a = p.brg * Math.PI / 180, d = 3.4 + 15 * (1 - Math.exp(-p.nm / 1.6)); return V(Math.sin(a) * d, 0, -Math.cos(a) * d); });
+      buoys.forEach((b, i) => { b.visible = i < at.length; if (!b.visible) return; b.position.copy(at[i]); b.userData.body.material = i ? gold : red; b.scale.setScalar(i ? 0.75 : 1); });
+      marks.forEach((s, i) => { s.visible = !points.slice(0, buoys.length).some(p => Math.abs((p.brg - i * 45 + 540) % 360 - 180) < 11); });
+      let n = 0, from = V(0, 0, 0);
+      at.forEach(to => {
+        const len = from.distanceTo(to), dir = to.clone().sub(from).normalize(), a = Math.atan2(-dir.x, -dir.z);
+        for (let s = (from.lengthSq() ? 0.8 : 2.2) + (t * 0.7) % 0.75; s < len - 0.6 && n < 90; s += 0.75) { o.position.copy(from).addScaledVector(dir, s); o.position.y = 0.05; o.rotation.set(0, a, 0); o.updateMatrix(); arrows.setMatrixAt(n++, o.matrix); }
+        from = to;
+      });
+      arrows.count = n; arrows.instanceMatrix.needsUpdate = true;
+    },
+    animate(t) { buoys.forEach((b, i) => { b.rotation.set(Math.sin(t * 1.3 + i) * 0.12, 0, Math.cos(t * 1.1 + i * 2) * 0.12); b.position.y = Math.sin(t * 1.2 + i) * 0.05; b.userData.top.material.emissiveIntensity = i ? 0.3 : 0.4 + 1.2 * Math.max(0, Math.sin(t * 3)); }); }
+  };
 }

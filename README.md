@@ -201,9 +201,15 @@ Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONF
 
 - **Port positions (v1.16).** 36 of the 62 positions come from the NGA World Port Index (Pub. 150, public domain, 1′ precision; CSV supplied by the owner, an older 1,477-port edition). The other 22 still come from the Kemenhub/Dephub port point datasets (18) and the SMDG Terminal Code List (4), because that WPI file does not list them; Ranai, Teluk Ratai, Miangas and Dili remain CUMIE estimates (`source: null`). Each record's `source` names where its position came from. A test checks that no port lies more than 4 km inland of the Natural Earth 10 m coastline (river ports are exempt). After changing positions, regenerate the sea distances.
 
-## 3D scene on the home (v2.14.0)
+## 3D graphics (v2.14.0)
 
-Captain CUMIE in his boat, drawn with WebGL 2 (`js/scene3d.js`, built from `tools/scene3d`, see its README). `js/hero3d.js` loads it only on the home, after the menu, and pauses it when hidden or after 90 seconds without a touch. Slow phones step down to a lighter picture; without WebGL 2 or with data saver the normal hero stays. Settings → Appearance → 3D scene on Home: Auto, On, Off.
+Captain CUMIE in 3D, drawn with WebGL 2 (`js/scene3d.js`, built from `tools/scene3d`, see its README). One switch for all of it: Settings → Appearance → 3D graphics (Auto, On, Off); CUMIE Darat has the same switch in its own settings.
+
+- **Home, CUMIE Laut, Ibadah, Chat, tool pages, Settings, welcome page:** `js/hero3d.js` keeps one scene and moves it to the open screen. It loads after the page and pauses when hidden or untouched (20 to 90 seconds). The Qibla page and the chat window stay plain so the compass and messages are easy to read.
+- **CUMIE Laut, live navigation:** a view over the bow with the real heading, speed, sun and the next four waypoints as buoys (`seaView` in `js/modules/livenav.js`). Distances are squeezed: it is an illustration, not a chart. After 3 minutes without a touch it only redraws on a GPS fix.
+- **CUMIE Darat, navigation:** the vehicle of the profile (car, truck, motorcycle, bicycle, on foot) on the MapLibre map with sky, shadow and a 3D destination pin (`g3*` in `darat/js/app.js`).
+
+Slow phones step down to a lighter picture, then to a still one; without WebGL 2 or with data saver the pages look as before.
 
 ## Privacy, terms and licences (v1.12)
 

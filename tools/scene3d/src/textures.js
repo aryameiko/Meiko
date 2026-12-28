@@ -160,3 +160,23 @@ export const compassFace = () => texture(canvas(128, 128, g => {
   g.rotate(0.7); g.fillStyle = '#ff5a3c'; g.beginPath(); g.moveTo(0, -42); g.lineTo(11, 0); g.lineTo(-11, 0); g.fill();
   g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, 42); g.lineTo(11, 0); g.lineTo(-11, 0); g.fill();
 }));
+
+export const phoneScreen = () => texture(canvas(128, 224, (g, w, h) => {
+  g.fillStyle = '#e9f0f4'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a3863'; g.fillRect(0, 0, w, 34);
+  const bubble = (x, y, bw, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, bw, 26, 11); g.fill(); g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(x + 12, y + 11, bw - 24, 4); };
+  bubble(10, 48, 74, '#8fa3b8'); bubble(38, 84, 80, '#f2662f'); bubble(10, 120, 60, '#8fa3b8'); bubble(48, 156, 70, '#f2662f'); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(8, 194, 112, 22, 11); g.fill();
+}));
+
+/* ---------- vehicles ---------- */
+export const tyreNormals = () => { const t = normalMap(128, 4, (u, v) => (Math.abs((u * 24 + Math.abs(v - 0.5) * 3) % 1 - 0.5) < 0.17 ? 0 : 1) * (Math.abs(v - 0.5) < 0.04 ? 0.2 : 1)); return t; };
+export const hubColor = () => texture(canvas(128, 128, g => {
+  g.fillStyle = '#20252c'; g.fillRect(0, 0, 128, 128); g.translate(64, 64);
+  g.fillStyle = '#e8edf2'; g.beginPath(); g.arc(0, 0, 44, 0, 7); g.fill(); g.fillStyle = '#59636f';
+  for (let i = 0; i < 5; i++) { g.rotate(Math.PI * 0.4); g.beginPath(); g.ellipse(0, -26, 7, 12, 0, 0, 7); g.fill(); }
+  g.fillStyle = '#d8372c'; g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fill();
+}));
+export const leatherNormals = () => normalMap(128, 3, (u, v) => { const x = (u * 6) % 1 - 0.5, y = (v * 6) % 1 - 0.5; return Math.min(1, 1.6 - Math.max(Math.abs(x + y), Math.abs(x - y)) * 1.7) * 0.8 + noise(u * 40, v * 40) * 0.12; });
+/** Light of the head lamps on the road. */
+export const beam = () => texture(canvas(64, 128, (g, w, h) => {
+  for (let y = 0; y < h; y++) { const k = y / h, half = w * (0.12 + 0.36 * (1 - k)), a = Math.pow(k, 1.6) * 0.8, gr = g.createLinearGradient(w / 2 - half, 0, w / 2 + half, 0); gr.addColorStop(0, 'rgba(255,236,190,0)'); gr.addColorStop(0.5, `rgba(255,236,190,${a})`); gr.addColorStop(1, 'rgba(255,236,190,0)'); g.fillStyle = gr; g.fillRect(0, y, w, 1); }
+}));

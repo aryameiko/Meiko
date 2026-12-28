@@ -1,4 +1,4 @@
-# 3D scene on the CUMIE home
+# 3D graphics of CUMIE
 
 Source of `js/scene3d.js`. Captain CUMIE sits in his boat; the sky follows the clock of the phone.
 All models and pictures are made by code, so there are no downloaded 3D assets.
@@ -20,6 +20,9 @@ All models and pictures are made by code, so there are no downloaded 3D assets.
     npm install
     npm run bake    # only after changing src/island.js
     npm run build   # writes ../../js/scene3d.js
+
+Files: `main.js` the scene and its views (`VIEWS`), `world.js` sky, sea, boat, island, sea course, `squid.js` the captain
+and his poses, `vehicles.js` and `drive.js` the MapLibre layer of CUMIE Darat, `sun.js` the real place of the sun.
 
 `js/hero3d.js` decides when the scene is shown and pauses it. After a build, bump `CACHE_VERSION` in
 `service-worker.js`.
