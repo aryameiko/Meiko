@@ -676,9 +676,11 @@
       opts.push(r); drawRoute(route); renderRoute();
     });
   }
+  /** What the users travelled by on the learned road (asked by Meiko 2026-12-29). A road is only offered for that same vehicle. */
+  function learnedBy(r) { var k = r.learned.m; return k === 'foot' ? t('🚶 Jalan kaki') : G.MODES[k].icon + ' ' + t(G.MODES[k].label); }
   function learnedLine(r) {
     if (!r.learned) return '';
-    return '<div class="toll">👥 ' + t('Rute ini lewat jalan sepanjang {d} yang dipelajari dari perjalanan pengguna CUMIE. Jalan ini belum ada atau masih ditandai tertutup di peta. Ikuti rambu di lapangan; tol di jalan ini tidak diketahui.', { d: G.fmtDist(r.learned.d) }) + '</div>';
+    return '<div class="toll"><b>' + t('Dilalui pengguna dengan: {v}', { v: learnedBy(r) }) + '</b><br>👥 ' + t('Rute ini lewat jalan sepanjang {d} yang dipelajari dari perjalanan pengguna CUMIE. Jalan ini belum ada atau masih ditandai tertutup di peta. Ikuti rambu di lapangan; tol di jalan ini tidak diketahui.', { d: G.fmtDist(r.learned.d) }) + '</div>';
   }
   /** Show the whole route between the top bar (or the nav banner) and the sheet. */
   function fitRoute() {
@@ -709,14 +711,14 @@
   function tollLine(o) {
     var ferry = o.hasFerry ? '<div class="toll">⛴️ Rute ini menyeberang dengan kapal ferry. Cek jadwal dan tiket kapal.</div>' : '';
     if (o.multi) ferry = '';
-    if (o.toll.m <= 200) return (mode === 'moto' ? '<div class="toll ok">🏍️ Rute motor tidak lewat jalan tol</div>' : '') + ferry;
+    if (o.toll.m <= 200) return (mode === 'moto' && !o.learned ? '<div class="toll ok">🏍️ Rute motor tidak lewat jalan tol</div>' : '') + ferry;
     if (mode === 'moto') return '<div class="toll">⚠️ Tidak ditemukan rute motor tanpa tol. Motor dilarang masuk tol: ikuti rambu dan cari jalan lain.</div>' + ferry;
     return '<div class="toll">🛣️ ' + t('Lewat tol ±{d} · perkiraan biaya <b>{c}</b> (Gol. {g})', { d: G.fmtDist(o.toll.m), c: G.rupiah(o.tollCost), g: (profile && profile.gol) || 1 }) + '</div>' + ferry;
   }
   function renderRoute() {
     var r = route, opts = r.options || [r], min = routeMin; // a new route starts small
     var alt = opts.length > 1 ? '<div class="opts">' + opts.map(function (o, i) {
-      return '<button data-o="' + i + '" class="' + (o === r ? 'on' : '') + '"><b>' + optLabel(o, i, opts) + '</b><span>' + G.fmtDur(etaSec(o)) + ' · ' + G.fmtDist(o.distance) + '</span><span>' + (o.toll.m > 200 ? G.rupiah(o.tollCost) : o.learned ? '' : 'Gratis') + '</span></button>';
+      return '<button data-o="' + i + '" class="' + (o === r ? 'on' : '') + '"><b>' + optLabel(o, i, opts) + '</b><span>' + G.fmtDur(etaSec(o)) + ' · ' + G.fmtDist(o.distance) + '</span><span>' + (o.toll.m > 200 ? G.rupiah(o.tollCost) : o.learned ? learnedBy(o) : 'Gratis') + '</span></button>';
     }).join('') + '</div>' : '';
     var steps = r.steps.map(function (s) { var tl = s.toll && !s.ferry; return '<li><span>' + (tl ? '🛣️ ' : '') + esc(T(s)) + '</span><span class="d">' + (s.distance ? G.fmtDist(s.distance) : '') + '</span></li>'; }).join('');
     var canNav = r.from && r.from.me && !(r.to && r.to.me);

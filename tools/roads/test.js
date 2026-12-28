@@ -53,7 +53,7 @@ ok('a phone counts once per road, direction and vehicle, without an ID');
   const step = (code, p) => ({ code, distance: 100, duration: 10, name: 'Jl. A', maneuver: { location: [p.lon, p.lat] } });
   const leg = (a, b) => ({ geometry: { coordinates: [[a.lon, a.lat], [b.lon, b.lat]] }, distance: 2000, duration: 200, toll: { m: 0, stretches: 0 }, steps: [step('depart', a), step('arrive', b)] });
   const p = L.pick([road], 'car', from, to, { duration: 1200 })[0], r = L.join(leg(from, p.a), p, leg(p.b, to), 'car');
-  assert.deepEqual(r.steps.map(s => s.code), ['depart', 'cont', 'cont', 'arrive']); assert.equal(r.distance, 4880); assert(r.duration > 520 && r.duration < 530);
+  assert.deepEqual(r.steps.map(s => s.code), ['depart', 'cont', 'cont', 'arrive']); assert.equal(r.distance, 4880); assert.equal(r.learned.m, 'car'); assert(r.duration > 520 && r.duration < 530);
   assert.deepEqual(L.join(null, p, null, 'car').steps.map(s => s.code), ['cont', 'arrive']);
   assert.deepEqual(L.read({ getItem: () => '{broken' }), []);
 })();
