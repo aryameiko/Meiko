@@ -1732,3 +1732,8 @@ Chinese New Year
 Lantern Festival, 15th day of Chinese New Year
 Qingming, tomb-sweeping day (around 4–5 April)
 Report by email instead
+3D graphics
+Off
+Auto turns it off or makes it lighter on slow phones and with data saver.
+On
+Illustration, not to scale. Steer by the chart.

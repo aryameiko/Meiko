@@ -99,6 +99,11 @@
     var hNext = useKn ? dtw / NM / useKn : null, hEnd = useKn ? toEnd / NM / useKn : null;
     var arrivalM = (opts.arrivalNM > 0 ? opts.arrivalNM : 0.05) * NM;
     var arrived = dtw <= arrivalM || (legLen != null && atd != null && atd >= legLen && Math.abs(xte) < Math.max(legLen, 5 * arrivalM));
+    // WP1 has no leg before it: passing it abeam and going on along leg 1–2 counts too (2.14.0; it stayed on WP1 before).
+    if (!arrived && idx === 0 && n > 1) {
+      var c1 = crossTrack(points[0], points[1], own);
+      if (c1.atd > arrivalM && Math.abs(c1.xte) < 5 * arrivalM) arrived = true;
+    }
     return {
       index: idx, wp: wp, isLast: idx === n - 1,
       brg: brg, dtwM: dtw, dtwNM: dtw / NM, xteM: xte, xteNM: xte == null ? null : xte / NM, steer: xte == null || Math.abs(xte) < 1 ? null : (xte > 0 ? 'left' : 'right'),

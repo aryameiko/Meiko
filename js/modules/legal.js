@@ -73,6 +73,7 @@
     ['@noble/curves 1.9.7, @noble/hashes 1.8.0', 'MIT · © Paul Miller', 'https://paulmillr.com/noble/', 'assets/vendor/noble/LICENSE'],
     ['topojson-client 3.1', 'ISC · © Michael Bostock', 'https://github.com/topojson/topojson-client', 'assets/vendor/topojson/LICENSE'],
     ['geomagnetism (WMM code)', 'Apache-2.0 · © Natural Atlas', 'https://github.com/naturalatlas/geomagnetism', 'assets/vendor/wmm/LICENSE-geomagnetism'],
+    ['three.js 0.188', 'MIT · © three.js authors', 'https://threejs.org', 'https://github.com/mrdoob/three.js/blob/dev/LICENSE'],
     ['MapLibre GL JS 5.24.1 (CUMIE Darat)', 'BSD-3-Clause · © MapLibre contributors', 'https://maplibre.org', 'darat/vendor/maplibre/LICENSE.txt']
   ];
   var DATA = [

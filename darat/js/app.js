@@ -106,7 +106,7 @@
   var map = new maplibregl.Map({
     container: 'map', style: CFG.style,
     center: view ? [view.lon, view.lat] : [106.8272, -6.1754], zoom: view ? view.z : 11,
-    attributionControl: { compact: true }, maxPitch: 60
+    attributionControl: { compact: true }, maxPitch: 75
   });
   window.CD.map = map;
   map.on('moveend', function () { var c = map.getCenter(); set('view', { lat: +c.lat.toFixed(5), lon: +c.lng.toFixed(5), z: +map.getZoom().toFixed(2) }); });
@@ -425,7 +425,7 @@
 
   /* ---------------- routing ---------------- */
   var mode = get('mode', 'moto');
-  function clearRoute() { route = null; drawRoute(null); }
+  function clearRoute() { planNo++; route = null; drawRoute(null); }
   /* Start and destination: { me: true } = current position, else { lat, lon, name, peer? }. */
   var ME = { me: true, name: 'Posisi saat ini' };
   var rt = { from: ME, to: null }, fromMarker = null, mapPick = null;
@@ -560,9 +560,9 @@
       '<br><small>' + t('Ini perkiraan, bukan jadwal kapal. Kapal penumpang (mis. Pelni) tidak berangkat setiap hari: cek jadwal dan tiket di pelabuhan atau situs operator. Waktu menunggu kapal belum dihitung.') + '</small></div>' +
       (alts ? '<div class="sub" style="margin:6px 0 2px">' + t('Pelabuhan lain:') + '</div><div class="row alts">' + alts + '</div>' : '');
   }
-  var gpsWait = null;
+  var gpsWait = null, planNo = 0; // planNo: an answer that comes after a newer request (or after Selesai) is ignored (2.14.0)
   function planRoute(keepChoice) {
-    clearInterval(gpsWait);
+    var no = ++planNo; clearInterval(gpsWait);
     endpointMarkers(); syncOD(); wireModes();
     if (!rt.to) { if (!nav) plannerSheet('Isi kolom "Ke" di atas untuk melihat rute.'); return Promise.resolve(null); }
     if ((rt.from.me || rt.to.me) && !me.pos) {
@@ -621,6 +621,7 @@
         return opts.concat([m]);
       });
     }).then(function (opts) {
+      if (no !== planNo) return null;
       if (!opts.length) throw new Error('noroute');
       var pr = probesNow();
       var ri = rptInputs(), avoided = closedReports().map(function (x) { return x.id; });
@@ -631,7 +632,7 @@
 
       return route;
     }).catch(function () {
-      if (nav) return null;
+      if (nav || no !== planNo) return null;
       if (seaNoRoad) { plannerSheet(t('Tidak ada jalan darat ke tujuan ini, juga tidak dari pelabuhan terdekat. Tujuan ini mungkin hanya bisa dicapai dengan pesawat atau kapal lokal.')); return null; }
       plannerSheet('Rute tidak ditemukan atau server rute sedang sibuk. Coba lagi sebentar lagi.<div class="row"><button class="btn" id="rAgain">Coba lagi</button></div>');
       $('rAgain').onclick = function () { planRoute(); };
@@ -703,7 +704,7 @@
   function closedReports() { return reports.active().filter(function (r) { return r.t === 'closed'; }); }
   function rptInputs() { return reports.active().map(function (r) { var ty = RP.TYPES[r.t]; return { lat: r.lat, lon: r.lon, hdg: r.hdg, lvl: ty.lvl, back: ty.back, ahead: ty.ahead, add: ty.add }; }); }
   function routeCum() { if (!route) return null; if (!route._cum) route._cum = CD.traffic.cumulative(route.geometry.coordinates); return route._cum; }
-  function mySAlong() { if (!route || !me.pos) return 0; return CD.traffic.project(me.pos, route.geometry.coordinates, routeCum()).s; }
+  function mySAlong() { if (!route || !me.pos) return 0; if (nav && !route.multi) { var s = CD.traffic.progress(me.pos, route.geometry.coordinates, routeCum(), passedS); if (s != null) return Math.max(s, passedS); } return CD.traffic.project(me.pos, route.geometry.coordinates, routeCum()).s; }
   function routeReports(r) {
     r = r || route; if (!r) return [];
     var c = r.geometry.coordinates, cum = r === route ? routeCum() : CD.traffic.cumulative(c);
@@ -867,6 +868,7 @@
   document.addEventListener('touchend', function () { if (nav) wakeOn(); }, { passive: true });
   function startNav() {
     if (!route) return;
+    planNo++;
     if (route.multi) { // turn-by-turn to the departure port; the ship and the road after it are planned again on arrival
       var M = route, leg = M.legs[0]; navPort = { lat: M.port.a.lat, lon: M.port.a.lon, name: M.port.a.name, to: M.port.b.name, trip: M };
       leg.dest = { lat: leg.geometry.coordinates[leg.geometry.coordinates.length - 1][1], lon: leg.geometry.coordinates[leg.geometry.coordinates.length - 1][0], name: M.port.a.name };
@@ -878,10 +880,10 @@
     tripRec = tripShare === false ? null : CD.trips.recorder(); // not asked yet: kept so the first trip can be saved after a Ya
     closeSheet(); document.body.classList.add('navigating'); $('navBanner').hidden = false;
     drawRoute(route); // hides the other route choices
-    setFollow(true); wakeOn(); navTick(); compassUI();
+    setFollow(true); wakeOn(); navTick(); compassUI(); g3Start();
   }
   function stopNav() {
-    if (!nav) return; nav = null;
+    if (!nav) return; nav = null; planNo++; g3Stop();
     var rec = tripRec; tripRec = null; if (rec) tripDone(rec); navPort = null; voice.stop(); wakeOff();
     document.body.classList.remove('navigating'); $('navBanner').hidden = true; $('btnRecenter').hidden = true;
     map.easeTo({ pitch: 0, bearing: 0 }); compassUI();
@@ -901,7 +903,7 @@
     // advance past maneuvers we have reached
     while (nav.i < st.length - 1) {
       var loc = st[nav.i + 1].maneuver.location;
-      if (G.dist(p, { lat: loc[1], lon: loc[0] }) < 25) nav.i++; else break;
+      if (G.dist(p, { lat: loc[1], lon: loc[0] }) < 25 || passedStep(nav.i + 1, p)) nav.i++; else break;
     }
     var dest = route.dest;
     if (G.dist(p, dest) < 30) {
@@ -921,7 +923,13 @@
     sayNav([said, rs].filter(Boolean).join('. '));
     checkClosed();
     trimPassed(p);
-    if (!nav.free) map.easeTo({ center: [p.lon, p.lat], zoom: 17, pitch: northUp ? 0 : 50, bearing: northUp ? 0 : (p.hdg != null ? p.hdg : map.getBearing()), duration: 600 });
+    var d3 = g3On(); if (d3 && Date.now() - g3Light > 120000) g3Sky();
+    // 3D: lower camera and the vehicle in the lower part of the screen, so more of the road ahead is visible
+    if (!nav.free) {
+      var camTo = { center: [p.lon, p.lat], zoom: 17, pitch: northUp ? 0 : 50, bearing: northUp ? 0 : (p.hdg != null ? p.hdg : map.getBearing()), duration: 600 };
+      if (d3 && !northUp) { camTo.zoom = 17.4; camTo.pitch = NAV3D_PITCH; camTo.offset = [0, Math.round(map.getContainer().clientHeight * 0.17)]; camTo.duration = 950; camTo.easing = function (k) { return k; }; }
+      map.easeTo(camTo);
+    }
     // off route → recalculate (at most every 20 s)
     if (G.distToLine(p, route.geometry.coordinates) > 60) nav.off++; else nav.off = 0;
     if (nav.off >= 2 && Date.now() - nav.lastReroute > 20000) { nav.lastReroute = Date.now(); nav.off = 0; toast('Menghitung ulang rute…'); sayNav(LG.phrase(LANG, 'reroute')); planRoute(true).then(function (r) { if (nav && r) { nav.i = 0; nav.said = {}; } }); }
@@ -932,11 +940,19 @@
    * line starts at your position. Only moves forward, and only while you are on the line (within 40 m).
    */
   var passedS = 0;
+  /** Is turn i behind you? At speed, or with rough GPS, no fix may fall within 25 m of it (2.14.0: the banner stayed on the old turn). */
+  function passedStep(i, p) {
+    if (route.multi) return false;
+    var c = route.geometry.coordinates, cum = routeCum();
+    if (!route._turns) { var s0 = 0; route._turns = route.steps.map(function (st) { var l = st.maneuver.location, s = CD.traffic.progress({ lat: l[1], lon: l[0] }, c, cum, s0); if (s != null) s0 = Math.max(s0, s); return s0; }); }
+    var s = CD.traffic.progress(p, c, cum, passedS);
+    return s != null && s > route._turns[i] + 30;
+  }
   function trimPassed(p) {
     if (!nav || !route || route.multi) return;
-    var c = route.geometry.coordinates, cum = routeCum(), pr = CD.traffic.project(p, c, cum);
-    if (pr.d > 40 || pr.s < passedS + 5) return;
-    passedS = pr.s;
+    var c = route.geometry.coordinates, cum = routeCum(), s = CD.traffic.progress(p, c, cum, passedS);
+    if (s == null || s < passedS + 5) return;
+    passedS = s;
     var src = map.getSource('route'); if (!src) return;
     src.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: CD.traffic.slice(c, cum, passedS, cum[cum.length - 1]) }, properties: {} });
   }
@@ -958,6 +974,69 @@
       '<p class="note" style="text-align:center"><a href="../privacy.html#rute" target="_blank" rel="noopener">' + t('Selengkapnya') + '</a></p>');
     $('tsYes').onclick = function () { tripShare = true; set('tripShare', true); CD.trips.enqueue(localStorage, trip); closeModal(); toast(t('Terima kasih. Rute perjalanan Anda membantu data jalan CUMIE.')); };
     $('tsNo').onclick = function () { tripShare = false; set('tripShare', false); closeModal(); };
+  }
+
+  /*
+   * 3D navigation (2.14.0): Captain CUMIE's vehicle, the destination pin, the sky and a lower camera while
+   * navigating (../js/scene3d.js, built from tools/scene3d). The switch is the one of CUMIE's Settings
+   * (graphics3d: auto | on | off). Without it, or on a slow phone, navigation looks as before.
+   */
+  var g3 = null, g3Load = null, g3Opacity = {}, g3Off = false, g3Looks = false, g3Light = 0, NAV3D_PITCH = 73, NAV3D_FOV = 50, MAP_FOV = 36.87;
+  function g3Mode() { var st = mget('settings', null); var m = st && st.graphics3d; return m === 'on' || m === 'off' ? m : 'auto'; }
+  function g3Allowed() {
+    if (g3Off || g3Mode() === 'off' || !window.WebGL2RenderingContext) return false;
+    if (g3Mode() === 'on') return true;
+    var net = navigator.connection || {};
+    return !net.saveData && !(navigator.deviceMemory && navigator.deviceMemory < 3) && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) && Date.now() > get('g3slow', 0);
+  }
+  function g3On() { return !!(g3 && nav && document.body.classList.contains('nav3d')); }
+  function g3Kind() { var v = vehOf(profile); return mode === 'car' ? (/^g[2-5]$/.test(v) ? 'truck' : 'car') : mode === 'moto' || mode === 'bike' || mode === 'foot' ? mode : 'car'; }
+  function g3Start() {
+    if (!nav || !g3Allowed()) return;
+    if (!g3Load) g3Load = new Promise(function (ok, fail) {
+      if (window.CumieScene) return ok();
+      var el = document.createElement('script'); el.src = '../js/scene3d.js?v=2.14.0'; el.onload = ok; el.onerror = function () { el.remove(); fail(new Error('scene3d.js')); }; document.head.appendChild(el);
+    });
+    g3Load.then(function () {
+      if (!nav || !map.isStyleLoaded || !map.getStyle()) return;
+      if (!g3) g3 = window.CumieScene.drive(map, { onSlow: function () { if (g3Mode() === 'auto') { set('g3slow', Date.now() + 7 * 86400000); g3Off = true; g3Stop(); if (nav) navTick(); } } });
+      if (!map.getLayer('cumie-3d')) map.addLayer(g3.layer);
+      g3Feed(); g3.start(); g3Sky(); g3Look(true); document.body.classList.add('nav3d'); navTick();
+    }).catch(function (e) { g3Load = null; g3 = null; document.body.classList.remove('nav3d'); console.warn('CUMIE 3D navigation is off:', e && e.message); });
+  }
+  function g3Stop() { g3Look(false); document.body.classList.remove('nav3d'); if (g3) g3.stop(); }
+  // The phone took the graphics memory back (CUMIE in the background): MapLibre rebuilds its own map but drops the
+  // 3D layer, and with it the only mark of your position. Show the normal marker, then build the layer again.
+  map.on('webglcontextlost', function () { document.body.classList.remove('nav3d'); if (g3) g3.stop(); g3 = null; });
+  map.on('webglcontextrestored', function () { setTimeout(function () { g3Start(); }, 300); });
+  /** Wider lens so the horizon shows below the banner, and see-through buildings so the road stays visible. */
+  function g3Look(on) {
+    if (on === g3Looks) return; g3Looks = on; // once: the second time it would remember the see-through value as the normal one
+    try {
+      if (map.setVerticalFieldOfView) map.setVerticalFieldOfView(on ? NAV3D_FOV : MAP_FOV);
+      map.getStyle().layers.forEach(function (l) {
+        if (l.type !== 'fill-extrusion') return;
+        if (on) g3Opacity[l.id] = map.getPaintProperty(l.id, 'fill-extrusion-opacity');
+        map.setPaintProperty(l.id, 'fill-extrusion-opacity', on ? 0.6 : g3Opacity[l.id]);
+      });
+    } catch (e) {}
+  }
+  /** Position (gliding with the marker), heading, speed and destination for the 3D layer. */
+  function g3Feed() {
+    if (!g3 || !nav || !me.pos) return;
+    var ll = meMarker._map ? meMarker.getLngLat() : { lng: me.pos.lon, lat: me.pos.lat };
+    g3.set({ lng: ll.lng, lat: ll.lat, hdg: me.pos.hdg != null ? me.pos.hdg : map.getBearing(), speed: me.pos.spd || 0, kind: g3Kind() });
+    if (route && route.dest) g3.dest(route.dest.lon, route.dest.lat); else g3.dest(null);
+  }
+  map.on('render', function () { if (g3On()) g3Feed(); });
+  /** Sky, haze and light of the buildings follow the real sun at this place. */
+  function g3Sky() {
+    if (!g3 || !me.pos) return;
+    g3Light = Date.now(); var d = g3.daylight();
+    try {
+      if (map.setSky) map.setSky({ 'sky-color': d.sky, 'horizon-color': d.horizon, 'fog-color': d.fog, 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75, 'atmosphere-blend': 0 });
+      map.setLight({ anchor: 'map', position: [1.4, d.az, d.polar], color: d.night > 0.5 ? '#9fb4e0' : '#ffffff', intensity: 0.25 });
+    } catch (e) {}
   }
 
   /* ---------------- satellite (2.13.0) ---------------- */
@@ -1058,6 +1137,7 @@
       '<label class="field"><span>Kendaraan utama (jadi pilihan awal rute & golongan tol)</span><select id="fVeh">' + VEHICLES.map(function (v) { return '<option value="' + v[0] + '"' + (vehOf(pr) === v[0] ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('') + '</select></label>' +
       '<div class="row" style="gap:10px"><label class="field" style="flex:1;margin:0"><span>Peringatan kecepatan di atas</span><select id="fSpd">' + [[80, '80 km/j'], [100, '100 km/j'], [120, '120 km/j'], [0, 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + ((pr.spdLim != null ? pr.spdLim : 100) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<label class="field" style="flex:1;margin:0"><span>Ingatkan istirahat setelah</span><select id="fRest">' + [[120, '2 jam'], [180, '3 jam'], [240, '4 jam (sesuai UU, bawaan)'], [0, 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + ((pr.restMin != null ? pr.restMin : 240) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
+      '<label class="field"><span>Navigasi 3D (kendaraan, langit, gedung)</span><select id="fG3">' + [['auto', 'Otomatis (mati di HP lambat)'], ['on', 'Nyala'], ['off', 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + (g3Mode() === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<label class="field"><span>Status saya (tampil di samping avatar Anda, di peta darat dan laut)</span>' + nsSelect(typeof c.ns === 'number' ? c.ns : null) + '</label>' +
       '<label class="check"><input type="checkbox" id="fShare"' + (c.share ? ' checked' : '') + '><span>' + t('<b>Tampilkan posisi saya di peta</b><br>Posisi Anda terlihat oleh <b>semua pengguna CUMIE yang online</b> (darat dan laut). Pengaturan yang sama dengan Chat.') + '</span></label>' +
       '<label class="check"><input type="checkbox" id="fOff"' + (c.publicOff ? ' checked' : '') + '><span>' + t('<b>Mode tidak terlihat</b><br>Putus dari jaringan CUMIE: Anda tidak terlihat dan tidak melihat orang lain.') + '</span></label>' +
@@ -1069,6 +1149,7 @@
       var wasOff = !!fcfg().publicOff, off = $('fOff').checked;
       profile = { spdLim: +$('fSpd').value, restMin: +$('fRest').value, veh: $('fVeh').value, gol: /^g\d$/.test($('fVeh').value) ? +$('fVeh').value.slice(1) : (pr.gol || 1) };
       var tr = $('fTrip').checked; if (tr !== (tripShare === true)) { tripShare = tr; set('tripShare', tr); if (!tr) CD.trips.clear(localStorage); }
+      if ($('fG3').value !== g3Mode()) { mset('settings', Object.assign({}, mget('settings', null) || {}, { graphics3d: $('fG3').value })); set('g3slow', 0); g3Off = false; if (nav) { if (g3Allowed()) g3Start(); else { g3Stop(); navTick(); } } }
       set('profile', profile); setFcfg({ share: $('fShare').checked, shareAsked: true, shareV: SHARE_V, publicOff: off, ns: $('fNs').value === '' ? null : +$('fNs').value }); closeModal();
       mode = VEH_MODE[profile.veh] || 'car'; set('mode', mode); wireModes(); drive.set('speedLimit', profile.spdLim); drive.set('restAfterMin', profile.restMin);
       if (off && client) { sendBye(); client.stop(); client = null; peers = {}; renderPeers(); netNote('Mode tidak terlihat'); }

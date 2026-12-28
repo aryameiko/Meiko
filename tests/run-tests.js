@@ -454,6 +454,8 @@ test('Live: BRG/DTW/XTE, ETA from SOG with planned-speed fallback, arrival', fun
   assert.strictEqual(r2.speedSource, 'planned'); near(r2.hoursNext, r2.dtwNM / 6, 1e-12);
   assert.ok(live.follow(pts, 1, { lat: 0.0003, lon: 0.9996 }, {}).arrived, 'inside radius');
   assert.ok(live.follow(pts, 1, { lat: -0.02, lon: 1.01 }, {}).arrived, 'passed the perpendicular');
+  assert.ok(live.follow(pts, 0, { lat: pts[0].lat + 0.001, lon: pts[0].lon + 0.01 }, {}).arrived, 'WP1 passed abeam, on the way to WP2');
+  assert.ok(!live.follow(pts, 0, { lat: pts[0].lat + 0.001, lon: pts[0].lon - 0.01 }, {}).arrived, 'still before WP1');
   assert.strictEqual(live.startIndex(pts, { lat: 0.5, lon: 1.01 }), 2);
   assert.strictEqual(live.startIndex(pts, { lat: 0, lon: -1 }), 0);
 });
@@ -536,6 +538,16 @@ test('Prayer times Jakarta 9 Dec 2026 (Kemenag-style) within 2 min of the usual 
   function hm(ms) { var d = new Date(ms + 7 * 3600000); return d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60; }
   near(hm(t.subuh), 4 * 60 + 7, 2, 'subuh'); near(hm(t.dzuhur), 11 * 60 + 47, 2, 'dzuhur'); near(hm(t.ashar), 15 * 60 + 14, 2, 'ashar');
   near(hm(t.maghrib), 18 * 60 + 2, 2, 'maghrib'); near(hm(t.isya), 19 * 60 + 18, 2, 'isya');
+});
+
+console.log('\nApp files');
+test('every script of index.html is in the offline list, and the optional 3D scene is built', function () {
+  var fs = require('fs'), path = require('path'), read = function (f) { return fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); };
+  var html = read('index.html'), sw = read('service-worker.js'), re = /<script src="([^"]+)"/g, m;
+  while ((m = re.exec(html))) assert.ok(sw.indexOf("'" + m[1] + "'") !== -1, m[1] + ' is missing in service-worker.js');
+  assert.ok(html.indexOf('js/scene3d.js') === -1, 'scene3d.js must be loaded on demand, not with the page');
+  assert.ok(/CumieScene=/.test(read('js/scene3d.js')) && /Permission is hereby granted/.test(read('js/scene3d.js')), 'scene3d.js or its licence is missing');
+  assert.ok(sw.indexOf("'meiko-v" + /MEIKO\.VERSION = '([^']+)'/.exec(read('js/app.js'))[1] + "'") !== -1, 'CACHE_VERSION and MEIKO.VERSION differ');
 });
 
 console.log('\nChat');

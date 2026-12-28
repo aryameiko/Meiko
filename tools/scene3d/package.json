@@ -1,0 +1,11 @@
+{
+  "name": "cumie-scene3d",
+  "private": true,
+  "description": "Source of js/scene3d.js, the 3D scene on the CUMIE home. See README.md.",
+  "type": "module",
+  "scripts": {
+    "bake": "node bake.mjs",
+    "build": "node build.mjs"
+  },
+  "devDependencies": { "esbuild": "0.28.2", "three": "0.188.0" }
+}

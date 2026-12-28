@@ -38,6 +38,22 @@
     }
     return best;
   }
+  /**
+   * Metres along the line for somebody who already drove `from` metres, or null when more than 40 m away from the
+   * road ahead. Unlike project() it takes the first pass, so a route that comes back over the same road does not
+   * jump to the way back (2.14.0).
+   */
+  function progress(p, coords, cum, from) {
+    var f = flat(p.lat), best = null;
+    for (var i = 0; i < coords.length - 1; i++) {
+      if (cum[i + 1] < from - 60) continue;
+      var ax = (coords[i][0] - p.lon) * f.kx, ay = (coords[i][1] - p.lat) * f.ky, dx = (coords[i + 1][0] - p.lon) * f.kx - ax, dy = (coords[i + 1][1] - p.lat) * f.ky - ay;
+      var l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0, x = ax + t * dx, y = ay + t * dy, d = Math.sqrt(x * x + y * y);
+      if (d <= 40) { if (!best || d < best.d - 0.5) best = { d: d, s: cum[i] + t * (cum[i + 1] - cum[i]) }; }
+      else if (best) break;
+    }
+    return best && best.s;
+  }
   function angDiff(a, b) { var x = Math.abs(a - b) % 360; return x > 180 ? 360 - x : x; }
   /** Expected speed (km/h) along the route, per step, scaled to the geometry length. Returns fn(s). */
   function speedAlong(route, total) {
@@ -138,5 +154,5 @@
     }
     return { type: 'FeatureCollection', features: fs };
   }
-  return { estimate: estimate, features: features, isRush: isRush, cumulative: cumulative, project: project, slice: slice, BIN: BIN };
+  return { estimate: estimate, features: features, isRush: isRush, cumulative: cumulative, project: project, progress: progress, slice: slice, BIN: BIN };
 });

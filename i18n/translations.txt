@@ -1733,3 +1733,8 @@
 1731|Cap Go Meh, hari ke-15 Tahun Baru Imlek|Chap Goh Mei, hari ke-15 Tahun Baru Cina|Pista ng mga Parol, ika-15 araw ng Bagong Taon ng mga Tsino|Tết Nguyên tiêu, ngày 15 Tết Nguyên đán|เทศกาลโคมไฟ วันที่ 15 ของตรุษจีน|元宵节（农历正月 15 日）
 1732|Ceng Beng, hari ziarah makam (sekitar 4–5 April)|Cheng Beng, hari menziarahi kubur (sekitar 4–5 April)|Qingming, araw ng paglilinis ng puntod (mga 4–5 Abril)|Tiết Thanh minh, ngày tảo mộ (khoảng 4–5 tháng 4)|เชงเม้ง วันไหว้บรรพบุรุษ (ราว 4–5 เมษายน)|清明节，扫墓日（约 4 月 4–5 日）
 1733|Laporkan lewat email|Laporkan melalui e-mel|Mag-report sa email sa halip|Báo cáo qua email|รายงานทางอีเมลแทน|改为通过邮件举报
+1734|Grafis 3D|Grafik 3D|3D na graphics|Đồ họa 3D|กราฟิก 3 มิติ|3D 图形
+1735|Mati|Mati|Naka-off|Tắt|ปิด|关闭
+1736|Otomatis akan mematikannya atau membuatnya lebih ringan di HP yang lambat dan saat penghemat data aktif.|Auto akan mematikannya atau menjadikannya lebih ringan pada telefon yang perlahan dan apabila penjimat data aktif.|Ino-off o pinagagaan ito ng Auto sa mabagal na telepono at kapag naka-on ang data saver.|Tự động sẽ tắt hoặc giảm nhẹ cảnh này trên điện thoại chậm và khi bật tiết kiệm dữ liệu.|อัตโนมัติจะปิดหรือลดรายละเอียดบนโทรศัพท์ที่ช้าและเมื่อเปิดโหมดประหยัดข้อมูล|“自动”会在较慢的手机上或开启省流量模式时关闭或简化此场景。
+1737|Nyala|Hidup|Naka-on|Bật|เปิด|开启
+1738|Ilustrasi, tidak sesuai skala. Kemudikan dengan peta laut.|Ilustrasi, tidak mengikut skala. Kemudi berdasarkan carta laut.|Ilustrasyon, hindi ayon sa sukat. Magmaneho ayon sa tsart.|Hình minh họa, không đúng tỷ lệ. Hãy lái theo hải đồ.|ภาพประกอบ ไม่ตรงตามมาตราส่วน ให้เดินเรือตามแผนที่เดินเรือ|仅为示意图，不按比例。请按海图航行。

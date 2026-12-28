@@ -270,3 +270,6 @@ body.asking .toast { bottom: calc(190px + var(--sb)); }
 .opts button b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; line-height: 1.25; }
 .fab.sat { font-size: 22px; }
 .fab.sat.on { outline: 2px solid #1A3863; outline-offset: -2px; }
+
+/* 3D navigation: the vehicle and the pin are drawn on the map itself */
+body.nav3d .me-mk, body.nav3d .maplibregl-marker .pin, body.nav3d .maplibregl-marker.pin { visibility: hidden; }

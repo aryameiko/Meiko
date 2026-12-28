@@ -57,6 +57,7 @@
     if (!el) return;
     if (REQUIRED && !MEIKO.auth.isComplete()) return;
     if (needsConsent() || needsRegion()) return;
+    if (MEIKO.hero3d) MEIKO.hero3d.release();
     el.remove(); el = null; document.body.classList.remove('onb-open');
     if (location.hash === '#/welcome') location.hash = '#/';
     if (/[?&]welcome\b/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
@@ -126,7 +127,9 @@
         (draft.country ? '<div class="k">Country</div><div class="v" translate="no">' + MEIKO.region.flag(draft.country) + ' ' + esc(MEIKO.region.name(draft.country)) + '</div>' : '') + '</div></div>' +
         '<button class="btn btn-primary onb-next" data-next>Open CUMIE</button>';
     }
+    if (MEIKO.hero3d) MEIKO.hero3d.release();
     el.innerHTML = '<div class="onb-card onb-step-' + s + '">' + h + '</div>';
+    if (MEIKO.hero3d) MEIKO.hero3d.attach(el.querySelector('.onb-hero'), { view: 'welcome' });
     var pk = el.querySelector('[data-onb-picker]');
     if (pk) MEIKO.vessel.picker(pk, draft, function () { var a = el.querySelector('.onb-art'); if (a) a.innerHTML = MEIKO.vessel.side(draft.type, draft); });
     bind();

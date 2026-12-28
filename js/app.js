@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  MEIKO.VERSION = '2.13.2';
+  MEIKO.VERSION = '2.14.0';
   var ui = MEIKO.ui, F = MEIKO.features, icon = ui.icon, C = window.MeikoCore;
   var view = ui.$('#view'), cleanup = null, clockTimer = null, deferredInstall = null;
 
@@ -62,7 +62,7 @@
   }
   function render() {
     if (typeof cleanup === 'function') { try { cleanup(); } catch (e) {} }
-    cleanup = null; clearInterval(clockTimer);
+    cleanup = null; clearInterval(clockTimer); if (MEIKO.hero3d) MEIKO.hero3d.release();
     var route = parse(), title = 'CUMIE';
     if (route.name === 'cat') {
       var tools = F.inCategory(route.cat);
@@ -77,7 +77,8 @@
       }
       MEIKO.storage.set('recent', [route.tool].concat((MEIKO.storage.get('recent', []) || []).filter(function (x) { return x !== route.tool; })).slice(0, 4));
     } else if (route.name === 'laut') { title = 'CUMIE Laut'; renderLaut(); }
-    else renderHome();
+    else cleanup = renderHome();
+    scenery();
     document.body.classList.toggle('is-home', route.name === 'home');
     ui.$('#pageTitle').textContent = route.name === 'home' ? 'CUMIE' : title;
     document.title = route.name === 'home' ? 'CUMIE' : MEIKO.i18n.tr(title) + ' · CUMIE';
@@ -86,6 +87,20 @@
     setActive(route);
     window.scrollTo(0, 0);
   }
+  /** 3D scene behind the head of the page. The map has its own (live navigation); the compass pages stay plain. */
+  var PLAIN = ['map', 'qibla'], SCENE = { fleet: 'chat', maghrib: 'pray' };
+  function scenery() {
+    var route = parse(), h3 = MEIKO.hero3d, el = null, name = 'tool';
+    if (!h3 || route.name === 'home' || PLAIN.indexOf(route.tool) !== -1) return;
+    if (route.name === 'laut') { el = ui.$('.hero', view); name = 'laut'; }
+    else if (route.tool === 'ibadah') {
+      name = 'pray'; el = ui.$('.scene-band', view);
+      if (!el && h3.allowed()) { el = document.createElement('div'); el.className = 'scene-band'; view.insertBefore(el, view.firstChild); }
+    } else { el = ui.$('.page-head', view); name = SCENE[route.tool] || 'tool'; }
+    if (el && !el.classList.contains('has-3d')) h3.attach(el, { view: name, onGone: function () { if (el.className === 'scene-band') el.remove(); } });
+  }
+  // Some pages draw themselves again (account, settings): give the new head its scene back.
+  if (window.MutationObserver) new MutationObserver(function () { var h = ui.$('.page-head', view); if (h && !h.classList.contains('has-3d')) scenery(); }).observe(view, { childList: true });
   ui.$('#backBtn').addEventListener('click', function () {
     var r = parse();
     if (r.name === 'tool') { var t = F.get(r.tool); location.hash = homeTool(r.tool) ? '#/' : F.inCategory(t.cat).length > 1 ? '#/c/' + t.cat : SEA_CATS.indexOf(t.cat) !== -1 ? '#/laut' : '#/'; }
@@ -104,7 +119,7 @@
       ['#/t/fleet', 'home-chat', 'cumi-chat', 'Chat', 'Group chat and private messages']
     ];
     view.innerHTML =
-      '<section class="cumie-hero">' +
+      '<section class="cumie-hero" data-hero>' +
         '<img class="cumie-logo" src="assets/icons/logo.webp" alt="" width="84" height="84">' +
         '<div class="cumie-hi"><div class="cumie-name" translate="no">CUMIE</div>' + (nick ? '<div class="cumie-greet"><span>Hello</span>, <b translate="no">' + ui.esc(nick) + '</b></div>' : '') + '<div class="cumie-tag">' + ui.esc(MEIKO.t('tagline')) + '</div></div>' +
         (v ? '<a class="cumie-av" href="#/t/vessel" aria-label="My Avatar">' + MEIKO.vessel.side(v.type, v, { noWater: v.type === 'animal' }) + '</a>' : '') +
@@ -117,6 +132,7 @@
       var st = MEIKO.fleet.state, n = Object.keys(st.unread || {}).reduce(function (s, k) { return s + (st.unread[k] || 0); }, 0), b = ui.$('[data-chat-n]', view);
       if (b && n) { b.hidden = false; b.textContent = n > 99 ? '99+' : n; }
     }
+    return MEIKO.hero3d ? MEIKO.hero3d.attach(ui.$('[data-hero]', view)) : null; // 3D scene, js/hero3d.js
   }
 
   /* ---------- CUMIE Laut home (the former CUMIE dashboard) ---------- */

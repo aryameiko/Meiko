@@ -2387,6 +2387,30 @@
   "<b>Lưu lộ trình chuyến đi của tôi</b><br>Ẩn danh; cắt bỏ 300 m đầu và cuối. Để làm giàu dữ liệu đường của CUMIE.",
   "<b>บันทึกเส้นทางการเดินทางของฉัน</b><br>ไม่ระบุตัวตน ตัด 300 ม. แรกและสุดท้ายออก เพื่อเพิ่มข้อมูลถนนของ CUMIE",
   "<b>保存我的行程路线</b><br>匿名；去掉开头和结尾各 300 米。用于丰富 CUMIE 道路数据。"
+  ],
+  "Navigasi 3D (kendaraan, langit, gedung)": [
+  "3D navigation (vehicle, sky, buildings)",
+  "Navigasi 3D (kenderaan, langit, bangunan)",
+  "3D nabigasyon (sasakyan, langit, mga gusali)",
+  "Dẫn đường 3D (xe, bầu trời, tòa nhà)",
+  "การนำทาง 3 มิติ (ยานพาหนะ ท้องฟ้า อาคาร)",
+  "3D 导航（车辆、天空、建筑）"
+  ],
+  "Otomatis (mati di HP lambat)": [
+  "Automatic (off on slow phones)",
+  "Automatik (mati pada telefon perlahan)",
+  "Awtomatiko (naka-off sa mabagal na telepono)",
+  "Tự động (tắt trên điện thoại chậm)",
+  "อัตโนมัติ (ปิดบนโทรศัพท์ที่ช้า)",
+  "自动（较慢的手机上关闭）"
+  ],
+  "Nyala": [
+  "On",
+  "Hidup",
+  "Naka-on",
+  "Bật",
+  "เปิด",
+  "开启"
   ]
   };
   if (typeof module === 'object' && module.exports) module.exports = D;
