@@ -425,7 +425,7 @@
 
   /* ---------------- routing ---------------- */
   var mode = get('mode', 'moto');
-  function clearRoute() { route = null; drawRoute(null); }
+  function clearRoute() { planNo++; route = null; drawRoute(null); }
   /* Start and destination: { me: true } = current position, else { lat, lon, name, peer? }. */
   var ME = { me: true, name: 'Posisi saat ini' };
   var rt = { from: ME, to: null }, fromMarker = null, mapPick = null;
@@ -560,9 +560,9 @@
       '<br><small>' + t('Ini perkiraan, bukan jadwal kapal. Kapal penumpang (mis. Pelni) tidak berangkat setiap hari: cek jadwal dan tiket di pelabuhan atau situs operator. Waktu menunggu kapal belum dihitung.') + '</small></div>' +
       (alts ? '<div class="sub" style="margin:6px 0 2px">' + t('Pelabuhan lain:') + '</div><div class="row alts">' + alts + '</div>' : '');
   }
-  var gpsWait = null;
+  var gpsWait = null, planNo = 0; // planNo: an answer that comes after a newer request (or after Selesai) is ignored (2.14.0)
   function planRoute(keepChoice) {
-    clearInterval(gpsWait);
+    var no = ++planNo; clearInterval(gpsWait);
     endpointMarkers(); syncOD(); wireModes();
     if (!rt.to) { if (!nav) plannerSheet('Isi kolom "Ke" di atas untuk melihat rute.'); return Promise.resolve(null); }
     if ((rt.from.me || rt.to.me) && !me.pos) {
@@ -621,6 +621,7 @@
         return opts.concat([m]);
       });
     }).then(function (opts) {
+      if (no !== planNo) return null;
       if (!opts.length) throw new Error('noroute');
       var pr = probesNow();
       var ri = rptInputs(), avoided = closedReports().map(function (x) { return x.id; });
@@ -631,7 +632,7 @@
 
       return route;
     }).catch(function () {
-      if (nav) return null;
+      if (nav || no !== planNo) return null;
       if (seaNoRoad) { plannerSheet(t('Tidak ada jalan darat ke tujuan ini, juga tidak dari pelabuhan terdekat. Tujuan ini mungkin hanya bisa dicapai dengan pesawat atau kapal lokal.')); return null; }
       plannerSheet('Rute tidak ditemukan atau server rute sedang sibuk. Coba lagi sebentar lagi.<div class="row"><button class="btn" id="rAgain">Coba lagi</button></div>');
       $('rAgain').onclick = function () { planRoute(); };
@@ -703,7 +704,7 @@
   function closedReports() { return reports.active().filter(function (r) { return r.t === 'closed'; }); }
   function rptInputs() { return reports.active().map(function (r) { var ty = RP.TYPES[r.t]; return { lat: r.lat, lon: r.lon, hdg: r.hdg, lvl: ty.lvl, back: ty.back, ahead: ty.ahead, add: ty.add }; }); }
   function routeCum() { if (!route) return null; if (!route._cum) route._cum = CD.traffic.cumulative(route.geometry.coordinates); return route._cum; }
-  function mySAlong() { if (!route || !me.pos) return 0; return CD.traffic.project(me.pos, route.geometry.coordinates, routeCum()).s; }
+  function mySAlong() { if (!route || !me.pos) return 0; if (nav && !route.multi) { var s = CD.traffic.progress(me.pos, route.geometry.coordinates, routeCum(), passedS); if (s != null) return Math.max(s, passedS); } return CD.traffic.project(me.pos, route.geometry.coordinates, routeCum()).s; }
   function routeReports(r) {
     r = r || route; if (!r) return [];
     var c = r.geometry.coordinates, cum = r === route ? routeCum() : CD.traffic.cumulative(c);
@@ -867,6 +868,7 @@
   document.addEventListener('touchend', function () { if (nav) wakeOn(); }, { passive: true });
   function startNav() {
     if (!route) return;
+    planNo++;
     if (route.multi) { // turn-by-turn to the departure port; the ship and the road after it are planned again on arrival
       var M = route, leg = M.legs[0]; navPort = { lat: M.port.a.lat, lon: M.port.a.lon, name: M.port.a.name, to: M.port.b.name, trip: M };
       leg.dest = { lat: leg.geometry.coordinates[leg.geometry.coordinates.length - 1][1], lon: leg.geometry.coordinates[leg.geometry.coordinates.length - 1][0], name: M.port.a.name };
@@ -881,7 +883,7 @@
     setFollow(true); wakeOn(); navTick(); compassUI(); g3Start();
   }
   function stopNav() {
-    if (!nav) return; nav = null; g3Stop();
+    if (!nav) return; nav = null; planNo++; g3Stop();
     var rec = tripRec; tripRec = null; if (rec) tripDone(rec); navPort = null; voice.stop(); wakeOff();
     document.body.classList.remove('navigating'); $('navBanner').hidden = true; $('btnRecenter').hidden = true;
     map.easeTo({ pitch: 0, bearing: 0 }); compassUI();
@@ -901,7 +903,7 @@
     // advance past maneuvers we have reached
     while (nav.i < st.length - 1) {
       var loc = st[nav.i + 1].maneuver.location;
-      if (G.dist(p, { lat: loc[1], lon: loc[0] }) < 25) nav.i++; else break;
+      if (G.dist(p, { lat: loc[1], lon: loc[0] }) < 25 || passedStep(nav.i + 1, p)) nav.i++; else break;
     }
     var dest = route.dest;
     if (G.dist(p, dest) < 30) {
@@ -938,11 +940,19 @@
    * line starts at your position. Only moves forward, and only while you are on the line (within 40 m).
    */
   var passedS = 0;
+  /** Is turn i behind you? At speed, or with rough GPS, no fix may fall within 25 m of it (2.14.0: the banner stayed on the old turn). */
+  function passedStep(i, p) {
+    if (route.multi) return false;
+    var c = route.geometry.coordinates, cum = routeCum();
+    if (!route._turns) { var s0 = 0; route._turns = route.steps.map(function (st) { var l = st.maneuver.location, s = CD.traffic.progress({ lat: l[1], lon: l[0] }, c, cum, s0); if (s != null) s0 = Math.max(s0, s); return s0; }); }
+    var s = CD.traffic.progress(p, c, cum, passedS);
+    return s != null && s > route._turns[i] + 30;
+  }
   function trimPassed(p) {
     if (!nav || !route || route.multi) return;
-    var c = route.geometry.coordinates, cum = routeCum(), pr = CD.traffic.project(p, c, cum);
-    if (pr.d > 40 || pr.s < passedS + 5) return;
-    passedS = pr.s;
+    var c = route.geometry.coordinates, cum = routeCum(), s = CD.traffic.progress(p, c, cum, passedS);
+    if (s == null || s < passedS + 5) return;
+    passedS = s;
     var src = map.getSource('route'); if (!src) return;
     src.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: CD.traffic.slice(c, cum, passedS, cum[cum.length - 1]) }, properties: {} });
   }
@@ -971,7 +981,7 @@
    * navigating (../js/scene3d.js, built from tools/scene3d). The switch is the one of CUMIE's Settings
    * (graphics3d: auto | on | off). Without it, or on a slow phone, navigation looks as before.
    */
-  var g3 = null, g3Load = null, g3Opacity = {}, g3Off = false, g3Light = 0, NAV3D_PITCH = 73, NAV3D_FOV = 50, MAP_FOV = 36.87;
+  var g3 = null, g3Load = null, g3Opacity = {}, g3Off = false, g3Looks = false, g3Light = 0, NAV3D_PITCH = 73, NAV3D_FOV = 50, MAP_FOV = 36.87;
   function g3Mode() { var st = mget('settings', null); var m = st && st.graphics3d; return m === 'on' || m === 'off' ? m : 'auto'; }
   function g3Allowed() {
     if (g3Off || g3Mode() === 'off' || !window.WebGL2RenderingContext) return false;
@@ -994,9 +1004,14 @@
       g3Feed(); g3.start(); g3Sky(); g3Look(true); document.body.classList.add('nav3d'); navTick();
     }).catch(function (e) { g3Load = null; g3 = null; document.body.classList.remove('nav3d'); console.warn('CUMIE 3D navigation is off:', e && e.message); });
   }
-  function g3Stop() { if (document.body.classList.contains('nav3d')) g3Look(false); document.body.classList.remove('nav3d'); if (g3) g3.stop(); }
+  function g3Stop() { g3Look(false); document.body.classList.remove('nav3d'); if (g3) g3.stop(); }
+  // The phone took the graphics memory back (CUMIE in the background): MapLibre rebuilds its own map but drops the
+  // 3D layer, and with it the only mark of your position. Show the normal marker, then build the layer again.
+  map.on('webglcontextlost', function () { document.body.classList.remove('nav3d'); if (g3) g3.stop(); g3 = null; });
+  map.on('webglcontextrestored', function () { setTimeout(function () { g3Start(); }, 300); });
   /** Wider lens so the horizon shows below the banner, and see-through buildings so the road stays visible. */
   function g3Look(on) {
+    if (on === g3Looks) return; g3Looks = on; // once: the second time it would remember the see-through value as the normal one
     try {
       if (map.setVerticalFieldOfView) map.setVerticalFieldOfView(on ? NAV3D_FOV : MAP_FOV);
       map.getStyle().layers.forEach(function (l) {

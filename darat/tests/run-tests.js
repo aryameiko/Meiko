@@ -299,4 +299,13 @@ t('2.13.0 trips: 40 m points, 300 m cut at both ends, short trips dropped, queue
   assert(TP.readQ(mem).every(x => x.at > Date.now() - 31 * 86400000));
   TP.clear(mem); assert.equal(TP.readQ(mem).length, 0);
 });
+t('2.14.0 progress along the route: there and back over the same road stays on the way out, then follows the way back', () => {
+  const TR = require('../js/core/traffic.js'), c = [];
+  for (let i = 0; i <= 50; i++) c.push([106.8, -6.2 + i * 0.00018]); // ~20 m steps, 1 km north ...
+  for (let i = 49; i >= 0; i--) c.push([106.8, -6.2 + i * 0.00018]); // ... and back
+  const cum = TR.cumulative(c), at = i => ({ lat: -6.2 + i * 0.00018, lon: 106.80003 });
+  let from = 0; for (let i = 0; i <= 50; i += 5) { const s = TR.progress(at(i), c, cum, from); assert(Math.abs(s - cum[i]) < 5, i + ' ' + s); from = Math.max(from, s); }
+  for (let i = 40; i >= 0; i -= 5) { const s = TR.progress(at(i), c, cum, from); assert(Math.abs(s - cum[100 - i]) < 5, 'back ' + i + ' ' + s); from = Math.max(from, s); }
+  assert.equal(TR.progress({ lat: -6.195, lon: 106.81 }, c, cum, 0), null, 'far from the road');
+});
 console.log(n + ' tests passed');

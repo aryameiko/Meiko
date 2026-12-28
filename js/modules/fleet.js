@@ -953,7 +953,8 @@
       $('[data-chatform]').addEventListener('submit', function (e) {
         e.preventDefault(); var inp = $('[data-msg]'), t = inp.value;
         if (!t.trim()) return;
-        (st.view === 'group' ? sendChat(t) : sendDM(st.view, t)).then(function (r) { inp.value = ''; if (r && !r.sent) ui.toast('Not connected to any relay yet; the message was not delivered.'); }, function (er) { ui.toast(er.message); });
+        inp.value = ''; // at once: a second tap must not send it twice, and what is typed next must stay (2.14.0)
+        (st.view === 'group' ? sendChat(t) : sendDM(st.view, t)).then(function (r) { if (r && !r.sent) ui.toast('Not connected to any relay yet; the message was not delivered.'); }, function (er) { if (!inp.value) inp.value = t; ui.toast(er.message); });
       });
       /* ---- attachments: camera / gallery / document, with permission guidance ---- */
       function permHelp(what) {
@@ -985,11 +986,11 @@
         inp.addEventListener('change', function () {
           var f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
           var to = st.view, msg = $('[data-msg]'), cap = msg.value.trim(), pr = $('[data-sendprog]'), att = $('[data-attach]');
-          pr.hidden = false; pr.textContent = 'Preparing ' + (f.name || 'file') + '…'; att.disabled = true;
+          msg.value = ''; pr.hidden = false; pr.textContent = 'Preparing ' + (f.name || 'file') + '…'; att.disabled = true;
           sendAttachment(to, f, cap, function (i, n) { pr.textContent = 'Sending… ' + Math.round(i / n * 100) + '% (' + i + '/' + n + ' parts). Keep CUMIE open.'; },
             function (x) { pr.textContent = 'Compressing video… ' + Math.round(x * 100) + '%. Keep CUMIE open.'; })
-            .then(function (r) { msg.value = ''; pr.hidden = true; att.disabled = false; if (!r.sent) ui.toast('Not connected to any relay; the file was not delivered.'); else if (r.cut) ui.toast('Video sent (first ' + VIDEO_MAX_S + ' seconds, ' + r.kb + ' KB).'); paintChat(); },
-              function (er) { pr.hidden = true; att.disabled = false; ui.sheet({ title: 'Could not send', html: '<p>' + esc(er.message) + '</p><div class="actions"><button class="btn btn-ghost" data-close>OK</button></div>' }); });
+            .then(function (r) { pr.hidden = true; att.disabled = false; if (!r.sent) ui.toast('Not connected to any relay; the file was not delivered.'); else if (r.cut) ui.toast('Video sent (first ' + VIDEO_MAX_S + ' seconds, ' + r.kb + ' KB).'); paintChat(); },
+              function (er) { if (!msg.value) msg.value = cap; pr.hidden = true; att.disabled = false; ui.sheet({ title: 'Could not send', html: '<p>' + esc(er.message) + '</p><div class="actions"><button class="btn btn-ghost" data-close>OK</button></div>' }); });
         });
       });
       onClick(function (e) {

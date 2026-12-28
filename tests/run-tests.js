@@ -454,6 +454,8 @@ test('Live: BRG/DTW/XTE, ETA from SOG with planned-speed fallback, arrival', fun
   assert.strictEqual(r2.speedSource, 'planned'); near(r2.hoursNext, r2.dtwNM / 6, 1e-12);
   assert.ok(live.follow(pts, 1, { lat: 0.0003, lon: 0.9996 }, {}).arrived, 'inside radius');
   assert.ok(live.follow(pts, 1, { lat: -0.02, lon: 1.01 }, {}).arrived, 'passed the perpendicular');
+  assert.ok(live.follow(pts, 0, { lat: pts[0].lat + 0.001, lon: pts[0].lon + 0.01 }, {}).arrived, 'WP1 passed abeam, on the way to WP2');
+  assert.ok(!live.follow(pts, 0, { lat: pts[0].lat + 0.001, lon: pts[0].lon - 0.01 }, {}).arrived, 'still before WP1');
   assert.strictEqual(live.startIndex(pts, { lat: 0.5, lon: 1.01 }), 2);
   assert.strictEqual(live.startIndex(pts, { lat: 0, lon: -1 }), 0);
 });

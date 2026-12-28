@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var KEY = 'scene3d', IDLE = { home: 90000, laut: 45000, welcome: 90000, nav: 180000 }; // stop moving after this time without a touch (others: 20 s)
-  var scene = null, loading = null, broken = false;
+  var scene = null, loading = null, broken = false, losses = 0;
 
   function mode() { var m = MEIKO.settings.get('graphics3d'); return m === 'on' || m === 'off' ? m : 'auto'; }
   function reduced() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
@@ -34,7 +34,11 @@
         onSlow: function (tier) { MEIKO.storage.set(KEY, tier < 0 ? { tier: 3, still: true } : { tier: tier }); }
       });
       var mine = scene;
-      scene.canvas.addEventListener('webglcontextlost', function () { if (scene !== mine) return; broken = true; if (current) current.fail(); });
+      scene.canvas.addEventListener('webglcontextlost', function () { 
+        if (scene !== mine) return;
+        // the phone took the graphics memory back (app in the background): plain page now, a new scene on the next page
+        scene = null; loading = null; if (++losses > 3) broken = true; if (current) current.fail();
+      });
       return scene;
     });
     loading.then(null, function () { loading = null; });

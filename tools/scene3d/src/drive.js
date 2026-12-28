@@ -11,7 +11,7 @@ import { sunAt } from './sun.js';
 const VEHICLE_PX = 92, PIN_PX = 58;
 
 export function createDrive(map, opt = {}) {
-  let renderer = null, gl = null, on = false, timer = 0, last = 0, clock = 0, night = 0, slow = 0, prevDraw = 0;
+  let renderer = null, gl = null, on = false, timer = 0, last = 0, clock = 0, night = 0, slow = 0, prevDraw = 0, run = 0;
   const car = { lng: 0, lat: 0, hdg: null, show: 0, speed: 0, kind: '', has: false }, dest = { lng: 0, lat: 0, on: false };
   const kinds = {}, scene = new THREE.Scene(), camera = new THREE.Camera(), aim = { x: 0, y: 0 };
   const carBox = new THREE.Group(), pinBox = new THREE.Group(); scene.add(carBox, pinBox);
@@ -81,18 +81,18 @@ export function createDrive(map, opt = {}) {
       renderer.resetState();
     }
   };
-  function tick() { // moving: about 24 pictures a second; standing still: slower, to save battery
-    if (!on) return;
+  function tick(mine = run) { // moving: about 24 pictures a second; standing still: slower, to save battery
+    if (!on || mine !== run) return; // one loop, also after a quick stop and start
     const now = performance.now(), gap = now - prevDraw; prevDraw = now;
     if (!document.hidden) {
       map.triggerRepaint();
       if (car.speed > 2 && gap < 1000) { slow = slow * 0.96 + (gap > 130 ? 0.04 : 0); if (slow > 0.7 && opt.onSlow) { slow = 0; opt.onSlow(); } }
     }
-    timer = setTimeout(() => requestAnimationFrame(tick), car.speed > 2 ? 40 : 160);
+    timer = setTimeout(() => requestAnimationFrame(() => tick(mine)), car.speed > 2 ? 40 : 160);
   }
   return {
     layer, daylight,
-    start() { if (on) return; on = true; slow = 0; prevDraw = last = performance.now(); if (car.hdg != null) car.show = car.hdg; for (const k in kinds) kinds[k].squid.greet(); tick(); },
+    start() { if (on) return; on = true; run++; slow = 0; prevDraw = last = performance.now(); if (car.hdg != null) car.show = car.hdg; for (const k in kinds) kinds[k].squid.greet(); tick(); },
     stop() { on = false; clearTimeout(timer); map.triggerRepaint(); },
     set(p) { const first = !car.has || car.hdg == null; Object.assign(car, p); if (p.lng != null) car.has = true; if (first && p.hdg != null) car.show = p.hdg; },
     dest(lng, lat) { dest.on = lng != null; if (dest.on) { dest.lng = lng; dest.lat = lat; } },
