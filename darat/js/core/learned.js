@@ -50,7 +50,7 @@
       geometry: { type: 'LineString', coordinates: [].concat(r1 ? r1.geometry.coordinates : [], g, r2 ? r2.geometry.coordinates : []) },
       distance: sum(function (r) { return r.distance; }) + road.d, duration: sum(function (r) { return r.duration; }) + sec,
       steps: s1.concat([on], s2), toll: { m: sum(function (r) { return r.toll.m; }), stretches: sum(function (r) { return r.toll.stretches; }) },
-      hasFerry: !!(r1 && r1.hasFerry || r2 && r2.hasFerry), engine: 'valhalla', alt: true, learned: { i: road.i, d: road.d, w: road.w }
+      hasFerry: !!(r1 && r1.hasFerry || r2 && r2.hasFerry), engine: 'valhalla', alt: true, learned: { i: road.i, m: mode, d: road.d, w: road.w }
     };
   }
   return { read: read, pick: pick, join: join, KEY: KEY };

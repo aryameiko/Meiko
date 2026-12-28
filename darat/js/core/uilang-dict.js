@@ -2404,6 +2404,14 @@
   "อัตโนมัติ (ปิดบนโทรศัพท์ที่ช้า)",
   "自动（较慢的手机上关闭）"
   ],
+  "Dilalui pengguna dengan: {v}": [
+  "Travelled by users by: {v}",
+  "Dilalui pengguna dengan: {v}",
+  "Dinaanan ng mga user gamit ang: {v}",
+  "Người dùng đã đi bằng: {v}",
+  "ผู้ใช้เดินทางผ่านโดย: {v}",
+  "用户通行方式：{v}"
+  ],
   "Rute biasa": [
   "Usual route",
   "Laluan biasa",
