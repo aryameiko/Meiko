@@ -629,6 +629,7 @@
       route = opts[0]; route.at = Date.now();
       drawRoute(route);
       if (!nav) renderRoute(); // opens the small route sheet, then fits the whole route above it
+      if (!nav && !navPort && !route.multi) addLearned(no, opts, from, dest, gol);
 
       return route;
     }).catch(function () {
@@ -638,6 +639,34 @@
       $('rAgain').onclick = function () { planRoute(); };
       return null;
     });
+  }
+  /**
+   * Roads CUMIE learned from its users' trips (2.15.0, js/core/learned.js). When one could make this trip faster, the
+   * roads to and from it are asked from Valhalla and the result is added as one more choice. It is never chosen by
+   * itself: the route server does not know this road, so the driver decides.
+   */
+  function addLearned(no, opts, from, dest, gol) {
+    var L = CD.learned, avoid = closedReports(), best = Math.min.apply(null, opts.map(function (o) { return o.duration; }));
+    var pick = L.pick(L.read(localStorage), mode, from, dest, { duration: best, closed: avoid });
+    if (!pick.length) return;
+    function leg(a, b) {
+      if (G.dist(a, b) < 15) return Promise.resolve(null); // starts or ends right at the learned road
+      return fetchJSON(G.valhallaUrl(CFG.valhalla, mode, a, b, { noToll: mode === 'moto', avoid: avoid }), 25000).then(function (j) { var r = G.fromValhalla(j); if (!r) throw new Error('noroute'); return r; });
+    }
+    Promise.all(pick.map(function (road) {
+      return Promise.all([leg(from, road.a), leg(road.b, dest)]).then(function (x) { return L.join(x[0], road, x[1], mode); }).catch(function () { return null; });
+    })).then(function (rs) {
+      var r = rs.filter(function (x) { return x && x.duration < best * 0.95 && !x.hasFerry; }).sort(function (a, b) { return a.duration - b.duration; })[0];
+      if (!r || no !== planNo || nav || !route || route.options !== opts || $('sheet').hidden) return;
+      r.dest = dest; r.to = rt.to; r.from = rt.from; r.noToll = mode === 'moto'; r.tollCost = G.tollCost(r.toll, gol); r.warnToll = mode === 'moto' && r.toll.m > 200;
+      r.options = opts; r.avoided = opts[0].avoided;
+      r.traffic = CD.traffic.estimate(r, { probes: probesNow(), reports: rptInputs(), now: new Date() });
+      opts.push(r); drawRoute(route); renderRoute();
+    });
+  }
+  function learnedLine(r) {
+    if (!r.learned) return '';
+    return '<div class="toll">👥 ' + t('Rute ini lewat jalan sepanjang {d} yang dipelajari dari perjalanan pengguna CUMIE. Jalan ini belum ada atau masih ditandai tertutup di peta. Ikuti rambu di lapangan; tol di jalan ini tidak diketahui.', { d: G.fmtDist(r.learned.d) }) + '</div>';
   }
   /** Show the whole route between the top bar (or the nav banner) and the sheet. */
   function fitRoute() {
@@ -658,6 +687,7 @@
   /** Button title: the first road is the suggested one; the others are named by a road only they use ("Lewat Jl. X"). */
   function optLabel(o, i, opts) {
     if (o.multi) return t('⛴️ Darat + laut');
+    if (o.learned) return t('👥 Jalan dari pengguna');
     var road = opts.filter(function (x) { return !x.multi; });
     if (o === road[0]) return t('Rute tercepat');
     var via = G.viaName(o, road);
@@ -679,7 +709,7 @@
     var steps = r.steps.map(function (s) { var tl = s.toll && !s.ferry; return '<li><span>' + (tl ? '🛣️ ' : '') + esc(T(s)) + '</span><span class="d">' + (s.distance ? G.fmtDist(s.distance) : '') + '</span></li>'; }).join('');
     var canNav = r.from && r.from.me && !(r.to && r.to.me);
     openSheet('<h2>' + t('Rute ke {x}', { x: esc(trT(ptName(r.to))) }) + '</h2>' + (r.from && !r.from.me ? '<div class="sub" style="margin:0 0 4px">' + t('dari {x}', { x: esc(r.from.name) }) + '</div>' : '') + alt +
-      '<div class="big">' + G.fmtDur(etaSec(r)) + ' <small>(' + G.fmtDist(r.distance) + ')</small></div>' + (r.multi ? seaShort(r) : reportsLine(r) + trafficLine(r) + tollLine(r)) +
+      '<div class="big">' + G.fmtDur(etaSec(r)) + ' <small>(' + G.fmtDist(r.distance) + ')</small></div>' + (r.multi ? seaShort(r) : learnedLine(r) + reportsLine(r) + trafficLine(r) + tollLine(r)) +
 
       '<div class="row">' + (canNav ? '<button class="btn primary" id="rGo">' + (r.multi ? t('▶ Mulai ke pelabuhan') : '▶ Mulai') + '</button>' : '') + '<button class="btn" id="rBack">Kembali</button><button class="btn more-btn" id="rMore">' + (min ? t('Langkah ▴') : t('Sembunyikan ▾')) + '</button></div>' +
       '<div class="more">' + (r.multi ? seaInfo(r) + reportsLine(r) + trafficLine(r) + tollLine(r) : '') + (canNav ? '' : '<p class="note">Navigasi belokan langsung hanya tersedia jika titik awal = posisi saat ini.</p>') +

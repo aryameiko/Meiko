@@ -6,6 +6,9 @@
  * No name, account, device ID or time of day goes with it: only the line, the travel mode, the length and the date.
  * The trip waits in this browser (meiko:v1:tripQueue, at most 20, 30 days) until the CUMIE start page sends it
  * to Firestore trips/ (js/auth.js uploadTrips), which only the owner can read.
+ * 2.15.0: `fresh` marks the parts of the line this phone did not send in the last 90 days ("0-35,80-120", point numbers).
+ * The server (tools/roads) can so count how many different phones drove a road without ever getting an ID. What was sent
+ * is remembered only on this phone (meiko:v1:tripSeen, squares of about 100 m) and wiped when sharing is turned off.
  */
 (function (root, factory) {
   var mod = factory();
@@ -58,15 +61,50 @@
     pts.forEach(function (p) { var a = Math.round(p.lat * 1e5), o = Math.round(p.lon * 1e5); out += e(a - pl) + e(o - po); pl = a; po = o; });
     return out;
   }
+  function decode(str) {
+    var i = 0, la = 0, lo = 0, out = [];
+    function n() { var r = 0, sh = 0, b; do { b = str.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); return (r & 1) ? ~(r >> 1) : (r >> 1); }
+    while (i < str.length) { la += n(); lo += n(); out.push({ lat: la / 1e5, lon: lo / 1e5 }); }
+    return out;
+  }
+  /* The squares a line was sent for: "mode lat lon direction(0-7)" -> day number. */
+  var SKEY = 'meiko:v1:tripSeen', SMAX = 6000, SDAYS = 90;
+  function oct(pts, i) {
+    var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    return ((Math.round(Math.atan2((b.lon - a.lon) * Math.cos(rad(a.lat)), b.lat - a.lat) / (Math.PI / 4)) % 8) + 8) % 8;
+  }
+  function readSeen(ls) { try { var s = JSON.parse(ls.getItem(SKEY)); return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; } catch (e) { return {}; } }
+  /** Marks the parts not sent before and remembers them. Neighbouring squares and directions count as the same road. */
+  function markFresh(ls, line, mode, now) {
+    var pts = decode(line), d = Math.floor((now || Date.now()) / 86400000), seen = readSeen(ls), m = mode.charAt(0), out = [], run = -1;
+    Object.keys(seen).forEach(function (k) { if (!(d - seen[k] < SDAYS)) delete seen[k]; });
+    function known(i) {
+      var y = Math.floor(pts[i].lat * 1000), x = Math.floor(pts[i].lon * 1000), o = oct(pts, i);
+      for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) for (var c = 7; c <= 9; c++) if (seen[m + (y + a) + ' ' + (x + b) + ' ' + ((o + c) % 8)] != null) return true;
+      return false;
+    }
+    for (var i = 0; i <= pts.length; i++) {
+      var f = i < pts.length && !known(i);
+      if (f && run < 0) run = i;
+      if (!f && run >= 0) { out.push(run + '-' + (i - 1)); run = -1; }
+    }
+    pts.forEach(function (p, i) { var k = m + Math.floor(p.lat * 1000) + ' ' + Math.floor(p.lon * 1000) + ' ' + oct(pts, i); if (seen[k] == null) seen[k] = d; });
+    var ks = Object.keys(seen);
+    if (ks.length > SMAX) { ks.sort(function (a, b) { return seen[a] - seen[b]; }); ks.slice(0, ks.length - SMAX).forEach(function (k) { delete seen[k]; }); }
+    // Without this memory a phone would be counted again for the same road, so then nothing is marked.
+    try { ls.setItem(SKEY, JSON.stringify(seen)); } catch (e) { return ''; }
+    return out.join(',').slice(0, 2000);
+  }
   function day(d) { d = d || new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   /** Trip ready to keep, or null when it is too short after the cut. */
   function finish(pts, mode, now) {
     var tr = trim(pts, CUT, CUT); if (!tr) return null;
-    return { line: encode(tr.pts).slice(0, 20000), mode: MODES.indexOf(mode) >= 0 ? mode : 'car', km: Math.round(tr.m / 100) / 10, day: day(now), at: (now || new Date()).getTime() };
+    var line = encode(tr.pts); while (line.length > 20000) { tr.pts.pop(); line = encode(tr.pts); }
+    return { line: line, mode: MODES.indexOf(mode) >= 0 ? mode : 'car', km: Math.round(tr.m / 100) / 10, day: day(now), at: (now || new Date()).getTime() };
   }
   function readQ(ls) { try { var q = JSON.parse(ls.getItem(QKEY)); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
   function fresh(q, now) { var lim = (now || Date.now()) - QDAYS * 86400000; return q.filter(function (x) { return x && typeof x.line === 'string' && x.at > lim; }); }
-  function enqueue(ls, trip, now) { if (!trip) return; var q = fresh(readQ(ls), now); q.push(trip); try { ls.setItem(QKEY, JSON.stringify(q.slice(-QMAX))); } catch (e) {} }
-  function clear(ls) { try { ls.removeItem(QKEY); } catch (e) {} }
-  return { recorder: recorder, trim: trim, encode: encode, finish: finish, enqueue: enqueue, readQ: readQ, fresh: fresh, clear: clear, QKEY: QKEY, MODES: MODES };
+  function enqueue(ls, trip, now) { if (!trip) return; trip.fresh = markFresh(ls, trip.line, trip.mode, now); var q = fresh(readQ(ls), now); q.push(trip); try { ls.setItem(QKEY, JSON.stringify(q.slice(-QMAX))); } catch (e) {} }
+  function clear(ls) { try { ls.removeItem(QKEY); ls.removeItem(SKEY); } catch (e) {} }
+  return { recorder: recorder, trim: trim, encode: encode, decode: decode, markFresh: markFresh, finish: finish, enqueue: enqueue, readQ: readQ, fresh: fresh, clear: clear, QKEY: QKEY, SKEY: SKEY, MODES: MODES };
 });

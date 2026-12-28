@@ -2404,6 +2404,22 @@
   "อัตโนมัติ (ปิดบนโทรศัพท์ที่ช้า)",
   "自动（较慢的手机上关闭）"
   ],
+  "👥 Jalan dari pengguna": [
+  "👥 Road from users",
+  "👥 Jalan daripada pengguna",
+  "👥 Daan mula sa mga user",
+  "👥 Đường từ người dùng",
+  "👥 ถนนจากผู้ใช้",
+  "👥 来自用户的道路"
+  ],
+  "Rute ini lewat jalan sepanjang {d} yang dipelajari dari perjalanan pengguna CUMIE. Jalan ini belum ada atau masih ditandai tertutup di peta. Ikuti rambu di lapangan; tol di jalan ini tidak diketahui.": [
+  "This route uses {d} of road learned from CUMIE users' trips. The road is missing from the map or still marked as closed. Follow the signs on the road; tolls on it are not known.",
+  "Laluan ini melalui jalan sepanjang {d} yang dipelajari daripada perjalanan pengguna CUMIE. Jalan ini belum ada atau masih ditandakan tertutup pada peta. Ikut papan tanda di jalan; tol di jalan ini tidak diketahui.",
+  "Dumadaan ang rutang ito sa {d} na daang natutunan mula sa mga biyahe ng mga user ng CUMIE. Wala pa ito sa mapa o nakamarka pa ring sarado. Sundin ang mga karatula sa daan; hindi alam kung may toll dito.",
+  "Tuyến này đi qua {d} đường được học từ các chuyến đi của người dùng CUMIE. Đường này chưa có trên bản đồ hoặc vẫn bị đánh dấu là đóng. Hãy theo biển báo thực tế; không rõ phí cầu đường.",
+  "เส้นทางนี้ผ่านถนนยาว {d} ที่เรียนรู้จากการเดินทางของผู้ใช้ CUMIE ถนนนี้ยังไม่มีในแผนที่หรือยังถูกระบุว่าปิด โปรดปฏิบัติตามป้ายจราจรจริง ไม่ทราบข้อมูลค่าผ่านทาง",
+  "此路线经过 {d} 由 CUMIE 用户行程学习到的道路。该道路尚未出现在地图上或仍标记为封闭。请遵守现场标志；该路段的收费情况未知。"
+  ],
   "Nyala": [
   "On",
   "Hidup",
