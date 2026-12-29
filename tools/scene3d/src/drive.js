@@ -8,9 +8,11 @@ import { createVehicle, createPin, vehicleLights } from './vehicles.js';
 import { beam } from './textures.js';
 import { sunAt } from './sun.js';
 
+const TIERS = [{ shadow: 512, wait: 40 }, { shadow: 256, wait: 50 }, { shadow: 0, wait: 66 }]; // lighter step by step on slower phones
 const VEHICLE_PX = 92, PIN_PX = 58;
 
 export function createDrive(map, opt = {}) {
+  let tier = Math.min(TIERS.length - 1, Math.max(0, opt.tier || 0)), saver = false;
   let renderer = null, gl = null, on = false, timer = 0, last = 0, clock = 0, night = 0, slow = 0, prevDraw = 0, run = 0;
   const car = { lng: 0, lat: 0, hdg: null, show: 0, speed: 0, kind: '', has: false }, dest = { lng: 0, lat: 0, on: false };
   const kinds = {}, scene = new THREE.Scene(), camera = new THREE.Camera(), aim = { x: 0, y: 0 };
@@ -20,6 +22,12 @@ export function createDrive(map, opt = {}) {
   sun.castShadow = true; sun.shadow.mapSize.set(512, 512); Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 20 }); sun.shadow.normalBias = 0.03; sun.shadow.bias = -0.001; sun.shadow.radius = 4;
   scene.add(sun, sun.target, fill);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.38 })); floor.receiveShadow = true; floor.position.y = 0.01; scene.add(floor);
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(1.5, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.22, depthWrite: false })); blob.position.y = 0.01; scene.add(blob); // the cheap shadow of the lightest level
+  function setTier(n) {
+    tier = n; const s = TIERS[n].shadow; sun.castShadow = floor.visible = s > 0; blob.visible = !s;
+    if (s && sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  }
+  setTier(tier);
   const light = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 4.6).rotateX(-Math.PI / 2).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: beam(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); light.position.set(0, 0.03, 3.7); carBox.add(light);
 
   const merc = (lng, lat) => [(lng + 180) / 360, (1 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / Math.PI) / 2];
@@ -81,21 +89,25 @@ export function createDrive(map, opt = {}) {
       renderer.resetState();
     }
   };
+  const wait = () => saver ? 80 : TIERS[tier].wait;
   function tick(mine = run) { // moving: about 24 pictures a second; standing still: slower, to save battery
     if (!on || mine !== run) return; // one loop, also after a quick stop and start
     const now = performance.now(), gap = now - prevDraw; prevDraw = now;
     if (!document.hidden) {
       map.triggerRepaint();
-      if (car.speed > 2 && gap < 1000) { slow = slow * 0.96 + (gap > 130 ? 0.04 : 0); if (slow > 0.7 && opt.onSlow) { slow = 0; opt.onSlow(); } }
+      if (car.speed > 2 && gap < 1000) {
+        slow = slow * 0.96 + (gap > 90 + wait() ? 0.04 : 0);
+        if (slow > 0.7) { slow = 0; if (tier < TIERS.length - 1) { setTier(tier + 1); if (opt.onSlow) opt.onSlow(tier); } else if (opt.onSlow) opt.onSlow(-1); }
+      }
     }
-    timer = setTimeout(() => requestAnimationFrame(() => tick(mine)), car.speed > 2 ? 40 : 160);
+    timer = setTimeout(() => requestAnimationFrame(() => tick(mine)), car.speed > 2 ? wait() : 160);
   }
   return {
-    layer, daylight,
+    layer, daylight, setSaver(on) { saver = !!on; },
     start() { if (on) return; on = true; run++; slow = 0; prevDraw = last = performance.now(); if (car.hdg != null) car.show = car.hdg; for (const k in kinds) kinds[k].squid.greet(); tick(); },
     stop() { on = false; clearTimeout(timer); map.triggerRepaint(); },
     set(p) { const first = !car.has || car.hdg == null; Object.assign(car, p); if (p.lng != null) car.has = true; if (first && p.hdg != null) car.show = p.hdg; },
     dest(lng, lat) { dest.on = lng != null; if (dest.on) { dest.lng = lng; dest.lat = lat; } },
-    info: () => ({ on, kind: car.kind, night, heading: car.show, glError: gl ? gl.getError() : null })
+    info: () => ({ on, tier, kind: car.kind, night, heading: car.show, glError: gl ? gl.getError() : null })
   };
 }

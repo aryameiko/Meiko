@@ -540,6 +540,21 @@ test('Prayer times Jakarta 9 Dec 2026 (Kemenag-style) within 2 min of the usual 
   near(hm(t.maghrib), 18 * 60 + 2, 2, 'maghrib'); near(hm(t.isya), 19 * 60 + 18, 2, 'isya');
 });
 
+console.log('\nGuests and phones (2.17.0)');
+test('online count: well-formed fresh notes only, middle value, few senders', function () {
+  var O = core('online'), now = 1800000000000, n = Object.assign({ pubkey: 'a' }, O.note(12, now));
+  assert.deepStrictEqual(Object.keys(JSON.parse(n.content)), ['n']); assert.strictEqual(O.read(n, now).n, 12); assert.strictEqual(O.read(n, now + 700000), null);
+  assert.strictEqual(O.read(Object.assign({}, n, { content: '{"n":"<b>"}' }), now), null); assert.strictEqual(O.read(Object.assign({}, n, { content: '{"n":1e9}' }), now), null); assert.strictEqual(O.read(Object.assign({}, n, { tags: [] }), now), null); assert.strictEqual(O.read(null, now), null);
+  assert.strictEqual(O.middle({ a: { n: 10, at: 1 }, b: { n: 99999, at: 2 }, c: { n: 12, at: 3 } }), 12); assert.strictEqual(O.middle({}), 0);
+  assert.ok(O.myTurn(1, 0.99) && O.myTurn(100, 0.01) && !O.myTurn(100, 0.03));
+});
+test('3D level by phone: strong, middle, weak, no graphics chip, memory of 30 days', function () {
+  var D = core('device'), at = function (g, m) { return D.level({ gpu: g, mem: m || 8, cores: 8, mobile: true }); };
+  assert.strictEqual(at('ANGLE (Qualcomm, Adreno (TM) 740, OpenGL ES 3.2)'), 0); assert.strictEqual(at('Adreno (TM) 610', 4), 2); assert.strictEqual(at('Adreno (TM) 308', 2), 3); assert.strictEqual(at('Mali-G52 MC2', 4), 2); assert.strictEqual(at('Mali-T830'), 3); assert.strictEqual(at('Apple GPU'), 0);
+  assert.strictEqual(at('PowerVR Rogue GE8320', 3), 3); assert.strictEqual(at('ANGLE (Google, Vulkan (SwiftShader Device))'), -1); assert.strictEqual(at(''), 1); assert.strictEqual(at('Adreno (TM) 740', 2), 3);
+  assert.strictEqual(D.start(0, { tier: 2, at: 1000 }, 2000), 2); assert.strictEqual(D.start(0, { tier: 2, at: 0 }, 31 * 86400000), 0); assert.strictEqual(D.start(-1, null, 1), 3); assert.strictEqual(D.start(1, null, 1), 1);
+});
+
 console.log('\nApp files');
 test('every script of index.html is in the offline list, and the optional 3D scene is built', function () {
   var fs = require('fs'), path = require('path'), read = function (f) { return fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); };

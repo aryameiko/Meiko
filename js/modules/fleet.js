@@ -15,7 +15,7 @@
   var PUB = null, pubTry = 0, pubCheck = 0, pubErr = '', KEY = 'fleet', ONLINE_MS = 3 * 60 * 1000, BEAT_MS = 30000, MIN_GAP_MS = 10000;
 
   /* ======================= session (lives while the app is open) ======================= */
-  var st = { dm: {}, dmName: {}, unread: {}, view: 'group', client: null, tag: null, peers: {}, chat: [], status: { relays: 0, connected: 0 }, fix: null, prevFix: null, lastSent: 0, timer: null, joining: false, code: null };
+  var st = { guests: {}, greeted: {}, dm: {}, dmName: {}, unread: {}, view: 'group', client: null, tag: null, peers: {}, chat: [], status: { relays: 0, connected: 0 }, fix: null, prevFix: null, lastSent: 0, timer: null, joining: false, code: null };
   var subs = [];
   function cfg() { return Object.assign({ code: '', joined: false, share: false, shareAsked: false, publicOff: false, general: false, blocked: [], name: '', relays: '' }, MEIKO.storage.get(KEY, {})); }
   /** In the public fleet (everyone), not a private group. */
@@ -354,6 +354,7 @@
     st.joining = true; emit('status');
     var client = C.fleet.createClient({
       relays: relayList(), code: code, sk: sk(), WebSocket: window.WebSocket, nc: window.MeikoNostrCrypto, subtle: window.crypto.subtle,
+      greet: C.greet, onGuest: code === PUB && C.greet ? function (g) { if (st.client !== client) return; if (Object.keys(st.guests).length < 300 || st.guests[g.id]) { st.guests[g.id] = g; emit('guests'); } } : null,
       onStatus: function (s) { if (st.client !== client) return; st.status = s; emit('status'); },
       onLive: function (p) {
         if (p.me || blocked(p.from)) return;
@@ -395,7 +396,7 @@
     clearInterval(st.timer); st.timer = null;
     if (st.client) { try { st.client.sendLive({ k: 'bye', name: me().name }); } catch (e) {} var c = st.client; setTimeout(function () { c.stop(); }, 400); }
     var was = st.code;
-    st.client = null; st.tag = null; st.code = null; st.peers = {}; st.chat = []; st.dm = {}; st.dmName = {}; st.unread = {}; st.cleared = {}; st.view = 'group'; st.status = { relays: 0, connected: 0 };
+    st.client = null; st.tag = null; st.code = null; st.guests = {}; st.peers = {}; st.chat = []; st.dm = {}; st.dmName = {}; st.unread = {}; st.cleared = {}; st.view = 'group'; st.status = { relays: 0, connected: 0 };
     if (MEIKO.gps && MEIKO.gps.offFix) MEIKO.gps.offFix(onFix);
     gpsOff();
     if (!silent) { saveCfg(was === PUB ? { publicOff: true } : { joined: false }); emit('all'); }
@@ -502,6 +503,30 @@
   }
   setTimeout(autoStart, 1200);
   setInterval(autoStart, 4000);
+  /* 2.17.0: tell guests how many people are online: a bare number, signed with a key of this session only (js/core/online.js). */
+  var noteKey = null;
+  /* 2.17.0: greet a guest who allowed it (js/core/greet.js): ready greetings only, no free text. */
+  function guestRow(g) {
+    var done = Date.now() - (st.greeted[g.id] || 0) < C.greet.GAP_MS;
+    return '<div class="fleet-peer"><span class="fp-btn">' + MEIKO.guest.avHTML() + '<span class="fp-main"><b><span>Guest</span> <span translate="no">' + (g.num || '') + '</span></b><small>Without an account. They can read your greeting.</small></span></span>' +
+      '<button type="button" class="btn btn-ghost btn-sm fp-dm" data-greet="' + esc(g.id) + '"' + (done ? ' disabled' : '') + '>' + (done ? 'Greeted' : 'Greet') + '</button></div>';
+  }
+  function greetSheet(id) {
+    ui.sheet({ title: 'Greet this guest', html: '<p class="small">Your nickname goes with the greeting. The guest can answer after creating an account.</p><div class="greet-words">' +
+      C.greet.WORDS.map(function (w, i) { return '<button type="button" class="btn btn-ghost" data-word="' + i + '">' + esc(w) + '</button>'; }).join('') + '</div>',
+      onMount: function (body, close) { body.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-word]'); if (!b) return; close();
+        if (!st.client || !st.status.connected) { ui.toast('Not connected yet. Try again in a moment.'); return; }
+        C.greet.hello(window.MeikoNostrCrypto, window.crypto.subtle, sk(), id, +b.dataset.word, me().name).then(function (ev) { st.client.sendNote(ev); st.greeted[id] = Date.now(); ui.toast('Greeting sent'); emit('guests'); }, function () { ui.toast('Not sent. Please try again.'); });
+      }); } });
+  }
+  function tellCount() {
+    var O = C.online, nc = window.MeikoNostrCrypto; if (!O || !st.client || !isPublic() || !st.status.connected || document.hidden) return;
+    var n = 1 + peersSorted().filter(online).length; if (!O.myTurn(n)) return;
+    if (!noteKey) noteKey = nc.randomBytes(32);
+    st.client.sendNote(C.fleet.signEvent(nc, noteKey, O.note(n)));
+  }
+  setTimeout(tellCount, 45000); setInterval(tellCount, 120000);
   function wake() {
     if (navigator.onLine === false) return;
     if (!st.client) { autoStart(); return; }
@@ -693,7 +718,7 @@
         '<label class="field"><span>My status</span><select data-ns><option value="">— not set —</option>' + nsOptions() + '</select><small class="hint">Shown next to your avatar on the maps.</small></label>' +
         '<div data-ns-suggest></div>' +
         '<div class="port-map-wrap"><div class="map-box port-map fleet-map" data-fmap></div></div>' +
-        '<div data-peers></div>' +
+        '<div data-peers></div><div data-guests-near></div>' +
         '<div class="fleet-chat"><div class="label">Chat</div><div class="conv-list" data-convs></div></div>' +
         '<div class="actions"><button type="button" class="btn btn-ghost" data-leave>' + icon('i-x') + '<span data-leave-label>Leave group</span></button></div></div>';
       view.innerHTML = ui.pageHead(this) + '<div data-fleet-page class="fleet-page">' + live + setup +
@@ -829,7 +854,11 @@
         var list = peersSorted();
         $('[data-peers]').innerHTML = list.length ? '<div class="label">' + (isPublic() ? 'People online' : 'People in this group') + '</div><div class="fleet-peers">' + list.map(peerRow).join('') + '</div>' :
           '<p class="small muted">' + (isPublic() ? 'No one else is online right now. People appear here as soon as someone else opens CUMIE; they are on the map when they share their position.' : 'No one else yet. Share the group code; people appear here as soon as they join.') + '</p>';
-        paintMarkers();
+        paintMarkers(); paintGuests();
+      }
+      function paintGuests() {
+        var l = st.client && isPublic() && C.greet ? C.greet.present(st.guests) : [];
+        $('[data-guests-near]').innerHTML = l.length ? '<div class="label">Guests you can greet</div><div class="fleet-peers">' + l.map(guestRow).join('') + '</div>' : '';
       }
       function lastOf(list) { return list && list.length ? list[list.length - 1] : null; }
       function preview(m) { return !m ? '' : (m.me ? 'You: ' : '') + (m.text || (m.att ? '📎 ' + (m.att.name || 'file') : '')); }
@@ -919,6 +948,7 @@
         if (!alive()) { unsub(); cleanup(); return; }
         if (what === 'all') { paintMode(); openPending(); return; }
         if (what === 'status') { paintStatus(); return; }
+        if (what === 'guests') { paintGuests(); return; }
         if (what === 'peers') { paintPeers(); paintStatus(); return; }
         if (what === 'chat' || what === 'file') paintChat();
         if (what === 'prog') ui.$$('[data-att]:not([data-ready])', chatEl).forEach(function (el) { var p = st.prog[el.dataset.att], s0 = el.querySelector('.att-state'); if (p != null && s0) s0.textContent = 'Receiving… ' + Math.round(p * 100) + '%'; });
@@ -1001,6 +1031,7 @@
         var op = e.target.closest('[data-open]'); if (op) { openChat(op.dataset.open); return; }
         if (e.target.closest('[data-chatdel]')) { askDelete(st.view); return; }
         if (e.target.closest('[data-chatclose]')) { closeChat(); return; }
+        var gr = e.target.closest('[data-greet]'); if (gr) { greetSheet(gr.dataset.greet); return; }
         var d = e.target.closest('[data-dm]'); if (d) { openDM(d.dataset.dm); return; }
         var b = e.target.closest('[data-peer]'); if (b) tapVessel(b.dataset.peer);
       });

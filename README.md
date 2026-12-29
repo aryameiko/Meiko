@@ -201,6 +201,15 @@ Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONF
 
 - **Port positions (v1.16).** 36 of the 62 positions come from the NGA World Port Index (Pub. 150, public domain, 1′ precision; CSV supplied by the owner, an older 1,477-port edition). The other 22 still come from the Kemenhub/Dephub port point datasets (18) and the SMDG Terminal Code List (4), because that WPI file does not list them; Ranai, Teluk Ratai, Miangas and Dili remain CUMIE estimates (`source: null`). Each record's `source` names where its position came from. A test checks that no port lies more than 4 km inland of the Natural Earth 10 m coastline (river ports are exempt). After changing positions, regenerate the sea distances.
 
+## Many users (v2.17.0)
+
+- **Spare servers** (`darat/js/core/servers.js`): map OpenFreeMap, then OpenStreetMap picture tiles; routes Valhalla, then OSRM; search Photon, then Nominatim. A server that misses twice while the next one does answer rests for 3 to 30 minutes. OpenStreetMap tiles are only viewed, never saved ahead, and Nominatim is asked only after Enter or a tap, once per second at most: both are rules of those services.
+- **Without signal** (`darat/js/core/offline.js`): when navigation starts, the route and a strip of map along it (900 tiles; 20 MB on mobile data, 45 MB on Wi-Fi) go into the cache `cdmap-v1`, read by `darat/service-worker.js`. OpenFreeMap allows 3,000 tiles and 50 MB per download, 4 at a time. After CUMIE was closed on the way it offers to continue. Full offline areas stay reserved for CUMIE Plus.
+- **Guests** (`js/guest.js`): maps, routes and tools without an account. Counted with a random number in Firestore `guests/`, at most one write a day. Names run in order (Tamu 1, Tamu 2, ...): `guestNo/counter` and the new guest are written in one step, so no number is given twice. Signing up deletes it. The owner sees the counts under Settings → Account.
+- **Greeting a guest** (`js/core/greet.js`): guests never get the key of the public network, because it shows positions. A guest who switches on "Let members greet me" (off by default) sends a note every minute with a random daily key (kind 20778, `cumie-guest-v1`); members answer with one of five ready greetings, encrypted for that guest. No free text. A guest cannot check that a sender really has an account.
+- **How many are online** (`js/core/online.js`): guests cannot read the public network, so signed-in apps put a bare number on the relays (kind 30078, `cumie-online-v1`), about 2 notes per 2 minutes in all. Anyone could write such a note, so guests take the middle value; treat it as an indication.
+- **3D by phone** (`js/core/device.js`): the first level comes from the graphics chip, memory and cores; on slow frames it only gets lighter, for 30 days. Low battery: about half the pictures per second.
+
 ## On the road (v2.16.0)
 
 CUMIE Darat features for during a trip. Screens in `darat/js/road.js`, calculations in `darat/js/core/`, all without an account or key at a new service:

@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var KEY = 'scene3d', IDLE = { home: 90000, laut: 45000, welcome: 90000, nav: 180000 }; // stop moving after this time without a touch (others: 20 s)
-  var scene = null, loading = null, broken = false, losses = 0;
+  var DEV = window.MeikoCore.device, low = false, scene = null, loading = null, broken = false, losses = 0;
 
   function mode() { var m = MEIKO.settings.get('graphics3d'); return m === 'on' || m === 'off' ? m : 'auto'; }
   function reduced() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
@@ -18,6 +18,9 @@
     var net = navigator.connection || {};
     return !net.saveData && !(navigator.deviceMemory && navigator.deviceMemory < 2);
   }
+  /** Measured too slow in the last 30 days, or no graphics chip: a still picture. */
+  function stillOnly() { var m = memo(); return !!m.still && Date.now() - (m.at || 0) < 30 * 86400000 || (mode() !== 'on' && DEV.mine() < 0); }
+  DEV.lowBattery(function (on) { low = on; if (scene) scene.setSaver(on && mode() === 'auto'); });
   function hour() { var d = new Date(); return d.getHours() + d.getMinutes() / 60; }
   function load() {
     if (scene) return Promise.resolve(scene);
@@ -29,11 +32,11 @@
       document.head.appendChild(s);
     }).then(function () {
       scene = window.CumieScene.create({
-        hour: hour(), strict: mode() !== 'on', tier: memo().tier || 0,
+        hour: hour(), strict: mode() !== 'on', tier: mode() === 'on' ? DEV.start(0, memo()) : DEV.start(DEV.mine(), memo()), // starts at what the chip can carry (2.17.0)
         // slower phone: remember the lighter level; -1 = too slow to move, keep a still picture
-        onSlow: function (tier) { MEIKO.storage.set(KEY, tier < 0 ? { tier: 3, still: true } : { tier: tier }); }
+        onSlow: function (tier) { MEIKO.storage.set(KEY, tier < 0 ? { tier: 3, still: true, at: Date.now() } : { tier: tier, at: Date.now() }); }
       });
-      var mine = scene;
+      var mine = scene; scene.setSaver(low && mode() === 'auto');
       scene.canvas.addEventListener('webglcontextlost', function () { 
         if (scene !== mine) return;
         // the phone took the graphics memory back (app in the background): plain page now, a new scene on the next page
@@ -61,7 +64,7 @@
     box.className = 'cumie-scene'; box.setAttribute('aria-hidden', 'true');
     el.insertBefore(box, el.firstChild); el.classList.add('has-3d');
 
-    function still() { return reduced() || !!memo().still; }
+    function still() { return reduced() || stillOnly(); }
     function sync() {
       if (!live) return;
       if (seen && !idle && !document.hidden && !still()) live.play(); else live.pause();

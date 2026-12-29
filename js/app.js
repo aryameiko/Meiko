@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  MEIKO.VERSION = '2.16.0';
+  MEIKO.VERSION = '2.17.0';
   var ui = MEIKO.ui, F = MEIKO.features, icon = ui.icon, C = window.MeikoCore;
   var view = ui.$('#view'), cleanup = null, clockTimer = null, deferredInstall = null;
 
@@ -72,7 +72,7 @@
       var tool = F.get(route.tool); title = tool.title;
       if (!F.entitlements.canUse(tool)) { view.innerHTML = ui.notice('warn', 'This tool is part of CUMIE Pro.'); }
       else {
-        try { cleanup = tool.render.call(tool, view); }
+        try { cleanup = route.tool === 'fleet' && MEIKO.guest && MEIKO.guest.active() ? MEIKO.guest.page(view) : tool.render.call(tool, view); }
         catch (e) { console.error(e); view.innerHTML = ui.notice('err', '<b>Something went wrong loading this tool.</b> ' + ui.esc(e.message)); }
       }
       MEIKO.storage.set('recent', [route.tool].concat((MEIKO.storage.get('recent', []) || []).filter(function (x) { return x !== route.tool; })).slice(0, 4));
@@ -127,7 +127,8 @@
       '<div class="cumie-grid">' + big.map(function (b) {
         return '<a class="cumie-choice ' + b[1] + '" href="' + b[0] + '"><span class="cc-ico" aria-hidden="true"><img src="assets/icons/' + b[2] + '.webp?v=' + ICON_V + '" alt="" width="88" height="88" decoding="async"></span><b>' + ui.esc(b[3]) + '</b><small>' + ui.esc(b[4]) + '</small>' + (b[1] === 'home-chat' ? '<span class="cc-badge" data-chat-n hidden></span>' : '') + '</a>';
       }).join('') + '</div>' +
-      '<div class="cumie-links"><a href="#/t/account">' + icon('i-pin') + 'Account</a><a href="#/t/vessel">' + icon('i-user') + 'My Avatar</a><a href="#/t/settings">' + icon('i-globe') + 'Language &amp; settings</a></div>';
+      '<div class="cumie-links"><a href="#/t/account">' + icon('i-pin') + 'Account</a><a href="#/t/vessel">' + icon('i-user') + 'My Avatar</a><a href="#/t/settings">' + icon('i-globe') + 'Language &amp; settings</a></div>' + (MEIKO.guest && MEIKO.guest.active() ? MEIKO.guest.homeHTML() : '');
+    if (MEIKO.guest && MEIKO.guest.active()) MEIKO.guest.wireOnline(view);
     if (MEIKO.fleet && MEIKO.fleet.state) {
       var st = MEIKO.fleet.state, n = Object.keys(st.unread || {}).reduce(function (s, k) { return s + (st.unread[k] || 0); }, 0), b = ui.$('[data-chat-n]', view);
       if (b && n) { b.hidden = false; b.textContent = n > 99 ? '99+' : n; }

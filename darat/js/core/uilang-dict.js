@@ -2508,13 +2508,13 @@
   "<b>พยากรณ์ฝนบนเส้นทาง</b><br>จุดบนเส้นทาง (ปัดเศษประมาณ 1 กม.) จะถูกส่งไปยังบริการสภาพอากาศ MET Norway",
   "<b>沿途降雨预报</b><br>路线上的点(取整到约 1 公里)会发送给天气服务 MET Norway。"
   ],
-  "Peta © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, data © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">kontributor OpenStreetMap</a>. Pencarian: Photon (komoot). Rute: Valhalla (FOSSGIS), cadangan OSRM. Cuaca: <a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0). Posisi: relay Nostr publik, terenkripsi.": [
-  "Map © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, data © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap contributors</a>. Search: Photon (komoot). Routes: Valhalla (FOSSGIS), OSRM as backup. Weather: <a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0). Locations: public Nostr relays, encrypted.",
-  "Peta © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, data © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">penyumbang OpenStreetMap</a>. Carian: Photon (komoot). Laluan: Valhalla (FOSSGIS), sandaran OSRM. Cuaca: <a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0). Lokasi: geganti Nostr awam, disulitkan.",
-  "Mapa © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, data © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">mga kontribyutor ng OpenStreetMap</a>. Paghahanap: Photon (komoot). Ruta: Valhalla (FOSSGIS), OSRM bilang reserba. Panahon: <a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0). Lokasyon: pampublikong Nostr relay, naka-encrypt.",
-  "Bản đồ © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, dữ liệu © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">những người đóng góp OpenStreetMap</a>. Tìm kiếm: Photon (komoot). Tuyến đường: Valhalla (FOSSGIS), dự phòng OSRM. Thời tiết: <a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0). Vị trí: relay Nostr công khai, được mã hóa.",
-  "แผนที่ © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a> ข้อมูล © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">ผู้ร่วมพัฒนา OpenStreetMap</a> ค้นหา: Photon (komoot) เส้นทาง: Valhalla (FOSSGIS) สำรองด้วย OSRM สภาพอากาศ: <a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0) ตำแหน่ง: รีเลย์ Nostr สาธารณะ เข้ารหัส",
-  "地图 © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>，数据 © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap 贡献者</a>。搜索：Photon（komoot）。路线：Valhalla（FOSSGIS），备用 OSRM。天气：<a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0)。位置：公共 Nostr 中继，已加密。"
+  "Peta © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, data © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">kontributor OpenStreetMap</a>. Pencarian: Photon (komoot). Rute: Valhalla (FOSSGIS), cadangan OSRM. Cadangan peta dan pencarian: OpenStreetMap. Cuaca: <a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0). Posisi: relay Nostr publik, terenkripsi.": [
+  "Map © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, data © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap contributors</a>. Search: Photon (komoot). Routes: Valhalla (FOSSGIS), OSRM as backup. Spare map and search: OpenStreetMap. Weather: <a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0). Locations: public Nostr relays, encrypted.",
+  "Peta © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, data © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">penyumbang OpenStreetMap</a>. Carian: Photon (komoot). Laluan: Valhalla (FOSSGIS), sandaran OSRM. Peta dan carian ganti: OpenStreetMap. Cuaca: <a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0). Lokasi: geganti Nostr awam, disulitkan.",
+  "Mapa © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, data © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">mga kontribyutor ng OpenStreetMap</a>. Paghahanap: Photon (komoot). Ruta: Valhalla (FOSSGIS), OSRM bilang reserba. Reserbang mapa at paghahanap: OpenStreetMap. Panahon: <a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0). Lokasyon: pampublikong Nostr relay, naka-encrypt.",
+  "Bản đồ © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, dữ liệu © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">những người đóng góp OpenStreetMap</a>. Tìm kiếm: Photon (komoot). Tuyến đường: Valhalla (FOSSGIS), dự phòng OSRM. Bản đồ và tìm kiếm dự phòng: OpenStreetMap. Thời tiết: <a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0). Vị trí: relay Nostr công khai, được mã hóa.",
+  "แผนที่ © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a> ข้อมูล © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">ผู้ร่วมพัฒนา OpenStreetMap</a> ค้นหา: Photon (komoot) เส้นทาง: Valhalla (FOSSGIS) สำรองด้วย OSRM แผนที่และการค้นหาสำรอง: OpenStreetMap สภาพอากาศ: <a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0) ตำแหน่ง: รีเลย์ Nostr สาธารณะ เข้ารหัส",
+  "地图 © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>，数据 © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap 贡献者</a>。搜索：Photon（komoot）。路线：Valhalla（FOSSGIS），备用 OSRM。 备用地图和搜索：OpenStreetMap。天气：<a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0)。位置：公共 Nostr 中继，已加密。"
   ],
   "Pilih yang Anda cari. Hanya tempat di depan, dekat rute Anda.": [
   "Choose what you need. Only places ahead of you, close to your route.",
@@ -3275,7 +3275,295 @@
   "Vị trí lấy từ điện thoại của người chia sẻ, có thể trễ hoặc không chính xác. Liên kết này tự hết hạn khi chuyến đi kết thúc.",
   "ตำแหน่งมาจากโทรศัพท์ของผู้แชร์ อาจล่าช้าหรือไม่แม่นยำ ลิงก์นี้จะสิ้นสุดเองเมื่อจบการเดินทาง",
   "位置来自共享者的手机,可能延迟或不准确。行程结束后此链接会自动失效。"
-  ]
+  ],
+  "Server peta utama sedang gangguan. Peta cadangan dipakai sementara.": [
+  "The main map server has a problem. A spare map is used for now.",
+  "Pelayan peta utama bermasalah. Peta ganti digunakan buat sementara.",
+  "May problema ang pangunahing server ng mapa. Pansamantalang gagamitin ang reserbang mapa.",
+  "Máy chủ bản đồ chính đang gặp sự cố. Tạm thời dùng bản đồ dự phòng.",
+  "เซิร์ฟเวอร์แผนที่หลักขัดข้อง ใช้แผนที่สำรองชั่วคราว",
+  "主地图服务器出现故障，暂时使用备用地图。"
+],
+  "Tidak ada internet. Tempat yang pernah dicari tetap bisa dipilih.": [
+  "No internet. Places you searched before can still be chosen.",
+  "Tiada internet. Tempat yang pernah dicari masih boleh dipilih.",
+  "Walang internet. Mapipili pa rin ang mga lugar na hinanap mo dati.",
+  "Không có internet. Vẫn có thể chọn những nơi đã tìm trước đây.",
+  "ไม่มีอินเทอร์เน็ต ยังเลือกสถานที่ที่เคยค้นหาได้",
+  "没有网络。仍可选择以前搜索过的地点。"
+],
+  "Server pencarian sedang gangguan.": [
+  "The search server has a problem.",
+  "Pelayan carian bermasalah.",
+  "May problema ang server ng paghahanap.",
+  "Máy chủ tìm kiếm đang gặp sự cố.",
+  "เซิร์ฟเวอร์ค้นหาขัดข้อง",
+  "搜索服务器出现故障。"
+],
+  "Cari di server cadangan": [
+  "Search on the spare server",
+  "Cari di pelayan ganti",
+  "Maghanap sa reserbang server",
+  "Tìm trên máy chủ dự phòng",
+  "ค้นหาที่เซิร์ฟเวอร์สำรอง",
+  "在备用服务器上搜索"
+],
+  "Mencari di server cadangan…": [
+  "Searching on the spare server…",
+  "Mencari di pelayan ganti…",
+  "Naghahanap sa reserbang server…",
+  "Đang tìm trên máy chủ dự phòng…",
+  "กำลังค้นหาที่เซิร์ฟเวอร์สำรอง…",
+  "正在备用服务器上搜索…"
+],
+  "Server rute tidak terjangkau. Rute yang tersimpan di HP dipakai.": [
+  "The route server cannot be reached. The route saved on this phone is used.",
+  "Pelayan laluan tidak dapat dihubungi. Laluan yang disimpan di telefon digunakan.",
+  "Hindi maabot ang server ng ruta. Gagamitin ang rutang naka-save sa telepono.",
+  "Không kết nối được máy chủ tuyến đường. Dùng tuyến đã lưu trên điện thoại.",
+  "ติดต่อเซิร์ฟเวอร์เส้นทางไม่ได้ ใช้เส้นทางที่บันทึกไว้ในโทรศัพท์",
+  "无法连接路线服务器，使用手机中保存的路线。"
+],
+  "Tidak ada internet, jadi rute baru belum bisa dihitung.": [
+  "No internet, so a new route cannot be calculated yet.",
+  "Tiada internet, jadi laluan baharu belum boleh dikira.",
+  "Walang internet, kaya hindi pa makalkula ang bagong ruta.",
+  "Không có internet nên chưa thể tính tuyến đường mới.",
+  "ไม่มีอินเทอร์เน็ต จึงยังคำนวณเส้นทางใหม่ไม่ได้",
+  "没有网络，暂时无法计算新路线。"
+],
+  "💾 Rute dan peta di sekitarnya tersimpan. Navigasi tetap jalan tanpa sinyal.": [
+  "💾 The route and the map around it are saved. Navigation goes on without signal.",
+  "💾 Laluan dan peta di sekitarnya disimpan. Navigasi terus berjalan tanpa isyarat.",
+  "💾 Na-save ang ruta at ang mapa sa paligid nito. Tuloy ang nabigasyon kahit walang signal.",
+  "💾 Đã lưu tuyến đường và bản đồ xung quanh. Dẫn đường vẫn chạy khi mất tín hiệu.",
+  "💾 บันทึกเส้นทางและแผนที่โดยรอบแล้ว นำทางต่อได้แม้ไม่มีสัญญาณ",
+  "💾 路线及周边地图已保存，没有信号时导航仍可继续。"
+],
+  "Lanjutkan perjalanan?": [
+  "Continue your trip?",
+  "Teruskan perjalanan?",
+  "Ipagpatuloy ang biyahe?",
+  "Tiếp tục chuyến đi?",
+  "เดินทางต่อหรือไม่?",
+  "继续行程吗？"
+],
+  "Rute ke {x} masih tersimpan di HP ini.": [
+  "The route to {x} is still saved on this phone.",
+  "Laluan ke {x} masih disimpan di telefon ini.",
+  "Naka-save pa sa teleponong ito ang ruta papuntang {x}.",
+  "Tuyến đường đến {x} vẫn được lưu trên điện thoại này.",
+  "เส้นทางไป {x} ยังบันทึกอยู่ในโทรศัพท์นี้",
+  "前往{x}的路线仍保存在此手机中。"
+],
+  "Lanjutkan": [
+  "Continue",
+  "Teruskan",
+  "Ipagpatuloy",
+  "Tiếp tục",
+  "ไปต่อ",
+  "继续"
+],
+  "📵 Rute baru belum bisa dihitung. Kembali ke rute di peta; CUMIE mencoba lagi sendiri.": [
+  "📵 A new route cannot be calculated yet. Go back to the route on the map; CUMIE tries again by itself.",
+  "📵 Laluan baharu belum boleh dikira. Kembali ke laluan di peta; CUMIE akan cuba lagi sendiri.",
+  "📵 Hindi pa makalkula ang bagong ruta. Bumalik sa ruta sa mapa; kusang susubok muli ang CUMIE.",
+  "📵 Chưa thể tính tuyến mới. Hãy quay lại tuyến trên bản đồ; CUMIE sẽ tự thử lại.",
+  "📵 ยังคำนวณเส้นทางใหม่ไม่ได้ กลับไปยังเส้นทางบนแผนที่ CUMIE จะลองใหม่เอง",
+  "📵 暂时无法计算新路线。请回到地图上的路线，CUMIE 会自动重试。"
+],
+  "<b>Simpan peta rute untuk daerah tanpa sinyal</b><br>Saat navigasi dimulai, peta di sepanjang rute disimpan di HP: paling banyak 20 MB lewat data seluler, 45 MB lewat Wi-Fi. Tidak jalan saat penghemat data HP menyala.": [
+  "<b>Save the route map for areas without signal</b><br>When navigation starts, the map along the route is saved on the phone: at most 20 MB on mobile data, 45 MB on Wi-Fi. Off while the phone's data saver is on.",
+  "<b>Simpan peta laluan untuk kawasan tanpa isyarat</b><br>Apabila navigasi bermula, peta di sepanjang laluan disimpan di telefon: paling banyak 20 MB melalui data mudah alih, 45 MB melalui Wi-Fi. Tidak berjalan semasa penjimat data telefon dihidupkan.",
+  "<b>I-save ang mapa ng ruta para sa lugar na walang signal</b><br>Kapag nagsimula ang nabigasyon, sine-save sa telepono ang mapa sa kahabaan ng ruta: hanggang 20 MB sa mobile data, 45 MB sa Wi-Fi. Naka-off kapag naka-on ang data saver ng telepono.",
+  "<b>Lưu bản đồ tuyến đường cho vùng không có tín hiệu</b><br>Khi bắt đầu dẫn đường, bản đồ dọc tuyến được lưu trên điện thoại: tối đa 20 MB qua dữ liệu di động, 45 MB qua Wi-Fi. Không chạy khi điện thoại bật tiết kiệm dữ liệu.",
+  "<b>บันทึกแผนที่เส้นทางสำหรับพื้นที่ไม่มีสัญญาณ</b><br>เมื่อเริ่มนำทาง แผนที่ตามเส้นทางจะถูกบันทึกในโทรศัพท์ ไม่เกิน 20 MB ผ่านเน็ตมือถือ 45 MB ผ่าน Wi-Fi ไม่ทำงานเมื่อเปิดโหมดประหยัดข้อมูลของโทรศัพท์",
+  "<b>为无信号地区保存路线地图</b><br>开始导航时，沿途地图会保存到手机：移动数据最多 20 MB，Wi-Fi 最多 45 MB。手机开启省流量模式时不运行。"
+],
+  "Tamu": [
+  "Guest",
+  "Tetamu",
+  "Bisita",
+  "Khách",
+  "ผู้เยี่ยมชม",
+  "访客"
+],
+  "Daftar gratis": [
+  "Sign up free",
+  "Daftar percuma",
+  "Mag-sign up nang libre",
+  "Đăng ký miễn phí",
+  "สมัครฟรี",
+  "免费注册"
+],
+  "Nanti saja": [
+  "Later",
+  "Nanti dahulu",
+  "Mamaya na",
+  "Để sau",
+  "ไว้ทีหลัง",
+  "以后再说"
+],
+  "Perlu akun CUMIE": [
+  "You need a CUMIE account",
+  "Akaun CUMIE diperlukan",
+  "Kailangan ng CUMIE account",
+  "Cần tài khoản CUMIE",
+  "ต้องมีบัญชี CUMIE",
+  "需要 CUMIE 账号"
+],
+  "Suka memakai CUMIE?": [
+  "Do you like CUMIE?",
+  "Suka menggunakan CUMIE?",
+  "Gusto mo ba ang CUMIE?",
+  "Bạn thích CUMIE chứ?",
+  "ชอบใช้ CUMIE ไหม?",
+  "喜欢使用 CUMIE 吗？"
+],
+  "Perlu akun CUMIE. Daftar gratis setelah perjalanan selesai.": [
+  "This needs a CUMIE account. Sign up free after your trip.",
+  "Perlu akaun CUMIE. Daftar percuma selepas perjalanan tamat.",
+  "Kailangan ng CUMIE account. Mag-sign up nang libre pagkatapos ng biyahe.",
+  "Cần tài khoản CUMIE. Đăng ký miễn phí sau chuyến đi.",
+  "ต้องมีบัญชี CUMIE สมัครฟรีหลังเดินทางเสร็จ",
+  "需要 CUMIE 账号。行程结束后可免费注册。"
+],
+  "Sekarang ada {n} orang online.": [
+  "{n} people are online now.",
+  "Kini ada {n} orang dalam talian.",
+  "May {n} taong online ngayon.",
+  "Hiện có {n} người đang trực tuyến.",
+  "ขณะนี้มี {n} คนออนไลน์",
+  "现在有 {n} 人在线。"
+],
+  "Dengan akun gratis Anda bisa menyapa pengguna lain, chat, tampil di peta, melihat dan mengirim laporan jalan, serta membagikan perjalanan.": [
+  "With a free account you can greet other users, chat, show yourself on the map, see and send road reports, and share your trip.",
+  "Dengan akaun percuma anda boleh menyapa pengguna lain, bersembang, muncul di peta, melihat dan menghantar laporan jalan, serta berkongsi perjalanan.",
+  "Sa libreng account, maaari kang bumati sa ibang user, makipag-chat, lumabas sa mapa, makakita at magpadala ng ulat sa kalsada, at ibahagi ang biyahe mo.",
+  "Với tài khoản miễn phí, bạn có thể chào người dùng khác, trò chuyện, hiện trên bản đồ, xem và gửi báo cáo đường sá, và chia sẻ chuyến đi.",
+  "บัญชีฟรีให้คุณทักทายผู้ใช้อื่น แชท แสดงตัวบนแผนที่ ดูและส่งรายงานถนน และแชร์การเดินทาง",
+  "使用免费账号，您可以向其他用户打招呼、聊天、在地图上显示自己、查看和发送道路报告，并分享行程。"
+],
+  "Tamu {n}": [
+  "Guest {n}",
+  "Tetamu {n}",
+  "Bisita {n}",
+  "Khách {n}",
+  "ผู้เยี่ยมชม {n}",
+  "访客 {n}"
+],
+  "Sapa Tamu {n}": [
+  "Greet Guest {n}",
+  "Sapa Tetamu {n}",
+  "Batiin si Bisita {n}",
+  "Chào Khách {n}",
+  "ทักทายผู้เยี่ยมชม {n}",
+  "向访客 {n} 打招呼"
+],
+  "Nama Anda ikut terkirim. Tamu bisa membalas setelah membuat akun.": [
+  "Your name goes with it. The guest can answer after creating an account.",
+  "Nama anda turut dihantar. Tetamu boleh membalas selepas mencipta akaun.",
+  "Kasama ang pangalan mo. Makakasagot ang bisita kapag may account na.",
+  "Tên của bạn được gửi kèm. Khách có thể trả lời sau khi tạo tài khoản.",
+  "ชื่อของคุณจะถูกส่งไปด้วย ผู้เยี่ยมชมตอบได้หลังสร้างบัญชี",
+  "您的名字会一起发送。访客注册账号后可以回复。"
+],
+  "Belum tersambung. Coba lagi sebentar.": [
+  "Not connected yet. Try again in a moment.",
+  "Belum bersambung. Cuba lagi sebentar.",
+  "Hindi pa konektado. Subukan ulit mamaya.",
+  "Chưa kết nối. Hãy thử lại sau giây lát.",
+  "ยังไม่ได้เชื่อมต่อ ลองใหม่อีกครั้ง",
+  "尚未连接，请稍后再试。"
+],
+  "Sapaan terkirim": [
+  "Greeting sent",
+  "Sapaan dihantar",
+  "Naipadala ang bati",
+  "Đã gửi lời chào",
+  "ส่งคำทักทายแล้ว",
+  "问候已发送"
+],
+  "Sapaan tidak terkirim. Coba lagi.": [
+  "Greeting not sent. Try again.",
+  "Sapaan tidak dihantar. Cuba lagi.",
+  "Hindi naipadala ang bati. Subukan ulit.",
+  "Chưa gửi được lời chào. Hãy thử lại.",
+  "ส่งคำทักทายไม่สำเร็จ ลองใหม่",
+  "问候未发送，请重试。"
+],
+  "Tamu yang boleh disapa": [
+  "Guests you can greet",
+  "Tetamu yang boleh disapa",
+  "Mga bisitang puwedeng batiin",
+  "Khách bạn có thể chào",
+  "ผู้เยี่ยมชมที่ทักทายได้",
+  "可以打招呼的访客"
+],
+  "Belum punya akun": [
+  "No account yet",
+  "Belum ada akaun",
+  "Wala pang account",
+  "Chưa có tài khoản",
+  "ยังไม่มีบัญชี",
+  "尚无账号"
+],
+  "Sudah disapa": [
+  "Greeted",
+  "Sudah disapa",
+  "Nabati na",
+  "Đã chào",
+  "ทักทายแล้ว",
+  "已打招呼"
+],
+  "👋 Sapa": [
+  "👋 Greet",
+  "👋 Sapa",
+  "👋 Batiin",
+  "👋 Chào",
+  "👋 ทักทาย",
+  "👋 打招呼"
+],
+  "Halo! 👋": [
+  "Hello! 👋",
+  "Helo! 👋",
+  "Kumusta! 👋",
+  "Xin chào! 👋",
+  "สวัสดี! 👋",
+  "你好！👋"
+],
+  "Senang ada Anda di CUMIE!": [
+  "Good to see you on CUMIE!",
+  "Gembira anda di CUMIE!",
+  "Masaya kaming nandito ka sa CUMIE!",
+  "Rất vui được gặp bạn trên CUMIE!",
+  "ยินดีที่ได้พบคุณบน CUMIE!",
+  "很高兴在 CUMIE 见到您！"
+],
+  "Selamat jalan, hati-hati!": [
+  "Have a safe trip!",
+  "Selamat jalan, hati-hati!",
+  "Ingat sa biyahe!",
+  "Thượng lộ bình an!",
+  "เดินทางปลอดภัย!",
+  "一路平安！"
+],
+  "Semoga hari Anda menyenangkan!": [
+  "Have a nice day!",
+  "Semoga hari anda menyenangkan!",
+  "Magandang araw sa iyo!",
+  "Chúc bạn một ngày tốt lành!",
+  "ขอให้เป็นวันที่ดี!",
+  "祝您今天愉快！"
+],
+  "Ayo chat! Akunnya gratis.": [
+  "Let’s chat! An account is free.",
+  "Jom bersembang! Akaun percuma.",
+  "Chat tayo! Libre ang account.",
+  "Trò chuyện nhé! Tài khoản miễn phí.",
+  "มาแชทกัน! บัญชีฟรี",
+  "来聊天吧！账号免费。"
+]
   };
   if (typeof module === 'object' && module.exports) module.exports = D;
   else { root.CD = root.CD || {}; root.CD.uiDict = D; }

@@ -117,6 +117,7 @@
     $('btnTrip').onclick = shareSheet;
     function shareSheet() {
       if (!X.nav()) return;
+      if (X.guest) { X.invite(); return; }
       if (pub) {
         X.openSheet('<h2>' + t('Perjalanan sedang dibagikan') + '</h2><div class="sub">' + t('Siapa pun yang punya tautan melihat posisi dan perkiraan tiba Anda. Berhenti sendiri saat Anda tiba atau menekan Selesai.') + '</div>' +
           '<div class="row"><button class="btn primary" id="shSend">📤 ' + t('Kirim tautan lagi') + '</button><button class="btn danger" id="shStop">' + t('Berhenti berbagi') + '</button></div>', 'share', { min: true });
@@ -194,9 +195,9 @@
     }
     function waitPos(no1, n) { if (no1 !== sosNo || X.sheetKind() !== 'sos' || n > 60) return; if (X.pos()) sosSheet(); else setTimeout(function () { waitPos(no1, n + 1); }, 1000); }
     function near(no1, p) {
-      X.fetchJSON(CFG.photon + '/reverse?lat=' + p.lat.toFixed(5) + '&lon=' + p.lon.toFixed(5) + '&limit=1', 8000).then(function (j) {
-        var f = j && j.features && j.features[0], q = f && f.properties, e = $('sosAddr'); if (!q || !e || no1 !== sosNo) return;
-        var a = [q.street || q.name, q.district || q.locality, q.city || q.county].filter(function (x, i, l) { return x && l.indexOf(x) === i; }).join(', '); if (a) e.insertAdjacentHTML('beforeend', '<br>' + no(esc(a)));
+      X.whatIsAt(p).then(function (x) {
+        var e = $('sosAddr'); if (!x || !e || no1 !== sosNo) return;
+        var a = [x.name, x.addr].filter(Boolean).join(', '); if (a) e.insertAdjacentHTML('beforeend', '<br>' + no(esc(a)));
       }).catch(function () {});
       var all = Object.keys(SO.KINDS), got = [];
       function step(i) {
@@ -237,7 +238,7 @@
       var r = road(), m = X.mode(); if (!X.nav() || !r || (m !== 'car' && m !== 'moto') || X.profile().roadLim === false) { lim = null; return; }
       if (!lim || lim.r !== r) lim = { r: r, list: [], upTo: Math.max(0, X.along() - 200), busy: false, fails: 0 };
       var cum = cumOf(r), total = cum[cum.length - 1], s = X.along(), L = lim;
-      if (L.busy || L.upTo >= total - 50 || s < L.upTo - 5000 || L.fails > 3 || Date.now() < (L.wait || 0)) return;
+      if (L.busy || L.upTo >= total - 50 || s < L.upTo - 5000 || L.fails > 3 || navigator.onLine === false || Date.now() < (L.wait || 0)) return;
       var a = L.upTo, b = Math.min(total, a + LM.CHUNK); L.busy = true;
       fetch(CFG.valhalla + '/trace_attributes', { method: 'POST', body: LM.body(TR.slice(r.geometry.coordinates, cum, a, b), m) }) // text/plain: no preflight request needed
         .then(function (x) { if (!x.ok) throw new Error('HTTP ' + x.status); return x.json(); })

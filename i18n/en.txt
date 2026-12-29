@@ -1737,3 +1737,48 @@ Off
 Auto turns it off or makes it lighter on slow phones and with data saver.
 On
 Illustration, not to scale. Steer by the chart.
+Keep using CUMIE as a guest
+or
+Try without an account
+Maps, routes and all tools work without an account. By tapping “Try without an account” you confirm that you are 18 or older and agree to the
+people online now
+Meet the other CUMIE users, on land and at sea.
+Create a free account to join them
+Chat with everyone or send private messages
+See the others on the land and sea maps, and show yourself if you want to
+Report traffic jams, floods and closed roads, and see the reports of others
+Create an account
+You are using CUMIE as a guest
+Create a free account to greet people, chat and show yourself on the map.
+Guests (without an account)
+Last 24 hours
+Last 7 days
+Last 30 days
+All guests
+Spare map and search (CUMIE Darat)
+OpenStreetMap map tiles and Nominatim search, used only while the normal servers do not answer. © OpenStreetMap contributors, ODbL.
+Hello! 👋
+Good to see you on CUMIE!
+Have a safe trip!
+Have a nice day!
+Let’s chat! An account is free.
+Guests you can greet
+Greeted
+Greeting sent
+Not connected yet. Try again in a moment.
+Guest
+Greet
+Without an account. They can read your greeting.
+Greet this guest
+Your nickname goes with the greeting. The guest can answer after creating an account.
+Not sent. Please try again.
+Let members greet me
+They see your guest name such as “Guest 12”, never your position. You receive short ready greetings only; to reply, create an account.
+Create a free account to reply
+Block or report
+Reply
+Place search and routes (CUMIE Darat)
+Places along the route, speed limits (CUMIE Darat)
+Rain on the route (CUMIE Darat)
+Your guest name:
+All guests have this grey squid. With a free account you choose your own sea animal or vessel and its colour.

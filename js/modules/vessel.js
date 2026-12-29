@@ -96,6 +96,7 @@
     keywords: 'avatar kapal vessel boat ship nama kapal my ship profile perahu sailboat pinisi ferry cargo tanker tug hewan laut animal cumi squid ikan',
     lead: 'Choose a vessel or a sea animal. Other CUMIE users see it on the land and sea maps and in Chat. A vessel turns to your course on the map.',
     render: function (view) {
+      if (MEIKO.guest && MEIKO.guest.active()) { MEIKO.guest.avatarPage(view); return; }
       var cur = get() || { name: '', type: 'sailboat', h: TYPES[0].def.h, s: TYPES[0].def.s, a: TYPES[0].def.a, callsign: '', port: '', showOnMap: true };
       var isNew = !get();
       view.innerHTML = ui.pageHead({ cat: 'settings', title: 'My Avatar', lead: this.lead }) +
