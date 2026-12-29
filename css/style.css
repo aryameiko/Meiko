@@ -1001,3 +1001,7 @@ body.chat-open { overflow: hidden; }
 .guest-list { margin: 0; padding-left: 20px; line-height: 1.6; }
 .guest-hello { padding: 8px 8px 8px 12px; } .guest-hello .fp-main > span { font-size: 14px; }
 .greet-words { display: grid; gap: 8px; }
+/* Guests: the same grey squid for all */
+.guest-av { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #66727f; font-size: 22px; line-height: 1; } .guest-av i { font-style: normal; filter: grayscale(1) brightness(1.75); }
+.guest-me { display: flex; align-items: center; gap: 10px; }
+.fleet-peer .guest-av + .fp-main small { white-space: normal; }

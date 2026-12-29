@@ -67,8 +67,11 @@
   CD.ui.dom(document.body);
   function fcfg() { var c = mget('fleet', null); return c && typeof c === 'object' ? c : {}; }
   function setFcfg(patch) { mset('fleet', Object.assign(fcfg(), patch)); }
-  function myAv() { return AV.normalize(mget('vessel', null)) || { type: 'animal', e: '🦑', h: '#0e7c86', s: '#FFFFFF', a: '#FFFFFF' }; }
+  /** Every guest has the same plain grey squid; choosing an avatar comes with an account (Meiko, 2026-12-29). */
+  var GUEST_AV = { type: 'animal', e: '🦑', h: '#66727f', s: '#FFFFFF', a: '#FFFFFF' };
+  function myAv() { if (GUEST) return GUEST_AV; return AV.normalize(mget('vessel', null)) || { type: 'animal', e: '🦑', h: '#0e7c86', s: '#FFFFFF', a: '#FFFFFF' }; }
   var GUEST = !!window.CUMIE_ACCOUNT.guest; // 2.17.0: no account; Chat, people, reports and sharing ask to sign up
+  if (GUEST) document.body.classList.add('guest');
   function myName() { var c = fcfg(), a = window.CUMIE_ACCOUNT; if (GUEST) return t('Tamu'); return clean(c.name || (a && a.nickname) || 'Tanpa nama', 40); }
   function isBlocked(k) { var b = fcfg().blocked; return (Array.isArray(b) && b.indexOf(k) >= 0) || isBanned(k); }
   /** Removed by the CUMIE team after reports (list saved by the main app together with the network key). */
@@ -1482,7 +1485,7 @@
   /* 2.17.0: greet guests who allowed it (../js/core/greet.js): ready greetings only. */
   function greetSheet(id) {
     var g = guests[id]; if (!g) return;
-    openSheet('<h2>' + t('Sapa Tamu {n}', { n: g.num }) + '</h2><div class="sub">Nama Anda ikut terkirim. Tamu bisa membalas setelah membuat akun.</div>' + GR.WORDS_ID.map(function (w, i) { return '<div class="row"><button class="btn" data-word="' + i + '" style="flex:1">' + esc(t(w)) + '</button></div>'; }).join(''), 'greet');
+    openSheet('<h2>' + t('Sapa Tamu {n}', { n: g.num || '' }) + '</h2><div class="sub">Nama Anda ikut terkirim. Tamu bisa membalas setelah membuat akun.</div>' + GR.WORDS_ID.map(function (w, i) { return '<div class="row"><button class="btn" data-word="' + i + '" style="flex:1">' + esc(t(w)) + '</button></div>'; }).join(''), 'greet');
     Array.prototype.forEach.call(document.querySelectorAll('[data-word]'), function (b) { b.onclick = function () {
       if (!client || !client.status().connected) { toast('Belum tersambung. Coba lagi sebentar.'); return; }
       GR.hello(nc, crypto.subtle, deviceKey(), id, +b.dataset.word, myName()).then(function (ev) { client.sendNote(ev); greeted[id] = Date.now(); closeSheet(); toast('Sapaan terkirim'); }, function () { toast('Sapaan tidak terkirim. Coba lagi.'); });
@@ -1493,7 +1496,7 @@
   function guestGreet() {
     var o = mget('guestGreet', null); if (!GUEST || !o || !o.on || stopGreet || !window.WebSocket || !crypto.subtle) return;
     o = GR.key(nc, o); o.on = true; mset('guestGreet', o);
-    stopGreet = GR.listen({ relays: CFG.relays || FL.DEFAULT_RELAYS, WebSocket: window.WebSocket, nc: nc, subtle: crypto.subtle, sk: nc.hexToBytes(o.sk), hidden: function () { return document.hidden; }, onHello: function (h) {
+    stopGreet = GR.listen({ relays: CFG.relays || FL.DEFAULT_RELAYS, WebSocket: window.WebSocket, nc: nc, subtle: crypto.subtle, sk: nc.hexToBytes(o.sk), no: (mget('guest', null) || {}).no, hidden: function () { return document.hidden; }, onHello: function (h) {
       var n = GR.add(mget('guestHello', []), h, mget('guestBlocked', [])); if (!n) return; mset('guestHello', n); unreadDM++; badge();
       if (!nav) toast('👋 ' + (h.name || 'CUMIE') + ': ' + t(GR.WORDS_ID[h.g]), 4000);
     } });
@@ -1603,7 +1606,7 @@
     var gs = GR.present(guests);
     openSheet('<h2>' + t('Orang online ({n})', { n: ks.length }) + '</h2><div class="sub">Semua pengguna CUMIE yang sedang online, di darat dan di laut.</div>' +
       (ks.length ? '<ul class="people" id="pl">' + html + '</ul>' : '<div class="empty">Belum ada orang lain yang online. Ajak teman memasang CUMIE!</div>') +
-      (gs.length ? '<h2>Tamu yang boleh disapa</h2><ul class="people" id="gl">' + gs.map(function (g) { var d = Date.now() - (greeted[g.id] || 0) < GR.GAP_MS; return '<li><div><div class="nm">' + t('Tamu {n}', { n: g.num }) + '</div><div class="meta">Belum punya akun</div></div><div class="r"><button class="btn" data-g="' + g.id + '"' + (d ? ' disabled' : '') + '>' + (d ? 'Sudah disapa' : '👋 Sapa') + '</button></div></li>'; }).join('') + '</ul>' : ''), 'people');
+      (gs.length ? '<h2>Tamu yang boleh disapa</h2><ul class="people" id="gl">' + gs.map(function (g) { var d = Date.now() - (greeted[g.id] || 0) < GR.GAP_MS; return '<li>' + avHTML(GUEST_AV, 'gst') + '<div><div class="nm">' + t('Tamu {n}', { n: g.num || '' }) + '</div><div class="meta">Belum punya akun</div></div><div class="r"><button class="btn" data-g="' + g.id + '"' + (d ? ' disabled' : '') + '>' + (d ? 'Sudah disapa' : '👋 Sapa') + '</button></div></li>'; }).join('') + '</ul>' : ''), 'people');
     if ($('gl')) $('gl').onclick = function (e) { var b = e.target.closest('[data-g]'); if (b) greetSheet(b.dataset.g); };
     if ($('pl')) $('pl').onclick = function (e) { var li = e.target.closest('li[data-k]'); if (li) openPerson(li.dataset.k); };
   }

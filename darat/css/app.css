@@ -328,3 +328,5 @@ body.sheet-open .road-note { display: none; }
 .follow .st.old { color: #c0392b; font-weight: 600; }
 .brandbar { position: fixed; left: 10px; top: calc(10px + var(--st)); z-index: 5; display: flex; gap: 8px; align-items: center; background: #0B1F3A; color: #fff; border-radius: 22px; padding: 6px 14px 6px 8px; font-weight: 700; box-shadow: var(--shadow); }
 .brandbar img { width: 30px; height: 30px; object-fit: contain; }
+/* Guests: the same grey squid for all (2.17.0) */
+.av.gst .em, body.guest .av .em, body.guest .avatar-btn { filter: grayscale(1) brightness(1.75); }

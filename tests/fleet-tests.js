@@ -292,8 +292,8 @@ module.exports = function run(test) {
 
   tests.push(['2.17.0 greet a guest: only ready words, only that guest can read it, bad notes refused', async function () {
     var G = require('../js/core/greet.js'), sub = require('crypto').webcrypto.subtle, now = Date.now(), a = require('assert');
-    var guest = nc.randomBytes(32), member = nc.randomBytes(32), other = nc.randomBytes(32), here = G.here(nc, guest, now), g = G.readHere(nc, here, now);
-    a.ok(g && g.num >= 100 && g.num < 1000); a.strictEqual(here.content, ''); a.strictEqual(G.readHere(nc, here, now + 400000), null); a.strictEqual(G.readHere(nc, Object.assign({}, here, { pubkey: 'f'.repeat(64) }), now), null);
+    var guest = nc.randomBytes(32), member = nc.randomBytes(32), other = nc.randomBytes(32), here = G.here(nc, guest, 12, now), g = G.readHere(nc, here, now);
+    a.strictEqual(g.num, 12); a.strictEqual(here.content, '12'); a.strictEqual(G.readHere(nc, G.here(nc, guest, undefined, now), now).num, 0); a.strictEqual(G.number('<b>'), 0); a.strictEqual(G.readHere(nc, here, now + 400000), null); a.strictEqual(G.readHere(nc, Object.assign({}, here, { pubkey: 'f'.repeat(64) }), now), null);
     var ev = await G.hello(nc, sub, member, g.id, 2, 'Budi', now); a.ok(ev.content.indexOf('Budi') < 0);
     var h = await G.readHello(nc, sub, guest, ev, now); a.strictEqual(h.name, 'Budi'); a.strictEqual(h.g, 2); a.strictEqual(await G.readHello(nc, sub, other, ev, now), null);
     a.strictEqual(await G.readHello(nc, sub, guest, await G.hello(nc, sub, member, g.id, 99, 'x', now), now), null, 'unknown greeting');

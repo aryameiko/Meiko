@@ -508,7 +508,7 @@
   /* 2.17.0: greet a guest who allowed it (js/core/greet.js): ready greetings only, no free text. */
   function guestRow(g) {
     var done = Date.now() - (st.greeted[g.id] || 0) < C.greet.GAP_MS;
-    return '<div class="fleet-peer"><span class="fp-btn"><span class="dot ok"></span><span class="fp-main"><b><span>Guest</span> <span translate="no">' + g.num + '</span></b><small>Without an account. They can read your greeting.</small></span></span>' +
+    return '<div class="fleet-peer"><span class="fp-btn">' + MEIKO.guest.avHTML() + '<span class="fp-main"><b><span>Guest</span> <span translate="no">' + (g.num || '') + '</span></b><small>Without an account. They can read your greeting.</small></span></span>' +
       '<button type="button" class="btn btn-ghost btn-sm fp-dm" data-greet="' + esc(g.id) + '"' + (done ? ' disabled' : '') + '>' + (done ? 'Greeted' : 'Greet') + '</button></div>';
   }
   function greetSheet(id) {
