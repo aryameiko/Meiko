@@ -2,10 +2,10 @@
  * come from the network. Map tiles saved for a trip (js/core/offline.js, cache 'cdmap-v1') are used first (2.17.0). The CUMIE start page has its own service worker (../service-worker.js, caches 'meiko-*'). */
 importScripts('js/core/offline.js');
 var MAPS = self.CD.offline;
-var CACHE_VERSION = 'cd-v2.17.0';
+var CACHE_VERSION = 'cd-v2.18.0';
 var SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/account.js', 'js/core/geo.js', 'js/core/drive.js', 'js/core/voice.js', 'js/core/traffic.js', 'js/core/recent.js', 'js/core/trips.js', 'js/core/learned.js', 'js/core/along.js', 'js/core/share.js', 'js/core/sos.js', 'js/core/limits.js', 'js/core/rain.js', 'js/core/summary.js', 'js/core/servers.js', 'js/core/offline.js', 'js/road.js', 'ikuti.html', 'js/ikuti.js', 'js/core/lang.js', 'js/core/uilang-dict.js', 'js/core/uilang.js', 'js/core/reports.js', 'js/core/multimodal.js', 'assets/keep-awake.mp4',
   'vendor/maplibre/maplibre-gl-csp.js', 'vendor/maplibre/maplibre-gl-csp-worker.js', 'vendor/maplibre/maplibre-gl.css',
-  '../js/vendor/nostr-crypto.js', '../js/core/fleet.js', '../js/core/avatar.js', '../js/core/online.js', '../js/core/greet.js', '../js/core/device.js', '../js/data/ports-data.js', '../js/data/distance-tables.js', '../js/core/seadist.js', '../assets/icons/favicon-64.png', '../assets/icons/cumi-darat.webp', '../assets/icons/logo.webp', '../assets/icons/apple-touch-icon.png'];
+  '../js/vendor/nostr-crypto.js', '../js/core/fleet.js', '../js/core/avatar.js', '../js/core/online.js', '../js/core/greet.js', '../js/core/device.js', '../js/core/weather.js', '../js/data/ports-data.js', '../js/data/distance-tables.js', '../js/core/seadist.js', '../assets/icons/favicon-64.png', '../assets/icons/cumi-darat.webp', '../assets/icons/logo.webp', '../assets/icons/apple-touch-icon.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE_VERSION).then(function (c) { return Promise.all(SHELL.map(function (u) { return c.add(new Request(u, { cache: 'reload' })); })); }).then(function () { return self.skipWaiting(); }));
 });

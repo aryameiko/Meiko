@@ -80,7 +80,7 @@
       if (n) {
         var r = calc(n);
         if (r && r.arrived && Date.now() - lastArrive > 3000) {
-          lastArrive = Date.now();
+          lastArrive = Date.now(); if (sea && sea.cheer) sea.cheer();
           if (r.isLast) { if (!n.done) { n.done = true; setNav(n); ui.toast('Arrived at destination: ' + wpName(n, n.idx)); buzz(); } }
           else { n.idx++; setNav(n); ui.toast('Waypoint ' + wpName(n, n.idx - 1) + ' reached. Next: ' + wpName(n, n.idx)); buzz(); }
         }

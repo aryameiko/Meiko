@@ -111,7 +111,7 @@
 
   /* ---------------- map ---------------- */
   maplibregl.setWorkerUrl('vendor/maplibre/maplibre-gl-csp-worker.js');
-  var view = get('view', null), DEV = window.MeikoCore.device;
+  var view = get('view', null), DEV = window.MeikoCore.device, WX = window.MeikoCore.weather;
   var map = new maplibregl.Map({
     container: 'map', style: CFG.style,
     center: view ? [view.lon, view.lat] : [106.8272, -6.1754], zoom: view ? view.z : 11,
@@ -1087,11 +1087,11 @@
   function stopNav(arrived) {
     if (!nav) return;
     var dEnd = me.pos && route && route.dest ? G.dist(me.pos, route.dest) : Infinity, close = arrived !== 'quiet' && (arrived === true || dEnd < 1000) && !navPort, toName = destName();
-    nav = null; planNo++; g3Stop(); mapNo++; dropTrip();
+    var party = arrived === true && !navPort && g3Party(); nav = null; planNo++; if (!party) g3Stop(); mapNo++; dropTrip();
     var rec = tripRec; tripRec = null; if (rec) tripDone(rec); navPort = null; voice.stop(); wakeOff();
     document.body.classList.remove('navigating'); $('navBanner').hidden = true; $('btnRecenter').hidden = true;
     if (sheetKind === 'along' || sheetKind === 'share') hideSheet();
-    map.easeTo({ pitch: 0, bearing: 0 }); compassUI();
+    if (!party) map.easeTo({ pitch: 0, bearing: 0 }); compassUI();
     RX.onNavStop(arrived === true || dEnd < 200 ? 'arrived' : 'stopped', close, toName);
   }
   /*
@@ -1137,7 +1137,7 @@
     RX.onNavTick();
     checkClosed();
     trimPassed(p);
-    var d3 = g3On(); if (d3 && Date.now() - g3Light > 120000) g3Sky();
+    var d3 = g3On(); if (d3 && Date.now() - g3Light > 120000) g3Sky(); if (d3 && Date.now() - g3RainAt > 10 * 60000) g3Weather();
     // 3D: lower camera and the vehicle in the lower part of the screen, so more of the road ahead is visible
     if (!nav.free) {
       var camTo = { center: [p.lon, p.lat], zoom: 17, pitch: northUp ? 0 : 50, bearing: northUp ? 0 : (p.hdg != null ? p.hdg : map.getBearing()), duration: 600 };
@@ -1227,22 +1227,36 @@
     if (!nav || !g3Allowed()) return;
     if (!g3Load) g3Load = new Promise(function (ok, fail) {
       if (window.CumieScene) return ok();
-      var el = document.createElement('script'); el.src = '../js/scene3d.js?v=2.17.0'; el.onload = ok; el.onerror = function () { el.remove(); fail(new Error('scene3d.js')); }; document.head.appendChild(el);
+      var el = document.createElement('script'); el.src = '../js/scene3d.js?v=2.18.0'; el.onload = ok; el.onerror = function () { el.remove(); fail(new Error('scene3d.js')); }; document.head.appendChild(el);
     });
     g3Load.then(function () {
       if (!nav || !map.isStyleLoaded || !map.getStyle()) return;
       if (!g3) g3 = window.CumieScene.drive(map, { tier: g3Tier(), onSlow: function (lv) { if (lv >= 0) { set('g3tier', { tier: lv, at: Date.now() }); return; } if (g3Mode() === 'auto') { set('g3slow', Date.now() + 7 * 86400000); g3Off = true; g3Stop(); if (nav) navTick(); } } });
       g3.setSaver(g3Low);
       if (!map.getLayer('cumie-3d')) map.addLayer(g3.layer);
-      g3Feed(); g3.start(); g3Sky(); g3Look(true); document.body.classList.add('nav3d'); navTick();
+      g3Feed(); if (g3Rain == null) { g3Rain = 0; g3Weather(); } g3.setRain(g3Rain); g3.start(); g3Sky(); g3Look(true); document.body.classList.add('nav3d'); navTick();
     }).catch(function (e) { g3Load = null; g3 = null; document.body.classList.remove('nav3d'); console.warn('CUMIE 3D navigation is off:', e && e.message); });
   }
+  /** Rain on the picture when it is forecast to rain here now (../js/core/weather.js): this place rounded to about 11 km, twice an hour. */
+  var g3Rain = null, g3RainAt = 0;
+  function g3Weather() {
+    g3RainAt = Date.now(); var p = me.pos;
+    (profile.rain === false || !p ? Promise.resolve(null) : WX.here({ lat: p.lat, lon: p.lon, timestamp: Date.now() }, CFG.met, function (u) { return fetchJSON(u, 12000); })).then(function (r) { g3SetRain(r ? r.k : 0); });
+  }
+  function g3SetRain(k) { if (k === g3Rain) return; g3Rain = k; if (!g3) return; g3.setRain(k); if (g3On()) g3Sky(); }
   var g3Low = false; DEV.lowBattery(function (on) { g3Low = on; if (g3) g3.setSaver(on); });
   function g3Stop() { g3Look(false); document.body.classList.remove('nav3d'); if (g3) g3.stop(); }
   // The phone took the graphics memory back (CUMIE in the background): MapLibre rebuilds its own map but drops the
   // 3D layer, and with it the only mark of your position. Show the normal marker, then build the layer again.
   map.on('webglcontextlost', function () { document.body.classList.remove('nav3d'); if (g3) g3.stop(); g3 = null; });
   map.on('webglcontextrestored', function () { setTimeout(function () { g3Start(); }, 300); });
+  /** Arrived: the camera turns slowly around the vehicle while it waves, with a ring and sparks; then the flat map. About 3 seconds. */
+  function g3Party() {
+    if (!g3On() || document.hidden || !g3.cheer) return false;
+    var mine = g3, at = [me.pos.lon, me.pos.lat]; g3Feed(); mine.set({ lng: at[0], lat: at[1], speed: 0 }); mine.cheer(); var moved = false, onMove = function (e) { if (e.originalEvent) moved = true; }; map.on('movestart', onMove); map.easeTo({ center: at, pitch: 58, zoom: 17.7, bearing: map.getBearing() + 28, offset: [0, -Math.round(map.getContainer().clientHeight * 0.12)], duration: 3000, easing: function (k) { return 1 - (1 - k) * (1 - k); } });
+    setTimeout(function () { map.off('movestart', onMove); if (nav) return; if (g3 === mine || !g3) g3Stop(); map.easeTo(moved ? { pitch: 0, bearing: 0 } : { center: at, pitch: 0, bearing: 0 }); compassUI(); }, 3200);
+    return true;
+  }
   /** Wider lens so the horizon shows below the banner, and see-through buildings so the road stays visible. */
   function g3Look(on) {
     if (on === g3Looks) return; g3Looks = on; // once: the second time it would remember the see-through value as the normal one
@@ -1250,7 +1264,7 @@
       if (map.setVerticalFieldOfView) map.setVerticalFieldOfView(on ? NAV3D_FOV : MAP_FOV);
       map.getStyle().layers.forEach(function (l) {
         if (l.type !== 'fill-extrusion') return;
-        if (on) g3Opacity[l.id] = map.getPaintProperty(l.id, 'fill-extrusion-opacity');
+        if (on) { var was = map.getPaintProperty(l.id, 'fill-extrusion-opacity'); if (was !== 0.6 || g3Opacity[l.id] == null) g3Opacity[l.id] = was; } // 0.6 is our own value, still there after the graphics memory was lost
         map.setPaintProperty(l.id, 'fill-extrusion-opacity', on ? 0.6 : g3Opacity[l.id]);
       });
     } catch (e) {}
@@ -1392,6 +1406,7 @@
       profile = { spdLim: +$('fSpd').value, restMin: +$('fRest').value, roadLim: $('fRoadLim').checked, rain: $('fRain').checked, veh: $('fVeh').value, gol: /^g\d$/.test($('fVeh').value) ? +$('fVeh').value.slice(1) : (pr.gol || 1) };
       if ($('fOffMap').checked !== offMap) { offMap = !offMap; set('offMap', offMap); }
       var tr = $('fTrip').checked; if (tr !== (tripShare === true)) { tripShare = tr; set('tripShare', tr); if (!tr) CD.trips.clear(localStorage); }
+      g3RainAt = 0; if (nav && g3On()) g3Weather();
       if ($('fG3').value !== g3Mode()) { mset('settings', Object.assign({}, mget('settings', null) || {}, { graphics3d: $('fG3').value })); set('g3slow', 0); set('g3tier', null); g3Off = false; if (nav) { if (g3Allowed()) g3Start(); else { g3Stop(); navTick(); } } }
       set('profile', profile); if (!GUEST) setFcfg({ share: $('fShare').checked, shareAsked: true, shareV: SHARE_V, publicOff: off, ns: $('fNs').value === '' ? null : +$('fNs').value }); closeModal();
       mode = VEH_MODE[profile.veh] || 'car'; set('mode', mode); wireModes(); $('spdWarn').hidden = true; drive.set('restAfterMin', profile.restMin);

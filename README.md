@@ -201,6 +201,17 @@ Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONF
 
 - **Port positions (v1.16).** 36 of the 62 positions come from the NGA World Port Index (Pub. 150, public domain, 1′ precision; CSV supplied by the owner, an older 1,477-port edition). The other 22 still come from the Kemenhub/Dephub port point datasets (18) and the SMDG Terminal Code List (4), because that WPI file does not list them; Ranai, Teluk Ratai, Miangas and Dili remain CUMIE estimates (`source: null`). Each record's `source` names where its position came from. A test checks that no port lies more than 4 km inland of the Natural Earth 10 m coastline (river ports are exempt). After changing positions, regenerate the sea distances.
 
+## Effects and rain (v2.18.0)
+
+The 3D scenes use effects from Meiko's list of 120 video effects, chosen for a navigation app: contact shading, sea mist, glow of
+lamps, light shafts, colours of the hour, cloth flag, glints, leaping fish, lighthouse beam, camera easing, squash and stretch,
+wind lines, dust or spray, light trails, weight of the vehicle, and a ring with sparks on arrival. Not used on purpose: fighting,
+weapons, explosions, screen flashes, camera shake, and anything that covers the road ahead. List: `tools/scene3d/README.md`.
+
+Rain appears when MET Norway forecasts at least 0.3 mm for this hour at the last known position (`js/core/weather.js`). It is a
+forecast, not a radar. Only the position rounded to 0.1 degree is sent, at most twice an hour, and no location permission is asked.
+Switch: Settings > Rain in the 3D view; in Darat the rain forecast setting.
+
 ## Many users (v2.17.0)
 
 - **Spare servers** (`darat/js/core/servers.js`): map OpenFreeMap, then OpenStreetMap picture tiles; routes Valhalla, then OSRM; search Photon, then Nominatim. A server that misses twice while the next one does answer rests for 3 to 30 minutes. OpenStreetMap tiles are only viewed, never saved ahead, and Nominatim is asked only after Enter or a tap, once per second at most: both are rules of those services.

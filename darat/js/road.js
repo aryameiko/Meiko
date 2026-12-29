@@ -341,7 +341,7 @@
       /** why: 'arrived' or 'stopped'; near = within 1 km of the destination (many people press Selesai when they park). */
       onNavStop: function (why, near, name) {
         var res = track && track.result(); track = null; lim = null; $('roadNote').hidden = true; clearTimeout(alTimer); clearMarks();
-        shareEnd(why); if (res && near) setTimeout(function () { if (!X.nav() && !X.route()) summary(res, name); }, 400);
+        shareEnd(why); if (res && near) setTimeout(function () { if (!X.nav() && !X.route()) summary(res, name); }, document.body.classList.contains('nav3d') ? 3400 : 400); // after the arrival scene
       }
     };
   };

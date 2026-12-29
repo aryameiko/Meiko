@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import * as T from './textures.js';
 import { ISLAND, PALMS, TOWER, LAMP, groundHeight } from './island.js';
+import { createFlag, createLightBeam } from './effects.js';
 import skyBake from './baked/sky.png';
 import lampBake from './baked/lamp.png';
 
@@ -17,14 +18,19 @@ export function createSky(u) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(60, 40, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: u,
     vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec3 vDir; uniform vec3 uZenith, uHorizon, uGlow, uSunDir, uMoonDir; uniform float uNight, uTime;${NOISE}
+    fragmentShader: `varying vec3 vDir; uniform vec3 uZenith, uHorizon, uGlow, uSunDir, uMoonDir; uniform float uNight, uTime, uRain;${NOISE}
       void main(){
         vec3 d = normalize(vDir); float h = max(d.y, 0.);
         vec3 c = mix(uHorizon, uZenith, pow(smoothstep(0., .62, h), .65));
-        float s = max(dot(d, uSunDir), 0.);
+        float s = max(dot(d, uSunDir), 0.) * (1. - uRain * .25);
         c += uGlow * (pow(s, 6.) * .35 + pow(s, 60.) * .5) * (1. - uNight);
         c += uGlow * smoothstep(.9988, .9993, s) * 5. * (1. - uNight);
-        float dark = smoothstep(.35, 1., uNight);
+        if (uRain > 0.) { // a closed, slowly moving cover of rain clouds
+          vec2 q = d.xz / (h + .16) * 1.1 + vec2(uTime * .02, 0.); float n = vnoise(q * 1.3) * .6 + vnoise(q * 3.1 + 5.) * .4;
+          vec3 grey = mix(vec3(.30, .35, .41), vec3(.60, .66, .71), n) * mix(1., .16, uNight);
+          c = mix(c, mix(uHorizon, grey, smoothstep(0., .22, h)), uRain * .92);
+        }
+        float dark = smoothstep(.35, 1., uNight) * max(0., 1. - uRain * 1.4);
         if (dark > .01) {
           vec2 g = vec2(atan(d.z, d.x) * 60., d.y * 70.); vec2 id = floor(g); float r = hash(id);
           vec2 o = fract(g) - .5 - (vec2(hash(id + 7.), hash(id + 13.)) - .5) * .6;
@@ -51,7 +57,7 @@ export function createSea(u, size) {
       name: 'CumieSea',
       uniforms: Object.assign({ color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } }, { uWaves: { value: null }, uTime: { value: 0 }, uDeep: { value: null }, uShallow: { value: null }, uHorizon: { value: null }, uGlow: { value: null }, uSunDir: { value: null }, uLight: { value: 1 }, uIsland: { value: null }, uHull: { value: null }, uWorld: { value: null }, uWake: { value: 0 } }),
       vertexShader: 'uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW; void main(){ vUv = textureMatrix * vec4(position, 1.); vW = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `uniform sampler2D tDiffuse, uWaves; uniform vec3 uDeep, uShallow, uHorizon, uGlow, uSunDir; uniform vec3 uIsland, uHull, uWorld; uniform float uTime, uLight, uWake; varying vec4 vUv; varying vec3 vW;${NOISE}
+      fragmentShader: `uniform sampler2D tDiffuse, uWaves; uniform vec3 uDeep, uShallow, uHorizon, uGlow, uSunDir; uniform vec3 uIsland, uHull, uWorld; uniform float uTime, uLight, uWake, uNight, uRain; uniform vec4 uRing; varying vec4 vUv; varying vec3 vW;${NOISE}
         void main(){
           vec2 p = vW.xz, l = p; float t = uTime;
           p = mat2(cos(uWorld.z), sin(uWorld.z), -sin(uWorld.z), cos(uWorld.z)) * p + uWorld.xy; // place on the sea while the boat sails
@@ -67,9 +73,17 @@ export function createSea(u, size) {
           float isl = length((l - uIsland.xy) * vec2(1., 1.15)) - uIsland.z;
           vec3 water = mix(uShallow, uDeep, smoothstep(-.3, 2.4, isl));
           water *= .8 + .6 * max(n.x * .8 + n.z * .6 + .25, 0.);
+          if (uRain > 0.) { // rings of raindrops
+            vec2 rp = p * 2.6, ri = floor(rp), rf = fract(rp) - .5; float rs = hash(ri), ra = fract(t * .9 + rs), rd = length(rf - (vec2(hash(ri + 3.), hash(ri + 9.)) - .5) * .4);
+            float rr = smoothstep(.05, .0, abs(rd - ra * .42)) * (1. - ra) * step(rs, uRain) * calm * smoothstep(22., 6., dist);
+            n = normalize(n + vec3(rf.x, 0., rf.y) * rr * 2.); water += vec3(.10) * rr;
+          }
           vec3 col = mix(water * uLight, mirror, clamp(fres, 0., .92));
           vec3 hv = normalize(eye + uSunDir);
-          col += uGlow * pow(max(dot(n, hv), 0.), 260.) * 1.5;
+          col += uGlow * pow(max(dot(n, hv), 0.), 260.) * 1.5 * (1. - uRain);
+          // glints: small facets that catch the light and fade slowly
+          vec2 gp = p * 7., gi = floor(gp); float gs = hash(gi), gl = smoothstep(.26, .0, length(fract(gp) - .5)) * pow(max(sin(t * (.7 + gs) + gs * 40.), 0.), 6.);
+          col += uGlow * gl * step(.72, gs) * pow(max(dot(n, hv), 0.), 22.) * 1.6 * (1. - uRain) * (1. - uNight * .8) * smoothstep(20., 7., dist);
           // foam: around the hull and on the beach
           vec2 q = mat2(cos(uHull.z), sin(uHull.z), -sin(uHull.z), cos(uHull.z)) * (l - uHull.xy);
           float hull = length(q / vec2(1.72, .78)) - 1.;
@@ -79,8 +93,10 @@ export function createSea(u, size) {
             float zb = l.y - 1.1, arm = .3 + .3 * zb, x = abs(l.x);
             foam += uWake * step(0., zb) * exp(-zb * .22) * (smoothstep(.18 + zb * .06, 0., abs(x - arm)) + .7 * smoothstep(arm, 0., x)) * smoothstep(.3, .72, f);
           }
+          if (uRing.w > 0.) foam += uRing.w * smoothstep(.16, 0., abs(length(l - uRing.xy) - uRing.z)) * smoothstep(.1, .5, f + .25);
           foam += smoothstep(.2, 0., abs(isl + .22 + sin(t * .8 + p.x * 2.) * .07)) * smoothstep(.3, .62, f);
           col = mix(col, vec3(.95, .98, 1.) * (uLight * .8 + .1), clamp(foam, 0., 1.) * .8);
+          col += vec3(.05, .55, .62) * clamp(foam, 0., 1.) * smoothstep(.6, 1., uNight) * .55; // sea sparkle: the foam glows a little at night
           col = mix(col, uHorizon, smoothstep(14., 48., dist));
           gl_FragColor = vec4(col, 1.);
           #include <tonemapping_fragment>
@@ -89,7 +105,7 @@ export function createSea(u, size) {
     }
   });
   const su = sea.material.uniforms;
-  for (const k of ['uTime', 'uDeep', 'uShallow', 'uHorizon', 'uGlow', 'uSunDir', 'uLight', 'uIsland', 'uHull', 'uWorld', 'uWake']) su[k] = u[k];
+  for (const k of ['uTime', 'uDeep', 'uShallow', 'uHorizon', 'uGlow', 'uSunDir', 'uLight', 'uIsland', 'uHull', 'uWorld', 'uWake', 'uNight', 'uRain', 'uRing']) su[k] = u[k];
   su.uWaves.value = T.waveNormals();
   sea.rotation.x = -Math.PI / 2;
   return sea;
@@ -132,7 +148,10 @@ export function createBoat() {
   add(new THREE.CylinderGeometry(0.06, 0.075, 0.15, 10), glow, lantern).castShadow = false;
   add(new THREE.ConeGeometry(0.1, 0.09, 10).translate(0, 0.12, 0), rail, lantern);
   const lamp = new THREE.PointLight('#ffb866', 0, 7, 1.6); lamp.position.set(0.05, 0.1, 0.35); lantern.add(lamp);
-  return { group: boat, wheel, glow, lamp };
+  // the CUMIE flag at the stern
+  const mast = add(new THREE.CylinderGeometry(0.018, 0.026, 1.5, 8), rail); mast.position.set(-L + 0.12, 1.3, 0); const knob = add(new THREE.SphereGeometry(0.04, 10, 8), gold); knob.position.set(-L + 0.12, 2.07, 0);
+  const flag = createFlag(); flag.mesh.position.set(-L + 0.1, 1.83, 0); boat.add(flag.mesh);
+  return { group: boat, wheel, glow, lamp, flag };
 }
 
 /* ---------- Island: baked light on the ground, alpha-cutout palm leaves ---------- */
@@ -173,7 +192,8 @@ export function createIsland(loaded) {
   // beach lamp whose light is baked into the ground
   const ly = groundHeight(LAMP.x, LAMP.z), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, LAMP.h, 6), navy); pole.position.set(LAMP.x, ly + LAMP.h / 2, LAMP.z); isl.add(pole);
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), beacon); bulb.position.set(LAMP.x, ly + LAMP.h, LAMP.z); isl.add(bulb);
-  return { group: isl, ground, crowns, beacon };
+  const beam = createLightBeam(); beam.group.position.set(TOWER.x, base + 1.83, TOWER.z); beam.group.traverse(o => o.layers.set(1)); isl.add(beam.group);
+  return { group: isl, ground, crowns, beacon, beam };
 }
 
 /* ---------- Far mountains: camera projection. One painting is projected from a fixed point onto plain shapes ---------- */
