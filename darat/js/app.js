@@ -17,6 +17,9 @@
     valhalla: 'https://valhalla1.openstreetmap.de',
     // Satellite (2.13.0): EOxCloudless 2016, CC BY 4.0 (same source as the CUMIE Laut map), 10 m per pixel, sharp up to zoom 15.
     sat: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg',
+    // 2.16.0 (js/road.js): places along the route, rain ahead
+    overpass: ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'],
+    met: 'https://api.met.no',
     publicCode: '', // tests only; the app uses the CUMIE account's network key
     relays: null,
     liveEveryMs: 15000
@@ -55,24 +58,7 @@
   var LANG = (function () { var st = mget('settings', null), l = st && st.lang; return CD.lang.has(l) ? l : 'id'; })();
   CD.ui.setLang(LANG);
   var t = CD.ui.t, trH = CD.ui.html, trT = CD.ui.text;
-  (function () { // numbers and times in the app language
-    var DEC = LANG === 'id' || LANG === 'vi' ? ',' : '.', fd = G.fmtDist, fu = G.fmtDur, fa = G.ago, fh = CD.drive.fmtHM;
-    G.fmtDist = function (m) { var x = fd(m); return DEC === '.' ? x.replace(/(\d),(\d)/, '$1.$2') : x; };
-    G.fmtDur = function (sec) {
-      if (sec == null || !isFinite(sec)) return '–';
-      var min = Math.max(1, Math.round(sec / 60)); if (min < 60) return t('{n} mnt', { n: min });
-      var h = Math.floor(min / 60), mm = min % 60;
-      if (h >= 24) { var dd = Math.floor(h / 24), hh = h % 24 + (mm >= 30 ? 1 : 0); if (hh === 24) { dd++; hh = 0; } return hh ? t('{d} hari {h} j', { d: dd, h: hh }) : t('{d} hari', { d: dd }); }
-      return mm ? t('{h} j {m} mnt', { h: h, m: mm }) : t('{h} j', { h: h });
-    };
-    G.ago = function (ms, now) {
-      var sec = Math.max(0, Math.round(((now || Date.now()) - ms) / 1000));
-      if (sec < 45) return t('baru saja'); if (sec < 3600) return t('{n} mnt lalu', { n: Math.round(sec / 60) });
-      if (sec < 86400) return t('{n} jam lalu', { n: Math.round(sec / 3600) }); return t('{n} hari lalu', { n: Math.round(sec / 86400) });
-    };
-    CD.drive.fmtHM = function (min) { var h = Math.floor(min / 60), mm = Math.round(min % 60); return h ? (mm ? t('{h} jam {m} menit', { h: h, m: mm }) : t('{h} jam', { h: h })) : t('{m} menit', { m: mm }); };
-    if (fh && fa && fu) return;
-  })();
+  CD.ui.localize(G, CD.drive); // numbers and times in the app language
   document.documentElement.setAttribute('lang', LANG === 'tl' ? 'fil' : LANG);
   CD.ui.dom(document.body);
   function fcfg() { var c = mget('fleet', null); return c && typeof c === 'object' ? c : {}; }
@@ -99,6 +85,9 @@
   var unreadDM = 0;
   var client = null, myPub = null;
   var place = null, placeMarker = null, route = null, nav = null;
+  /* js/road.js, ready at the end of this file; until then nothing happens there. */
+  function noop() {}
+  var RX = { clearMarks: noop, onPos: noop, rainLine: function () { return ''; }, rainPlan: noop, sharing: noop, speedNow: function () { var l = profile.spdLim != null ? profile.spdLim : 100; return { lim: l, warn: l, road: null }; } };
 
   /* ---------------- map ---------------- */
   maplibregl.setWorkerUrl('vendor/maplibre/maplibre-gl-csp-worker.js');
@@ -169,6 +158,7 @@
     if (r && r.multi) src.setData({ type: 'FeatureCollection', features: r.legs.map(function (l) { return { type: 'Feature', geometry: l.geometry, properties: {} }; }) });
     else src.setData(r ? { type: 'Feature', geometry: r.geometry, properties: {} } : none);
     var sea = map.getSource('route-sea'); if (sea) sea.setData(r && r.multi ? { type: 'Feature', geometry: r.sea, properties: {} } : none);
+    drawStops();
     updateTraffic(true);
   }
   /* ---------------- congestion (estimate, no outside service) ---------------- */
@@ -251,6 +241,7 @@
     if (me.pos.spd == null && prev) { var sp = CD.drive.speedFrom(prev, me.pos, G.dist(prev, me.pos)); if (sp != null) me.pos.spd = sp; }
     if (nav && me.pos.spd != null) mySpeeds.push({ t: Date.now(), v: me.pos.spd });
     if (nav && tripRec) tripRec.add(me.pos);
+    RX.onPos(me.pos);
     driveTick();
     if (!meMarker._map) meMarker.setLngLat([me.pos.lon, me.pos.lat]).addTo(map); else glide(meMarker, [me.pos.lon, me.pos.lat], 900);
     pose(meEl, me.pos.hdg, me.pos.spd != null && me.pos.spd > 2);
@@ -261,15 +252,15 @@
   /* ---------------- speed + driving time ---------------- */
   var drive = CD.drive.create({ speedLimit: profile && profile.spdLim != null ? profile.spdLim : 100, restAfterMin: profile && profile.restMin != null ? profile.restMin : 240 }, get('drive', null));
   function driveTick() {
-    var v = me.pos.spd, b = $('speedo');
+    var v = me.pos.spd, b = $('speedo'), sp = RX.speedNow(); // your own warning speed or the road's limit (2.16.0)
+    drive.set('speedLimit', sp.warn);
     if (v != null && (v >= 3 || nav)) {
       b.hidden = false; $('spdV').textContent = Math.round(v);
-      var lim = profile && profile.spdLim != null ? profile.spdLim : 100;
-      b.classList.toggle('over', lim > 0 && v > lim);
+      b.classList.toggle('over', sp.lim > 0 && v > sp.lim);
       var dm = drive.drivingMin(me.pos.t); $('spdT').textContent = dm >= 1 ? '⏱ ' + CD.drive.fmtHM(dm) : '';
     } else b.hidden = true;
     drive.update({ spd: v, t: me.pos.t }).forEach(function (e) {
-      if (e.type === 'speed') speedWarn(e.limit);
+      if (e.type === 'speed') speedWarn(sp.lim);
       if (e.type === 'speedok') $('spdWarn').hidden = true;
       if (e.type === 'rest') alertCard(t('😴 Anda sudah berkendara <b>{d}</b> tanpa istirahat. Berhentilah di tempat aman (rest area, SPBU) dan istirahat minimal <b>30 menit</b>.', { d: CD.drive.fmtHM(e.min) }), 'rest');
       if (e.type === 'rested') { var a = $('alertCard'); if (a.dataset.kind === 'rest') a.hidden = true; }
@@ -443,6 +434,47 @@
   var rt = { from: ME, to: null }, fromMarker = null, mapPick = null;
   function ptName(x) { return x ? (x.me ? '📍 Posisi saat ini' : x.name) : ''; }
   function ptPos(x) { return x.me ? (me.pos ? { lat: me.pos.lat, lon: me.pos.lon } : null) : { lat: x.lat, lon: x.lon }; }
+  /* Stops on the way (2.16.0). They belong to one destination: with another destination they are gone. */
+  function stops() { return rt.via && rt.viaFor === rt.to && rt.to ? rt.via : []; }
+  function setStops(list) { rt.via = list; rt.viaFor = rt.to; }
+  function addStop(p) {
+    if (!route || !rt.to) return;
+    var c = route.geometry.coordinates, cum = routeCum(), was = stops().slice(), list = was.concat([p]);
+    list.forEach(function (x) { x.s = CD.traffic.project(x, c, cum).s; });
+    changeStops(list.sort(function (a, b) { return a.s - b.s; }), was, t('{x} ditambahkan sebagai tempat singgah.', { x: p.name }));
+  }
+  function changeStops(list, was, msg) {
+    var old = route, wasNav = nav; setStops(list);
+    if (nav) { nav.lastReroute = Date.now(); closeSheet(); toast('Menghitung ulang rute…'); }
+    planRoute(nav || (old && old.noToll)).then(function (r) {
+      if (nav && nav === wasNav && r) { nav.i = 0; nav.said = {}; toast(msg, 3500); navTick(); }
+      else if (!r && route === old && old) { setStops(was); toast('Rute tidak ditemukan atau server rute sedang sibuk. Coba lagi sebentar lagi.', 4000); if (!nav) renderRoute(); }
+      // without navigation the route sheet itself shows the stop
+    });
+  }
+  var stopMarks = [];
+  function drawStops() {
+    stopMarks.forEach(function (m) { m.remove(); }); stopMarks = [];
+    if (route) stops().forEach(function (x) { var el = document.createElement('div'); el.className = 'rpt-mk stop'; el.textContent = x.icon || '📌'; stopMarks.push(new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([x.lon, x.lat]).addTo(map)); });
+  }
+  function stopsLine() {
+    return stops().map(function (x, i) { return '<div class="toll stopl"><span>' + (x.icon || '📌') + ' ' + t('Singgah di {x}', { x: '<b translate="no">' + esc(x.name) + '</b>' }) + '</span><button class="link" data-stop="' + i + '">' + t('Hapus') + '</button></div>'; }).join('');
+  }
+  function wireStops() {
+    Array.prototype.forEach.call(document.querySelectorAll('#sheetBody [data-stop]'), function (b) {
+      b.onclick = function () { var was = stops(); changeStops(was.filter(function (x, i) { return i !== +b.dataset.stop; }), was, t('Tempat singgah dihapus.')); };
+    });
+  }
+  /** While navigating: a stop is done when you stand still next to it or drove past its point on the route. */
+  function checkStops(p) {
+    var v = stops(); if (!v.length || !nav) return;
+    var past = 0; for (var i = 0; i <= nav.i; i++) if (route.steps[i].code === 'stop') past++;
+    var done = Math.max(0, past - (route.stopsDone || 0)); // stops this route has already counted
+    if (!done && G.dist(p, v[0]) < 60 && (p.spd == null || p.spd < 10)) done = 1;
+    if (!done) return;
+    route.stopsDone = (route.stopsDone || 0) + done; setStops(v.slice(done)); drawStops();
+    toast(t('Tiba di tempat singgah: {x}', { x: v[0].name }), 4000); return LG.phrase(LANG, 'stopArrived');
+  }
   function routeTo(dest) { remember(dest); rt.to = dest; return planRoute(); }
   function odHTML() {
     return '';
@@ -587,26 +619,27 @@
     var from = ptPos(rt.from), dest = navPort ? { lat: navPort.lat, lon: navPort.lon } : ptPos(rt.to); dest.name = navPort ? navPort.name : rt.to.me ? t('Posisi saat ini') : rt.to.name;
     if (G.dist(from, dest) < 15) { if (!nav) plannerSheet('Titik awal dan tujuan sama. Pilih titik lain.'); return Promise.resolve(null); }
     if (!nav) plannerSheet(t('Menghitung rute {x}…', { x: t(G.MODES[mode].label).toLowerCase() }));
-    var md = G.MODES[mode], gol = (profile && profile.gol) || 1;
+    var md = G.MODES[mode], gol = (profile && profile.gol) || 1, via = stops();
     function osrm(noToll, alts) {
-      return fetchJSON(G.routeUrl(CFG.osrm, mode, from, dest, { noToll: noToll, alts: alts }), 20000).then(function (j) {
+      return fetchJSON(G.routeUrl(CFG.osrm, mode, from, dest, { noToll: noToll, alts: alts && !via.length, via: via }), 20000).then(function (j) {
         if (!j || j.code !== 'Ok' || !j.routes || !j.routes[0]) throw new Error(j && j.code || 'noroute');
         return j.routes.slice(0, 3).map(function (r, i) { var o = osrmOne(r); if (i) o.alt = true; return o; });
       });
     }
     function osrmOne(r) {
-      var steps = r.legs[0].steps, ferry = false;
+      var steps = [].concat.apply([], r.legs.map(function (l) { return l.steps; })), ferry = false;
         steps.forEach(function (st) {
           st.toll = (st.intersections || []).some(function (x) { return x.classes && x.classes.indexOf('toll') >= 0; });
           if (st.mode === 'ferry') { st.ferry = true; ferry = true; }
           st.text = G.stepText(st); st.code = LG.osrmCode(st); st.exit = (st.maneuver && st.maneuver.exit) || 0;
         });
+        r.legs.slice(0, -1).forEach(function (l, i) { if (l.steps.length) G.markStop(l.steps[l.steps.length - 1], via[i]); });
         return { geometry: r.geometry, distance: r.distance, duration: r.duration * (md.factor || 1), steps: steps, toll: G.tollMetres(steps), hasFerry: ferry, engine: 'osrm' };
     }
     /** One request; with alts it also asks for up to 2 other roads (not while navigating: a reroute takes the best). */
     function one(noToll, alts) {
-      return fetchJSON(G.valhallaUrl(CFG.valhalla, mode, from, dest, { noToll: noToll, avoid: closedReports(), alts: alts ? 2 : 0 }), 25000).then(function (j) {
-        var rs = G.fromValhallaAll(j); if (!rs.length) throw new Error('noroute'); return rs;
+      return fetchJSON(G.valhallaUrl(CFG.valhalla, mode, from, dest, { noToll: noToll, avoid: closedReports(), alts: alts && !via.length ? 2 : 0, via: via }), 25000).then(function (j) {
+        var rs = G.fromValhallaAll(j, via); if (!rs.length) throw new Error('noroute'); return rs;
       }).catch(function () { return osrm(noToll, alts); }).then(function (rs) {
         return rs.map(function (r) {
           r.dest = dest; r.to = navPort ? { lat: navPort.lat, lon: navPort.lon, name: navPort.name } : rt.to; r.from = rt.from; r.noToll = !!noToll; r.tollCost = G.tollCost(r.toll, gol);
@@ -622,7 +655,7 @@
       var all = [].concat.apply([], rs.filter(Boolean)), opts = [];
       all.forEach(function (o) { if (opts.length < 4 && !opts.some(function (k) { return G.sameRoute(o, k) && G.sameRoute(k, o); })) opts.push(o); });
       if (opts.length > 1) { var best = opts[0]; opts = [best].concat(opts.slice(1).sort(function (a, b) { return a.duration - b.duration; })); }
-      if (navPort || !CD.multi.worth(from, dest, opts[0] || null)) return opts;
+      if (navPort || via.length || !CD.multi.worth(from, dest, opts[0] || null)) return opts;
       if (!nav) plannerSheet(t('Mencari rute darat + laut lewat pelabuhan…'));
       var forced = forcePort || (keepChoice && route && route.multi ? route.port : null); forcePort = null;
       return seaTrip(from, dest, gol, forced).then(function (m) {
@@ -641,7 +674,7 @@
       route = opts[0]; route.at = Date.now();
       drawRoute(route);
       if (!nav) renderRoute(); // opens the small route sheet, then fits the whole route above it
-      if (!nav && !navPort && !route.multi) addLearned(no, opts, from, dest, gol);
+      if (!nav && !navPort && !route.multi && !via.length) addLearned(no, opts, from, dest, gol);
 
       return route;
     }).catch(function () {
@@ -723,14 +756,17 @@
     var steps = r.steps.map(function (s) { var tl = s.toll && !s.ferry; return '<li><span>' + (tl ? '🛣️ ' : '') + esc(T(s)) + '</span><span class="d">' + (s.distance ? G.fmtDist(s.distance) : '') + '</span></li>'; }).join('');
     var canNav = r.from && r.from.me && !(r.to && r.to.me);
     openSheet('<h2>' + t('Rute ke {x}', { x: esc(trT(ptName(r.to))) }) + '</h2>' + (r.from && !r.from.me ? '<div class="sub" style="margin:0 0 4px">' + t('dari {x}', { x: esc(r.from.name) }) + '</div>' : '') + alt +
-      '<div class="big">' + G.fmtDur(etaSec(r)) + ' <small>(' + G.fmtDist(r.distance) + ')</small></div>' + (r.multi ? seaShort(r) : learnedLine(r) + reportsLine(r) + trafficLine(r) + tollLine(r)) +
+      '<div class="big">' + G.fmtDur(etaSec(r)) + ' <small>(' + G.fmtDist(r.distance) + ')</small></div>' + (r.multi ? seaShort(r) : stopsLine() + '<div id="rRain">' + RX.rainLine(r) + '</div>' + learnedLine(r) + reportsLine(r) + trafficLine(r) + tollLine(r)) +
 
-      '<div class="row">' + (canNav ? '<button class="btn primary" id="rGo">' + (r.multi ? t('▶ Mulai ke pelabuhan') : '▶ Mulai') + '</button>' : '') + '<button class="btn" id="rBack">Kembali</button><button class="btn more-btn" id="rMore">' + (min ? t('Langkah ▴') : t('Sembunyikan ▾')) + '</button></div>' +
+      '<div class="row">' + (canNav ? '<button class="btn primary" id="rGo">' + (r.multi ? t('▶ Mulai ke pelabuhan') : '▶ Mulai') + '</button>' : '') + (r.multi ? '' : '<button class="btn" id="rAlong">🔎 ' + t('Cari di rute') + '</button>') + '<button class="btn" id="rBack">Kembali</button><button class="btn more-btn" id="rMore">' + (min ? t('Langkah ▴') : t('Sembunyikan ▾')) + '</button></div>' +
       '<div class="more">' + (r.multi ? seaInfo(r) + reportsLine(r) + trafficLine(r) + tollLine(r) : '') + (canNav ? '' : '<p class="note">Navigasi belokan langsung hanya tersedia jika titik awal = posisi saat ini.</p>') +
       '<ol class="steps" translate="no">' + steps + '</ol><p class="note">' + t('Rute dari {e} (FOSSGIS) / OpenStreetMap.', { e: r.engine === 'osrm' ? 'OSRM' : 'Valhalla' }) + ' ' + t('Warna macet (oranye = padat, merah = macet) adalah perkiraan dari kecepatan pengguna CUMIE yang online di jalan yang sama dan dari jam sibuk hari kerja (06.30–09.30, 16.00–19.30), bukan data lalu lintas resmi. Biaya tol hanya perkiraan (rata-rata ±Rp 1.000/km, tarif resmi per ruas bisa berbeda; ubah golongan di profil). Selalu patuhi rambu lalu lintas.') + '</p></div>', 'route', { min: min });
 
     Array.prototype.forEach.call(document.querySelectorAll('#sheetBody .opts button'), function (b) { b.onclick = function () { route = opts[+b.dataset.o]; drawRoute(route); renderRoute(); }; });
     if (canNav) $('rGo').onclick = startNav;
+    if ($('rAlong')) $('rAlong').onclick = RX.openAlong;
+    wireStops();
+    RX.rainPlan(r);
     Array.prototype.forEach.call(document.querySelectorAll('#sheetBody [data-alt]'), function (b) {
       b.onclick = function () { var c = r.alts[+b.dataset.alt]; if (!c) return; forcePort = { a: c.a, b: c.b }; planRoute(); };
     });
@@ -924,13 +960,18 @@
     tripRec = tripShare === false ? null : CD.trips.recorder(); // not asked yet: kept so the first trip can be saved after a Ya
     closeSheet(); document.body.classList.add('navigating'); $('navBanner').hidden = false;
     drawRoute(route); // hides the other route choices
-    setFollow(true); wakeOn(); navTick(); compassUI(); g3Start();
+    RX.onNavStart(); setFollow(true); wakeOn(); navTick(); compassUI(); g3Start();
   }
-  function stopNav() {
-    if (!nav) return; nav = null; planNo++; g3Stop();
+  /** arrived = true at the destination, 'quiet' when another route starts at once; otherwise the driver ended it. */
+  function stopNav(arrived) {
+    if (!nav) return;
+    var dEnd = me.pos && route && route.dest ? G.dist(me.pos, route.dest) : Infinity, close = arrived !== 'quiet' && (arrived === true || dEnd < 1000) && !navPort, toName = destName();
+    nav = null; planNo++; g3Stop();
     var rec = tripRec; tripRec = null; if (rec) tripDone(rec); navPort = null; voice.stop(); wakeOff();
     document.body.classList.remove('navigating'); $('navBanner').hidden = true; $('btnRecenter').hidden = true;
+    if (sheetKind === 'along' || sheetKind === 'share') hideSheet();
     map.easeTo({ pitch: 0, bearing: 0 }); compassUI();
+    RX.onNavStop(arrived === true || dEnd < 200 ? 'arrived' : 'stopped', close, toName);
   }
   /*
    * While navigating, moving or zooming the map by hand stops the camera from following, so the route can be
@@ -941,6 +982,9 @@
   $('btnRecenter').onclick = function () { setFree(false); };
   $('nbOverview').onclick = function () { setFree(true); fitRoute(); };
   $('nbStop').onclick = function () { stopNav(); clearRoute(); clearPlace(); if (fromMarker) fromMarker.remove(); setFollow(false); rt = { from: ME, to: null }; syncOD(); };
+  function destName() { var r = route; return r && r.to ? trT(ptName(r.to)).replace(/^📍 /, '') : ''; }
+  /** Metres and seconds left, and the time of arrival, as shown in the banner. */
+  function etaNow() { return nav && nav.eta ? nav.eta : null; }
   function navTick() {
     if (!nav || !route || !me.pos) return;
     var st = route.steps, p = me.pos;
@@ -949,10 +993,12 @@
       var loc = st[nav.i + 1].maneuver.location;
       if (G.dist(p, { lat: loc[1], lon: loc[0] }) < 25 || passedStep(nav.i + 1, p)) nav.i++; else break;
     }
-    var dest = route.dest;
-    if (G.dist(p, dest) < 30) {
-      if (navPort) { toast(t('⚓ Anda sudah tiba di pelabuhan {a}. Lanjutkan dengan kapal ke {b}. Setelah tiba, cari tujuan Anda lagi.', { a: navPort.name, b: navPort.to }), 9000); voice.say(LG.phrase(LANG, 'arrived')); stopNav(); clearRoute(); return; }
-      toast('🏁 Anda sudah tiba di tujuan'); voice.say(LG.phrase(LANG, 'arrived')); stopNav(); clearRoute(); return;
+    var stopped = checkStops(p), dest = route.dest;
+    var endAt = route.geometry.coordinates[route.geometry.coordinates.length - 1]; // the road can end more than 30 m from the place (a park, a mall): the end of the route counts too
+    var atEnd = G.dist(p, dest) < 30 || (nav.i >= st.length - 2 && G.dist(p, { lat: endAt[1], lon: endAt[0] }) < 30);
+    if (atEnd && (!stops().length || p.spd == null || p.spd < 5)) { // with a stop still open only when standing still: the road to the stop may pass here
+      if (navPort) { toast(t('⚓ Anda sudah tiba di pelabuhan {a}. Lanjutkan dengan kapal ke {b}. Setelah tiba, cari tujuan Anda lagi.', { a: navPort.name, b: navPort.to }), 9000); voice.say(LG.phrase(LANG, 'arrived')); stopNav(true); clearRoute(); return; }
+      toast('🏁 Anda sudah tiba di tujuan'); voice.say(LG.phrase(LANG, 'arrived')); stopNav(true); clearRoute(); return;
     }
     var next = st[Math.min(nav.i + 1, st.length - 1)], nl = next.maneuver.location;
     var dNext = G.dist(p, { lat: nl[1], lon: nl[0] });
@@ -960,11 +1006,13 @@
     $('nbDist').textContent = G.fmtDist(dNext); $('nbText').textContent = T(next);
     updateTraffic();
     var sec = etaSec(route) * Math.min(1, left / Math.max(1, route.distance));
+    nav.eta = { left: left, sec: sec, at: Date.now() + sec * 1000 };
     $('nbLeft').textContent = t('Sisa {d} · {t} · tiba {c}', { d: G.fmtDist(left), t: G.fmtDur(sec), c: hhmm(Date.now() + sec * 1000).replace(':', LANG === 'id' ? '.' : ':') });
     var said = CD.voice.next(nav.said, nav.i + 1, dNext, p.spd || 0, next, st[nav.i + 2], LANG);
     if (nav.intro) { said = nav.intro + ' ' + (said || LG.phrase(LANG, 'follow2')); nav.intro = null; }
     var rs = navReports(p);
-    sayNav([said, rs].filter(Boolean).join('. '));
+    sayNav([stopped, said, rs, nav.later].filter(Boolean).join('. ')); nav.later = null;
+    RX.onNavTick();
     checkClosed();
     trimPassed(p);
     var d3 = g3On(); if (d3 && Date.now() - g3Light > 120000) g3Sky();
@@ -1110,6 +1158,7 @@
   /* ---------------- sheet & modal ---------------- */
   var sheetKind = null;
   function openSheet(html, kind, opts) {
+    if (kind !== 'along') RX.clearMarks();
     var s = $('sheet'); $('sheetBody').innerHTML = trH(html); s.hidden = false; s.classList.toggle('tall', kind === 'chat');
     s.classList.toggle('min', !!(opts && opts.min)); s.style.transform = '';
     if (!(opts && opts.keepScroll)) s.scrollTop = 0;
@@ -1147,7 +1196,9 @@
     zone.addEventListener('mousedown', function (e) { start(e.clientY); function mm(ev) { move(ev.clientY); } function mu() { document.removeEventListener('mousemove', mm); document.removeEventListener('mouseup', mu); end(); } document.addEventListener('mousemove', mm); document.addEventListener('mouseup', mu); });
   })();
   window.addEventListener('resize', function () { var s = $('sheet'); if (!s.hidden) document.documentElement.style.setProperty('--sheet-h', s.offsetHeight + 'px'); });
+  function hideSheet() { $('sheet').hidden = true; document.body.classList.remove('sheet-open'); document.documentElement.style.setProperty('--sheet-h', '0px'); sheetKind = null; RX.clearMarks(); }
   function closeSheet() {
+    if (/^(along|sos|share)$/.test(sheetKind)) { hideSheet(); if (route && !nav) renderRoute(); return; } // opened over the route: back to it
     $('sheet').hidden = true; document.body.classList.remove('sheet-open'); document.documentElement.style.setProperty('--sheet-h', '0px');
     if (sheetKind === 'place') clearPlace();
     if (sheetKind === 'route') routeMin = true;
@@ -1181,6 +1232,8 @@
       '<label class="field"><span>Kendaraan utama (jadi pilihan awal rute & golongan tol)</span><select id="fVeh">' + VEHICLES.map(function (v) { return '<option value="' + v[0] + '"' + (vehOf(pr) === v[0] ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('') + '</select></label>' +
       '<div class="row" style="gap:10px"><label class="field" style="flex:1;margin:0"><span>Peringatan kecepatan di atas</span><select id="fSpd">' + [[80, '80 km/j'], [100, '100 km/j'], [120, '120 km/j'], [0, 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + ((pr.spdLim != null ? pr.spdLim : 100) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<label class="field" style="flex:1;margin:0"><span>Ingatkan istirahat setelah</span><select id="fRest">' + [[120, '2 jam'], [180, '3 jam'], [240, '4 jam (sesuai UU, bawaan)'], [0, 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + ((pr.restMin != null ? pr.restMin : 240) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
+      '<label class="check"><input type="checkbox" id="fRoadLim"' + (pr.roadLim !== false ? ' checked' : '') + '><span>' + t('<b>Ikuti batas kecepatan jalan</b><br>Saat navigasi, peringatan memakai batas jalan itu jika lebih rendah. Belum semua jalan punya data batas; rambu di jalan tetap yang berlaku.') + '</span></label>' +
+      '<label class="check"><input type="checkbox" id="fRain"' + (pr.rain !== false ? ' checked' : '') + '><span>' + t('<b>Perkiraan hujan di rute</b><br>Titik di rute (dibulatkan sekitar 1 km) dikirim ke layanan cuaca MET Norway.') + '</span></label>' +
       '<details class="rules"><summary>' + t('Aturan kecepatan dan istirahat') + '</summary><p class="note">' + t('<b>Aturan batas kecepatan</b> (PP 79/2013 Pasal 23): jalan tol paling tinggi 100 km/j, jalan antarkota 80 km/j, kawasan perkotaan 50 km/j, kawasan permukiman 30 km/j. Ikuti juga rambu di jalan.') + '</p><p class="note">' + t('<b>Aturan istirahat</b> (UU No. 22/2009 tentang LLAJ, Pasal 90 ayat 3): pengemudi kendaraan bermotor umum setelah mengemudi 4 jam berturut-turut <b>wajib beristirahat paling singkat 30 menit</b>. Waktu kerja pengemudi paling lama 8 jam sehari (ayat 2). Aturan ini juga baik diikuti pengendara pribadi karena kantuk dan lelah adalah penyebab umum kecelakaan.') + '</p></details>' +
       '<label class="field"><span>Navigasi 3D (kendaraan, langit, gedung)</span><select id="fG3">' + [['auto', 'Otomatis (mati di HP lambat)'], ['on', 'Nyala'], ['off', 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + (g3Mode() === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<label class="field"><span>Status saya (tampil di samping avatar Anda, di peta darat dan laut)</span>' + nsSelect(typeof c.ns === 'number' ? c.ns : null) + '</label>' +
@@ -1189,21 +1242,21 @@
       '<label class="check"><input type="checkbox" id="fTrip"' + (tripShare === true ? ' checked' : '') + '><span>' + t('<b>Simpan rute perjalanan saya</b><br>Tanpa identitas; 300 m awal dan akhir dipotong. Untuk memperkaya data jalan CUMIE.') + ' <a href="../privacy.html#rute" target="_blank" rel="noopener">' + t('Selengkapnya') + '</a></span></label>' +
       '<div class="row"><button class="btn primary" id="fSave">Simpan</button><button class="btn" id="fCancel">Batal</button></div>' +
       '<hr><div class="row"><a class="btn" href="../#/">⌂ Menu CUMIE</a><a class="btn" href="../#/t/account">Akun</a><button class="btn danger" id="fWipe">Hapus data darat</button></div>' +
-      '<p class="note">' + t('ID perangkat: {id}', { id: '<span translate="no">' + esc(myPub ? FL.shortId(myPub) : '–') + '</span>' }) + '<br>' + t('Peta © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">kontributor OpenStreetMap</a>. Pencarian: Photon (komoot). Rute: Valhalla (FOSSGIS), cadangan OSRM. Posisi: relay Nostr publik, terenkripsi.') + '</p>');
+      '<p class="note">' + t('ID perangkat: {id}', { id: '<span translate="no">' + esc(myPub ? FL.shortId(myPub) : '–') + '</span>' }) + '<br>' + t('Peta © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">kontributor OpenStreetMap</a>. Pencarian: Photon (komoot). Rute: Valhalla (FOSSGIS), cadangan OSRM. Cuaca: <a href="https://api.met.no" target="_blank" rel="noopener">MET Norway</a> (CC BY 4.0). Posisi: relay Nostr publik, terenkripsi.') + '</p>');
     $('fSave').onclick = function () {
       var wasOff = !!fcfg().publicOff, off = $('fOff').checked;
-      profile = { spdLim: +$('fSpd').value, restMin: +$('fRest').value, veh: $('fVeh').value, gol: /^g\d$/.test($('fVeh').value) ? +$('fVeh').value.slice(1) : (pr.gol || 1) };
+      profile = { spdLim: +$('fSpd').value, restMin: +$('fRest').value, roadLim: $('fRoadLim').checked, rain: $('fRain').checked, veh: $('fVeh').value, gol: /^g\d$/.test($('fVeh').value) ? +$('fVeh').value.slice(1) : (pr.gol || 1) };
       var tr = $('fTrip').checked; if (tr !== (tripShare === true)) { tripShare = tr; set('tripShare', tr); if (!tr) CD.trips.clear(localStorage); }
       if ($('fG3').value !== g3Mode()) { mset('settings', Object.assign({}, mget('settings', null) || {}, { graphics3d: $('fG3').value })); set('g3slow', 0); g3Off = false; if (nav) { if (g3Allowed()) g3Start(); else { g3Stop(); navTick(); } } }
       set('profile', profile); setFcfg({ share: $('fShare').checked, shareAsked: true, shareV: SHARE_V, publicOff: off, ns: $('fNs').value === '' ? null : +$('fNs').value }); closeModal();
-      mode = VEH_MODE[profile.veh] || 'car'; set('mode', mode); wireModes(); drive.set('speedLimit', profile.spdLim); $('spdWarn').hidden = true; drive.set('restAfterMin', profile.restMin);
+      mode = VEH_MODE[profile.veh] || 'car'; set('mode', mode); wireModes(); $('spdWarn').hidden = true; drive.set('restAfterMin', profile.restMin);
       if (off && client) { sendBye(); client.stop(); client = null; peers = {}; renderPeers(); netNote('Mode tidak terlihat'); }
       else if (!off && (wasOff || !client)) startLive();
       else sendLive();
     };
     $('fCancel').onclick = closeModal;
     $('fWipe').onclick = function () {
-      if (!confirm(t('Hapus pengaturan CUMIE Darat (kendaraan, peringatan, tampilan peta, riwayat pencarian, Rumah/Kantor) dari HP ini? Akun dan avatar CUMIE tidak terhapus.'))) return;
+      if (!confirm(t('Hapus pengaturan CUMIE Darat (kendaraan, peringatan, tampilan peta, riwayat pencarian, Rumah/Kantor, kontak darurat) dari HP ini? Akun dan avatar CUMIE tidak terhapus.'))) return;
       Object.keys(localStorage).filter(function (k) { return k.indexOf('cd:') === 0; }).forEach(function (k) { localStorage.removeItem(k); });
       CD.trips.clear(localStorage);
       location.reload();
@@ -1401,7 +1454,8 @@
     var who = to && peers[to] ? peers[to].name : '';
     var spd = me.pos && me.pos.spd != null && Date.now() - me.pos.t < 60000 ? me.pos.spd : null; // km/h, for the driving reminder in Chat
     try { sessionStorage.setItem('cumie:chat', JSON.stringify({ to: to || 'group', text: text || '', name: who || '', from: 'darat', spd: spd, at: Date.now() })); } catch (e) {}
-    location.href = '../#/t/fleet';
+    function go() { location.href = '../#/t/fleet'; }
+    if (RX.sharing()) Promise.race([RX.shareEnd('stopped'), new Promise(function (ok) { setTimeout(ok, 3000); })]).then(go); else go(); // the link must not stay open
   }
   function onDM(m) {
     if (m.me || isBlocked(m.peer) || Date.now() - m.at > 10 * 60000) return;
@@ -1411,6 +1465,15 @@
   function badge() { var b = $('chatBadge'); b.hidden = !unreadDM; b.textContent = unreadDM > 99 ? '99+' : unreadDM; }
   $('btnChat').onclick = function () { goChat(unreadDM ? null : 'group'); };
 
+  /* ---------------- on the road (2.16.0, js/road.js) ---------------- */
+  RX = CD.road({
+    $: $, esc: esc, cfg: CFG, map: map, fetchJSON: fetchJSON, toast: toast, get: get, set: set, mget: mget, startGPS: startGPS,
+    route: function () { return route; }, nav: function () { return nav; }, pos: function () { return me.pos; }, mode: function () { return mode; }, profile: function () { return profile || {}; },
+    along: function () { return Math.max(0, mySAlong()); }, onRoute: function () { return nav && !nav.off; }, eta: etaNow, etaSec: etaSec, destName: destName, name: myName,
+    stops: stops, stopsLine: stopsLine, wireStops: wireStops, addStop: addStop, goTo: function (p) { stopNav('quiet'); hideSheet(); rt.from = ME; map.flyTo({ center: [p.lon, p.lat], zoom: 14 }); routeTo(p); },
+    openSheet: openSheet, closeSheet: closeSheet, sheetKind: function () { return sheetKind; }, sheetResized: sheetResized, openModal: openModal, closeModal: closeModal,
+    sayLater: function (x) { if (nav) nav.later = x; }
+  });
   wireModes();
   function topH() { document.documentElement.style.setProperty('--top-h', $('topCard').offsetHeight + 'px'); }
   topH(); window.addEventListener('resize', topH);

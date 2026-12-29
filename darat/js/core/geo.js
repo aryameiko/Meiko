@@ -78,10 +78,11 @@
     bike: { label: 'Sepeda', icon: '🚲', path: 'routed-bike' },
     foot: { label: 'Jalan', icon: '🚶', path: 'routed-foot' }
   };
-  /** opts.noToll → exclude=toll (OSRM car profile class). */
+  /** opts.noToll → exclude=toll (OSRM car profile class). opts.via = stops on the way, in order. */
   function routeUrl(base, mode, a, b, opts) {
     var md = MODES[mode] || MODES.car;
-    return base + '/' + md.path + '/route/v1/driving/' + a.lon.toFixed(6) + ',' + a.lat.toFixed(6) + ';' + b.lon.toFixed(6) + ',' + b.lat.toFixed(6) +
+    var at = [a].concat(opts && opts.via || [], [b]).map(function (p) { return p.lon.toFixed(6) + ',' + p.lat.toFixed(6); }).join(';');
+    return base + '/' + md.path + '/route/v1/driving/' + at +
       '?overview=full&geometries=geojson&steps=true&alternatives=' + (opts && opts.alts ? 'true' : 'false') + (opts && opts.noToll ? '&exclude=toll' : '');
   }
   /** Metres of the route on toll roads, from OSRM intersection classes (each step counted by the class of its first intersection, split evenly). */
@@ -122,14 +123,19 @@
   /* ---------- Valhalla (valhalla1.openstreetmap.de, FOSSGIS) ---------- */
   var COSTING = { car: 'auto', moto: 'motorcycle', bike: 'bicycle', foot: 'pedestrian' };
   /** Valhalla request. Ferries are strongly avoided for every mode; motorcycles avoid tolls and motorways (in Indonesia these are toll roads). */
-  function valhallaUrl(base, mode, a, b, opts) {
-    var c = COSTING[mode] || 'auto', co = { use_ferry: 0 };
-    if (c === 'auto') co.use_tolls = opts && opts.noToll ? 0 : 1;
+  function valhallaCost(mode, noToll) {
+    var c = COSTING[mode] || 'auto', co = { use_ferry: 0 }, out = { costing: c, costing_options: {} };
+    if (c === 'auto') co.use_tolls = noToll ? 0 : 1;
     if (c === 'motorcycle') { co.use_tolls = 0; co.use_highways = 0; }
     if (c === 'bicycle') co.bicycle_type = 'Hybrid';
-    var req = { locations: [{ lat: +a.lat.toFixed(6), lon: +a.lon.toFixed(6) }, { lat: +b.lat.toFixed(6), lon: +b.lon.toFixed(6) }],
-      costing: c, costing_options: {}, directions_options: { units: 'kilometers', language: 'en-US' } };
-    req.costing_options[c] = co;
+    out.costing_options[c] = co;
+    return out;
+  }
+  /** opts.via = stops on the way, in order (2.16.0): Valhalla answers with one leg per stop. */
+  function valhallaUrl(base, mode, a, b, opts) {
+    var vc = valhallaCost(mode, opts && opts.noToll);
+    var req = { locations: [a].concat(opts && opts.via || [], [b]).map(function (p) { return { lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6) }; }),
+      costing: vc.costing, costing_options: vc.costing_options, directions_options: { units: 'kilometers', language: 'en-US' } };
     // Reported road closures (2.9.0): Valhalla avoids the roads at these points.
     // Other roads to the same place (2.13.0), like the grey alternatives in other map apps.
     if (opts && opts.alts) req.alternates = Math.min(3, opts.alts);
@@ -187,17 +193,21 @@
     12: 'uturn', 13: 'uturn', 14: 'sharpL', 15: 'left', 16: 'slightL', 17: 'ramp', 18: 'rampR', 19: 'rampL', 20: 'exitR', 21: 'exitL', 23: 'keepR', 24: 'keepL', 25: 'merge', 37: 'merge', 38: 'merge',
     26: 'roundabout', 27: 'exitRoundabout', 28: 'ferry', 29: 'ferryOff' };
   /** Convert a Valhalla response to the route shape the app uses (the best route only). */
-  function fromValhalla(j) { return fromTrip(j && j.trip); }
+  function fromValhalla(j, via) { return fromTrip(j && j.trip, via); }
   /** The best route and the alternates Valhalla found (2.13.0), best first. */
-  function fromValhallaAll(j) {
-    var out = [], main = fromTrip(j && j.trip); if (!main) return out; out.push(main);
+  function fromValhallaAll(j, via) {
+    var out = [], main = fromTrip(j && j.trip, via); if (!main) return out; out.push(main);
     ((j && j.alternates) || []).forEach(function (a) { var r = fromTrip(a && a.trip); if (r) { r.alt = true; out.push(r); } });
     return out;
   }
-  function fromTrip(trip) {
+  /** An arrival that is only a stop on the way (2.16.0): its own code, so it is not read as the destination. */
+  function markStop(step, via) { step.code = 'stop'; step.name = via && via.name || ''; step.exit = 0; step.text = 'Tempat singgah' + (step.name ? ': ' + step.name : ''); return step; }
+  function fromTrip(trip, via) {
     if (!trip || trip.status !== 0 || !trip.legs || !trip.legs[0]) return null;
-    var leg = trip.legs[0], coords = decodePolyline6(leg.shape), toll = 0, stretches = 0, prev = false, ferry = false;
-    var steps = (leg.maneuvers || []).map(function (m) {
+    var all = [], toll = 0, stretches = 0, prev = false, ferry = false, steps = [];
+    trip.legs.forEach(function (leg, li) {
+    var coords = decodePolyline6(leg.shape);
+    var part = (leg.maneuvers || []).map(function (m) {
       var isFerry = m.type === 28 || m.travel_type === 'ferry' || !!m.ferry; if (isFerry) ferry = true;
       if (m.toll) { toll += m.length * 1000; if (!prev) stretches++; } prev = !!m.toll;
       var loc = coords[Math.min(m.begin_shape_index || 0, coords.length - 1)];
@@ -205,7 +215,10 @@
         code: VCODE[m.type] || 'cont', exit: m.roundabout_exit_count || 0,
         maneuver: { location: loc, vtype: m.type }, text: valhallaText(m) };
     });
-    return { geometry: { type: 'LineString', coordinates: coords }, distance: trip.summary.length * 1000, duration: trip.summary.time, steps: steps,
+    if (li < trip.legs.length - 1 && part.length) markStop(part[part.length - 1], via && via[li]);
+    steps = steps.concat(part); all = all.concat(li ? coords.slice(1) : coords);
+    });
+    return { geometry: { type: 'LineString', coordinates: all }, distance: trip.summary.length * 1000, duration: trip.summary.time, steps: steps,
       toll: { m: toll, stretches: stretches }, hasToll: !!trip.summary.has_toll, hasFerry: !!trip.summary.has_ferry || ferry, engine: 'valhalla' };
   }
   /**
@@ -226,5 +239,5 @@
     return best ? best.name : '';
   }
 
-  return { valhallaUrl: valhallaUrl, decodePolyline6: decodePolyline6, valhallaText: valhallaText, fromValhalla: fromValhalla, fromValhallaAll: fromValhallaAll, sameRoute: sameRoute, viaName: viaName, tollMetres: tollMetres, tollCost: tollCost, rupiah: rupiah, TOLL: TOLL, dist: dist, bearing: bearing, fmtDist: fmtDist, fmtDur: fmtDur, ago: ago, stepText: stepText, MODES: MODES, routeUrl: routeUrl, distToLine: distToLine };
+  return { valhallaCost: valhallaCost, markStop: markStop, valhallaUrl: valhallaUrl, decodePolyline6: decodePolyline6, valhallaText: valhallaText, fromValhalla: fromValhalla, fromValhallaAll: fromValhallaAll, sameRoute: sameRoute, viaName: viaName, tollMetres: tollMetres, tollCost: tollCost, rupiah: rupiah, TOLL: TOLL, dist: dist, bearing: bearing, fmtDist: fmtDist, fmtDur: fmtDur, ago: ago, stepText: stepText, MODES: MODES, routeUrl: routeUrl, distToLine: distToLine };
 });

@@ -1868,21 +1868,13 @@
   "รหัสอุปกรณ์: {id}",
   "设备 ID：{id}"
   ],
-  "Peta © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, data © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">kontributor OpenStreetMap</a>. Pencarian: Photon (komoot). Rute: Valhalla (FOSSGIS), cadangan OSRM. Posisi: relay Nostr publik, terenkripsi.": [
-  "Map © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, data © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap contributors</a>. Search: Photon (komoot). Routes: Valhalla (FOSSGIS), OSRM as backup. Locations: public Nostr relays, encrypted.",
-  "Peta © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, data © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">penyumbang OpenStreetMap</a>. Carian: Photon (komoot). Laluan: Valhalla (FOSSGIS), sandaran OSRM. Lokasi: geganti Nostr awam, disulitkan.",
-  "Mapa © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, data © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">mga kontribyutor ng OpenStreetMap</a>. Paghahanap: Photon (komoot). Ruta: Valhalla (FOSSGIS), OSRM bilang reserba. Lokasyon: pampublikong Nostr relay, naka-encrypt.",
-  "Bản đồ © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, dữ liệu © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">những người đóng góp OpenStreetMap</a>. Tìm kiếm: Photon (komoot). Tuyến đường: Valhalla (FOSSGIS), dự phòng OSRM. Vị trí: relay Nostr công khai, được mã hóa.",
-  "แผนที่ © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a> ข้อมูล © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">ผู้ร่วมพัฒนา OpenStreetMap</a> ค้นหา: Photon (komoot) เส้นทาง: Valhalla (FOSSGIS) สำรองด้วย OSRM ตำแหน่ง: รีเลย์ Nostr สาธารณะ เข้ารหัส",
-  "地图 © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>，数据 © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap 贡献者</a>。搜索：Photon（komoot）。路线：Valhalla（FOSSGIS），备用 OSRM。位置：公共 Nostr 中继，已加密。"
-  ],
-  "Hapus pengaturan CUMIE Darat (kendaraan, peringatan, tampilan peta, riwayat pencarian, Rumah/Kantor) dari HP ini? Akun dan avatar CUMIE tidak terhapus.": [
-  "Clear CUMIE Land settings (vehicle, warnings, map view, search history, Home/Work) from this phone? Your CUMIE account and avatar are kept.",
-  "Padam tetapan CUMIE Darat (kenderaan, amaran, paparan peta, sejarah carian, Rumah/Pejabat) daripada telefon ini? Akaun dan avatar CUMIE tidak dipadam.",
-  "Burahin ang settings ng CUMIE Lupa (sasakyan, babala, view ng mapa, history ng paghahanap, Bahay/Trabaho) sa teleponong ito? Hindi mabubura ang account at avatar mo sa CUMIE.",
-  "Xóa cài đặt CUMIE Đường bộ (phương tiện, cảnh báo, chế độ xem bản đồ, lịch sử tìm kiếm, Nhà/Cơ quan) khỏi điện thoại này? Tài khoản và ảnh đại diện CUMIE vẫn được giữ.",
-  "ล้างการตั้งค่า CUMIE ทางบก (ยานพาหนะ คำเตือน มุมมองแผนที่ ประวัติการค้นหา บ้าน/ที่ทำงาน) จากโทรศัพท์นี้? บัญชีและอวตาร CUMIE จะไม่ถูกลบ",
-  "从此手机清除 CUMIE 陆地设置（交通工具、警告、地图视图、搜索记录、家/公司）？CUMIE 账户和头像不会被删除。"
+  "Hapus pengaturan CUMIE Darat (kendaraan, peringatan, tampilan peta, riwayat pencarian, Rumah/Kantor, kontak darurat) dari HP ini? Akun dan avatar CUMIE tidak terhapus.": [
+  "Clear CUMIE Land settings (vehicle, warnings, map view, search history, Home/Work, emergency contacts) from this phone? Your CUMIE account and avatar are kept.",
+  "Padam tetapan CUMIE Darat (kenderaan, amaran, paparan peta, sejarah carian, Rumah/Pejabat, kenalan kecemasan) daripada telefon ini? Akaun dan avatar CUMIE tidak dipadam.",
+  "Burahin ang settings ng CUMIE Lupa (sasakyan, babala, view ng mapa, history ng paghahanap, Bahay/Trabaho, mga emergency contact) sa teleponong ito? Hindi mabubura ang account at avatar mo sa CUMIE.",
+  "Xóa cài đặt CUMIE Đường bộ (phương tiện, cảnh báo, chế độ xem bản đồ, lịch sử tìm kiếm, Nhà/Cơ quan, liên hệ khẩn cấp) khỏi điện thoại này? Tài khoản và ảnh đại diện CUMIE vẫn được giữ.",
+  "ล้างการตั้งค่า CUMIE ทางบก (ยานพาหนะ คำเตือน มุมมองแผนที่ ประวัติการค้นหา บ้าน/ที่ทำงาน ผู้ติดต่อฉุกเฉิน) จากโทรศัพท์นี้? บัญชีและอวตาร CUMIE จะไม่ถูกลบ",
+  "从此手机清除 CUMIE 陆地设置（交通工具、警告、地图视图、搜索记录、家/公司、紧急联系人）？CUMIE 账户和头像不会被删除。"
   ],
   "CUMIE Darat 🚗": [
   "CUMIE Land 🚗",
@@ -2451,6 +2443,838 @@
   "Bật",
   "เปิด",
   "开启"
+  ],
+  "{x} ditambahkan sebagai tempat singgah.": [
+  "{x} added as a stop.",
+  "{x} ditambah sebagai tempat singgah.",
+  "Idinagdag ang {x} bilang hintuan.",
+  "Đã thêm {x} làm điểm dừng.",
+  "เพิ่ม {x} เป็นจุดแวะแล้ว",
+  "已将 {x} 添加为途经点。"
+  ],
+  "Singgah di {x}": [
+  "Stop at {x}",
+  "Singgah di {x}",
+  "Hihinto sa {x}",
+  "Dừng ở {x}",
+  "แวะที่ {x}",
+  "途经 {x}"
+  ],
+  "Hapus": [
+  "Remove",
+  "Buang",
+  "Alisin",
+  "Xóa",
+  "ลบ",
+  "删除"
+  ],
+  "Tiba di tempat singgah: {x}": [
+  "Arrived at your stop: {x}",
+  "Tiba di tempat singgah: {x}",
+  "Nakarating sa hintuan: {x}",
+  "Đã đến điểm dừng: {x}",
+  "ถึงจุดแวะแล้ว: {x}",
+  "已到达途经点:{x}"
+  ],
+  "Cari di rute": [
+  "Search on route",
+  "Cari di laluan",
+  "Maghanap sa ruta",
+  "Tìm trên tuyến",
+  "ค้นหาบนเส้นทาง",
+  "沿途搜索"
+  ],
+  "Tempat singgah dihapus.": [
+  "Stop removed.",
+  "Tempat singgah dibuang.",
+  "Inalis ang hintuan.",
+  "Đã xóa điểm dừng.",
+  "ลบจุดแวะแล้ว",
+  "已删除途经点。"
+  ],
+  "<b>Ikuti batas kecepatan jalan</b><br>Saat navigasi, peringatan memakai batas jalan itu jika lebih rendah. Belum semua jalan punya data batas; rambu di jalan tetap yang berlaku.": [
+  "<b>Follow the road's speed limit</b><br>During navigation, warnings use the limit of the road when it is lower. Not every road has limit data; the signs on the road always apply.",
+  "<b>Ikut had laju jalan</b><br>Semasa navigasi, amaran menggunakan had jalan itu jika lebih rendah. Belum semua jalan ada data had; papan tanda di jalan tetap terpakai.",
+  "<b>Sundin ang speed limit ng kalsada</b><br>Habang nagna-navigate, ginagamit ng babala ang limit ng kalsada kung mas mababa ito. Hindi lahat ng kalsada ay may datos; ang mga karatula sa kalsada pa rin ang masusunod.",
+  "<b>Theo giới hạn tốc độ của đường</b><br>Khi dẫn đường, cảnh báo dùng giới hạn của con đường nếu thấp hơn. Không phải đường nào cũng có dữ liệu; biển báo trên đường luôn có hiệu lực.",
+  "<b>ใช้ขีดจำกัดความเร็วของถนน</b><br>ระหว่างนำทาง การเตือนจะใช้ขีดจำกัดของถนนนั้นหากต่ำกว่า ไม่ใช่ทุกถนนที่มีข้อมูล ให้ยึดป้ายจราจรจริงเสมอ",
+  "<b>遵循道路限速</b><br>导航时,如果道路限速更低,则按道路限速提醒。并非所有道路都有限速数据;请始终以现场标志为准。"
+  ],
+  "<b>Perkiraan hujan di rute</b><br>Titik di rute (dibulatkan sekitar 1 km) dikirim ke layanan cuaca MET Norway.": [
+  "<b>Rain forecast on the route</b><br>Points on the route (rounded to about 1 km) are sent to the weather service MET Norway.",
+  "<b>Ramalan hujan di laluan</b><br>Titik di laluan (dibundarkan kira-kira 1 km) dihantar ke perkhidmatan cuaca MET Norway.",
+  "<b>Taya ng ulan sa ruta</b><br>Ipinapadala sa serbisyo ng panahon na MET Norway ang mga punto sa ruta (ni-round sa mga 1 km).",
+  "<b>Dự báo mưa trên tuyến</b><br>Các điểm trên tuyến (làm tròn khoảng 1 km) được gửi đến dịch vụ thời tiết MET Norway.",
+  "<b>พยากรณ์ฝนบนเส้นทาง</b><br>จุดบนเส้นทาง (ปัดเศษประมาณ 1 กม.) จะถูกส่งไปยังบริการสภาพอากาศ MET Norway",
+  "<b>沿途降雨预报</b><br>路线上的点(取整到约 1 公里)会发送给天气服务 MET Norway。"
+  ],
+  "Peta © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, data © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">kontributor OpenStreetMap</a>. Pencarian: Photon (komoot). Rute: Valhalla (FOSSGIS), cadangan OSRM. Cuaca: <a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0). Posisi: relay Nostr publik, terenkripsi.": [
+  "Map © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, data © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap contributors</a>. Search: Photon (komoot). Routes: Valhalla (FOSSGIS), OSRM as backup. Weather: <a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0). Locations: public Nostr relays, encrypted.",
+  "Peta © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, data © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">penyumbang OpenStreetMap</a>. Carian: Photon (komoot). Laluan: Valhalla (FOSSGIS), sandaran OSRM. Cuaca: <a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0). Lokasi: geganti Nostr awam, disulitkan.",
+  "Mapa © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, data © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">mga kontribyutor ng OpenStreetMap</a>. Paghahanap: Photon (komoot). Ruta: Valhalla (FOSSGIS), OSRM bilang reserba. Panahon: <a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0). Lokasyon: pampublikong Nostr relay, naka-encrypt.",
+  "Bản đồ © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>, dữ liệu © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">những người đóng góp OpenStreetMap</a>. Tìm kiếm: Photon (komoot). Tuyến đường: Valhalla (FOSSGIS), dự phòng OSRM. Thời tiết: <a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0). Vị trí: relay Nostr công khai, được mã hóa.",
+  "แผนที่ © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a> ข้อมูล © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">ผู้ร่วมพัฒนา OpenStreetMap</a> ค้นหา: Photon (komoot) เส้นทาง: Valhalla (FOSSGIS) สำรองด้วย OSRM สภาพอากาศ: <a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0) ตำแหน่ง: รีเลย์ Nostr สาธารณะ เข้ารหัส",
+  "地图 © <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a>，数据 © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap 贡献者</a>。搜索：Photon（komoot）。路线：Valhalla（FOSSGIS），备用 OSRM。天气：<a href=\"https://api.met.no\" target=\"_blank\" rel=\"noopener\">MET Norway</a> (CC BY 4.0)。位置：公共 Nostr 中继，已加密。"
+  ],
+  "Pilih yang Anda cari. Hanya tempat di depan, dekat rute Anda.": [
+  "Choose what you need. Only places ahead of you, close to your route.",
+  "Pilih yang anda cari. Hanya tempat di hadapan, dekat laluan anda.",
+  "Piliin ang hinahanap mo. Mga lugar lang sa unahan, malapit sa ruta mo.",
+  "Chọn nơi bạn cần. Chỉ các địa điểm phía trước, gần tuyến của bạn.",
+  "เลือกสิ่งที่ต้องการ แสดงเฉพาะสถานที่ข้างหน้าใกล้เส้นทางของคุณ",
+  "选择您要找的地点。仅显示前方、靠近路线的地点。"
+  ],
+  "Cari di sepanjang rute": [
+  "Search along the route",
+  "Cari di sepanjang laluan",
+  "Maghanap sa kahabaan ng ruta",
+  "Tìm dọc tuyến đường",
+  "ค้นหาตลอดเส้นทาง",
+  "沿路线搜索"
+  ],
+  "Tidak ada lagi di depan pada rute ini.": [
+  "Nothing more ahead on this route.",
+  "Tiada lagi di hadapan pada laluan ini.",
+  "Wala nang iba sa unahan ng rutang ito.",
+  "Không còn gì phía trước trên tuyến này.",
+  "ไม่มีเพิ่มเติมข้างหน้าบนเส้นทางนี้",
+  "此路线前方没有更多了。"
+  ],
+  "Mencari {x} di depan…": [
+  "Looking for {x} ahead…",
+  "Mencari {x} di hadapan…",
+  "Naghahanap ng {x} sa unahan…",
+  "Đang tìm {x} phía trước…",
+  "กำลังค้นหา {x} ข้างหน้า…",
+  "正在搜索前方的{x}…"
+  ],
+  "Pencarian gagal. Server peta sedang sibuk atau internet terputus.": [
+  "The search failed. The map server is busy or the internet is down.",
+  "Carian gagal. Pelayan peta sibuk atau internet terputus.",
+  "Hindi natuloy ang paghahanap. Abala ang server ng mapa o walang internet.",
+  "Tìm kiếm không thành công. Máy chủ bản đồ đang bận hoặc mất mạng.",
+  "ค้นหาไม่สำเร็จ เซิร์ฟเวอร์แผนที่ไม่ว่างหรืออินเทอร์เน็ตขาด",
+  "搜索失败。地图服务器繁忙或网络中断。"
+  ],
+  "Coba lagi": [
+  "Try again",
+  "Cuba lagi",
+  "Subukan ulit",
+  "Thử lại",
+  "ลองอีกครั้ง",
+  "重试"
+  ],
+  "menghitung…": [
+  "calculating…",
+  "mengira…",
+  "kinakalkula…",
+  "đang tính…",
+  "กำลังคำนวณ…",
+  "计算中…"
+  ],
+  "tambahan waktu tidak diketahui": [
+  "extra time unknown",
+  "masa tambahan tidak diketahui",
+  "hindi alam ang dagdag na oras",
+  "không rõ thời gian thêm",
+  "ไม่ทราบเวลาที่เพิ่ม",
+  "额外时间未知"
+  ],
+  "tanpa memutar": [
+  "no detour",
+  "tanpa lencongan",
+  "walang liko",
+  "không vòng",
+  "ไม่อ้อม",
+  "无需绕路"
+  ],
+  "Cari lebih jauh": [
+  "Search further",
+  "Cari lebih jauh",
+  "Maghanap pa sa malayo",
+  "Tìm xa hơn",
+  "ค้นหาไกลขึ้น",
+  "搜索更远"
+  ],
+  "{d} lagi": [
+  "in {d}",
+  "{d} lagi",
+  "{d} pa",
+  "còn {d}",
+  "อีก {d}",
+  "还有 {d}"
+  ],
+  "buka 24 jam": [
+  "open 24 hours",
+  "buka 24 jam",
+  "bukas 24 oras",
+  "mở cửa 24 giờ",
+  "เปิด 24 ชั่วโมง",
+  "24 小时营业"
+  ],
+  "Singgah": [
+  "Add stop",
+  "Singgah",
+  "Huminto",
+  "Ghé",
+  "แวะ",
+  "途经"
+  ],
+  "Tidak ditemukan {x} dalam {d} ke depan.": [
+  "No {x} found in the next {d}.",
+  "Tiada {x} dalam {d} di hadapan.",
+  "Walang nakitang {x} sa susunod na {d}.",
+  "Không tìm thấy {x} trong {d} tới.",
+  "ไม่พบ {x} ใน {d} ข้างหน้า",
+  "前方 {d} 内未找到{x}。"
+  ],
+  "Data OpenStreetMap. Jam buka dan nama bisa berbeda di lapangan. Tambahan waktu belum termasuk waktu berhenti.": [
+  "OpenStreetMap data. Opening hours and names can differ in reality. The extra time does not include the time you stop.",
+  "Data OpenStreetMap. Waktu buka dan nama mungkin berbeza di lapangan. Masa tambahan belum termasuk masa berhenti.",
+  "Datos ng OpenStreetMap. Maaaring iba ang oras ng bukas at pangalan sa aktuwal. Hindi kasama sa dagdag na oras ang tagal ng paghinto.",
+  "Dữ liệu OpenStreetMap. Giờ mở cửa và tên có thể khác thực tế. Thời gian thêm chưa gồm thời gian dừng.",
+  "ข้อมูล OpenStreetMap เวลาเปิดและชื่ออาจต่างจากจริง เวลาที่เพิ่มยังไม่รวมเวลาจอดพัก",
+  "数据来自 OpenStreetMap。营业时间和名称可能与实际不同。额外时间不含停留时间。"
+  ],
+  "Paling banyak 3 tempat singgah.": [
+  "At most 3 stops.",
+  "Paling banyak 3 tempat singgah.",
+  "Hanggang 3 hintuan lang.",
+  "Tối đa 3 điểm dừng.",
+  "แวะได้สูงสุด 3 จุด",
+  "最多 3 个途经点。"
+  ],
+  "Perjalanan sedang dibagikan": [
+  "Your trip is being shared",
+  "Perjalanan sedang dikongsi",
+  "Ibinabahagi ang biyahe",
+  "Đang chia sẻ chuyến đi",
+  "กำลังแชร์การเดินทาง",
+  "正在共享行程"
+  ],
+  "Siapa pun yang punya tautan melihat posisi dan perkiraan tiba Anda. Berhenti sendiri saat Anda tiba atau menekan Selesai.": [
+  "Anyone with the link sees your position and arrival time. It stops by itself when you arrive or press Finish.",
+  "Sesiapa yang ada pautan melihat lokasi dan anggaran ketibaan anda. Berhenti sendiri apabila anda tiba atau menekan Selesai.",
+  "Makikita ng sinumang may link ang posisyon at tinatayang dating mo. Kusa itong titigil kapag dumating ka o pinindot ang Tapusin.",
+  "Ai có liên kết đều thấy vị trí và giờ đến dự kiến của bạn. Tự dừng khi bạn đến nơi hoặc bấm Kết thúc.",
+  "ทุกคนที่มีลิงก์จะเห็นตำแหน่งและเวลาถึงโดยประมาณของคุณ จะหยุดเองเมื่อคุณถึงหรือกดเสร็จสิ้น",
+  "任何拥有链接的人都能看到您的位置和预计到达时间。您到达或点击结束后会自动停止。"
+  ],
+  "Kirim tautan lagi": [
+  "Send the link again",
+  "Hantar pautan lagi",
+  "Ipadala ulit ang link",
+  "Gửi lại liên kết",
+  "ส่งลิงก์อีกครั้ง",
+  "再次发送链接"
+  ],
+  "Berhenti berbagi": [
+  "Stop sharing",
+  "Berhenti berkongsi",
+  "Itigil ang pagbabahagi",
+  "Ngừng chia sẻ",
+  "หยุดแชร์",
+  "停止共享"
+  ],
+  "Berbagi perjalanan dihentikan. Tautan tidak menampilkan posisi Anda lagi.": [
+  "Trip sharing stopped. The link no longer shows your position.",
+  "Perkongsian perjalanan dihentikan. Pautan tidak lagi menunjukkan lokasi anda.",
+  "Itinigil ang pagbabahagi ng biyahe. Hindi na ipinapakita ng link ang posisyon mo.",
+  "Đã ngừng chia sẻ chuyến đi. Liên kết không còn hiển thị vị trí của bạn.",
+  "หยุดแชร์การเดินทางแล้ว ลิงก์ไม่แสดงตำแหน่งของคุณอีก",
+  "已停止共享行程。链接不再显示您的位置。"
+  ],
+  "Bagikan perjalanan ini": [
+  "Share this trip",
+  "Kongsi perjalanan ini",
+  "Ibahagi ang biyaheng ito",
+  "Chia sẻ chuyến đi này",
+  "แชร์การเดินทางนี้",
+  "共享此行程"
+  ],
+  "Keluarga membuka tautan di browser, tanpa aplikasi dan tanpa akun. Mereka melihat nama panggilan, posisi, kecepatan, tujuan, dan perkiraan tiba Anda.": [
+  "Family opens the link in a browser, with no app and no account. They see your nickname, position, speed, destination and arrival time.",
+  "Keluarga membuka pautan di pelayar, tanpa aplikasi dan tanpa akaun. Mereka melihat nama panggilan, lokasi, kelajuan, destinasi dan anggaran ketibaan anda.",
+  "Bubuksan ng pamilya ang link sa browser, walang app at walang account. Makikita nila ang palayaw, posisyon, bilis, destinasyon at tinatayang dating mo.",
+  "Gia đình mở liên kết trong trình duyệt, không cần ứng dụng hay tài khoản. Họ thấy biệt danh, vị trí, tốc độ, điểm đến và giờ đến dự kiến của bạn.",
+  "ครอบครัวเปิดลิงก์ในเบราว์เซอร์ได้โดยไม่ต้องมีแอปหรือบัญชี จะเห็นชื่อเล่น ตำแหน่ง ความเร็ว ปลายทาง และเวลาถึงโดยประมาณของคุณ",
+  "家人在浏览器中打开链接即可,无需应用或账号。他们会看到您的昵称、位置、速度、目的地和预计到达时间。"
+  ],
+  "<b>Siapa pun yang mendapat tautan ini bisa melihat posisi Anda</b> sampai Anda tiba atau menekan Selesai (paling lama 12 jam). Kirim hanya ke orang yang Anda percaya. Posisi terkirim selama CUMIE terbuka di layar.": [
+  "<b>Anyone who gets this link can see your position</b> until you arrive or press Finish (12 hours at most). Send it only to people you trust. Your position is sent while CUMIE is open on the screen.",
+  "<b>Sesiapa yang mendapat pautan ini boleh melihat lokasi anda</b> sehingga anda tiba atau menekan Selesai (paling lama 12 jam). Hantar hanya kepada orang yang anda percayai. Lokasi dihantar selagi CUMIE terbuka di skrin.",
+  "<b>Makikita ng sinumang may link na ito ang posisyon mo</b> hanggang dumating ka o pinindot ang Tapusin (hanggang 12 oras). Ipadala lang sa pinagkakatiwalaan mo. Ipinapadala ang posisyon habang bukas ang CUMIE sa screen.",
+  "<b>Ai nhận được liên kết này đều có thể thấy vị trí của bạn</b> cho đến khi bạn đến nơi hoặc bấm Kết thúc (tối đa 12 giờ). Chỉ gửi cho người bạn tin tưởng. Vị trí được gửi khi CUMIE đang mở trên màn hình.",
+  "<b>ทุกคนที่ได้รับลิงก์นี้จะเห็นตำแหน่งของคุณ</b> จนกว่าคุณจะถึงหรือกดเสร็จสิ้น (นานสุด 12 ชั่วโมง) ส่งให้เฉพาะคนที่ไว้ใจ ตำแหน่งจะถูกส่งขณะที่ CUMIE เปิดอยู่บนหน้าจอ",
+  "<b>任何收到此链接的人都能看到您的位置</b>,直到您到达或点击结束(最长 12 小时)。请只发给您信任的人。CUMIE 在屏幕上打开时才会发送位置。"
+  ],
+  "Mulai bagikan": [
+  "Start sharing",
+  "Mula berkongsi",
+  "Simulan ang pagbabahagi",
+  "Bắt đầu chia sẻ",
+  "เริ่มแชร์",
+  "开始共享"
+  ],
+  "{name} sedang dalam perjalanan ke {x}. Perkiraan tiba {c}. Ikuti posisinya:": [
+  "{name} is on the way to {x}. Arriving around {c}. Follow the position:",
+  "{name} sedang dalam perjalanan ke {x}. Anggaran tiba {c}. Ikuti lokasinya:",
+  "Papunta si {name} sa {x}. Tinatayang dating {c}. Sundan ang posisyon:",
+  "{name} đang trên đường đến {x}. Dự kiến đến lúc {c}. Theo dõi vị trí:",
+  "{name} กำลังเดินทางไป {x} คาดว่าถึง {c} ติดตามตำแหน่ง:",
+  "{name} 正在前往 {x}。预计 {c} 到达。查看位置:"
+  ],
+  "Kirim tautan": [
+  "Send the link",
+  "Hantar pautan",
+  "Ipadala ang link",
+  "Gửi liên kết",
+  "ส่งลิงก์",
+  "发送链接"
+  ],
+  "Tautan perjalanan": [
+  "Trip link",
+  "Pautan perjalanan",
+  "Link ng biyahe",
+  "Liên kết chuyến đi",
+  "ลิงก์การเดินทาง",
+  "行程链接"
+  ],
+  "Salin": [
+  "Copy",
+  "Salin",
+  "Kopyahin",
+  "Sao chép",
+  "คัดลอก",
+  "复制"
+  ],
+  "Tautan disalin": [
+  "Link copied",
+  "Pautan disalin",
+  "Nakopya ang link",
+  "Đã sao chép liên kết",
+  "คัดลอกลิงก์แล้ว",
+  "链接已复制"
+  ],
+  "Berbagi perjalanan berhenti setelah 12 jam.": [
+  "Trip sharing stopped after 12 hours.",
+  "Perkongsian perjalanan berhenti selepas 12 jam.",
+  "Tumigil ang pagbabahagi ng biyahe pagkalipas ng 12 oras.",
+  "Chia sẻ chuyến đi đã dừng sau 12 giờ.",
+  "การแชร์การเดินทางหยุดหลังจาก 12 ชั่วโมง",
+  "行程共享已在 12 小时后停止。"
+  ],
+  "Saya {name}. Saya butuh bantuan. Lokasi saya belum diketahui, tolong telepon saya.": [
+  "I am {name}. I need help. My location is not known yet, please call me.",
+  "Saya {name}. Saya perlukan bantuan. Lokasi saya belum diketahui, tolong telefon saya.",
+  "Ako si {name}. Kailangan ko ng tulong. Hindi pa alam ang lokasyon ko, pakitawagan ako.",
+  "Tôi là {name}. Tôi cần giúp đỡ. Chưa xác định được vị trí của tôi, hãy gọi cho tôi.",
+  "ฉันชื่อ {name} ฉันต้องการความช่วยเหลือ ยังไม่ทราบตำแหน่งของฉัน โปรดโทรหาฉัน",
+  "我是 {name}。我需要帮助。目前无法确定我的位置,请给我打电话。"
+  ],
+  "Saya {name}. Saya butuh bantuan. Lokasi saya: {link} (pukul {c})": [
+  "I am {name}. I need help. My location: {link} (at {c})",
+  "Saya {name}. Saya perlukan bantuan. Lokasi saya: {link} (pukul {c})",
+  "Ako si {name}. Kailangan ko ng tulong. Lokasyon ko: {link} (oras {c})",
+  "Tôi là {name}. Tôi cần giúp đỡ. Vị trí của tôi: {link} (lúc {c})",
+  "ฉันชื่อ {name} ฉันต้องการความช่วยเหลือ ตำแหน่งของฉัน: {link} (เวลา {c})",
+  "我是 {name}。我需要帮助。我的位置:{link}({c})"
+  ],
+  "Darurat": [
+  "Emergency",
+  "Kecemasan",
+  "Emergency",
+  "Khẩn cấp",
+  "ฉุกเฉิน",
+  "紧急求助"
+  ],
+  "Nomor darurat": [
+  "Emergency number",
+  "Nombor kecemasan",
+  "Numero ng emergency",
+  "Số khẩn cấp",
+  "หมายเลขฉุกเฉิน",
+  "紧急电话"
+  ],
+  "112 belum aktif di semua kabupaten/kota. Jika tidak tersambung, telepon 110 atau 119.": [
+  "112 does not work in every regency or city yet. If it does not connect, call 110 or 119.",
+  "112 belum aktif di semua daerah. Jika tidak bersambung, telefon 110 atau 119.",
+  "Hindi pa gumagana ang 112 sa lahat ng distrito. Kung hindi kumonekta, tumawag sa 110 o 119.",
+  "112 chưa hoạt động ở mọi địa phương. Nếu không kết nối được, hãy gọi 110 hoặc 119.",
+  "112 ยังใช้ไม่ได้ในทุกอำเภอ หากโทรไม่ติด ให้โทร 110 หรือ 119",
+  "并非所有县市都已开通 112。如果无法接通,请拨打 110 或 119。"
+  ],
+  "Posisi Anda": [
+  "Your position",
+  "Lokasi anda",
+  "Posisyon mo",
+  "Vị trí của bạn",
+  "ตำแหน่งของคุณ",
+  "您的位置"
+  ],
+  "Kirim lokasi saya": [
+  "Send my location",
+  "Hantar lokasi saya",
+  "Ipadala ang lokasyon ko",
+  "Gửi vị trí của tôi",
+  "ส่งตำแหน่งของฉัน",
+  "发送我的位置"
+  ],
+  "Telepon": [
+  "Call",
+  "Telefon",
+  "Tumawag",
+  "Gọi",
+  "โทร",
+  "拨打电话"
+  ],
+  "Kirim ke orang lain": [
+  "Send to someone else",
+  "Hantar kepada orang lain",
+  "Ipadala sa iba",
+  "Gửi cho người khác",
+  "ส่งให้คนอื่น",
+  "发送给其他人"
+  ],
+  "Ubah kontak": [
+  "Edit contacts",
+  "Ubah kenalan",
+  "Baguhin ang mga contact",
+  "Sửa liên hệ",
+  "แก้ไขผู้ติดต่อ",
+  "修改联系人"
+  ],
+  "Tambah kontak darurat": [
+  "Add an emergency contact",
+  "Tambah kenalan kecemasan",
+  "Magdagdag ng emergency contact",
+  "Thêm liên hệ khẩn cấp",
+  "เพิ่มผู้ติดต่อฉุกเฉิน",
+  "添加紧急联系人"
+  ],
+  "Terdekat": [
+  "Nearest",
+  "Terdekat",
+  "Pinakamalapit",
+  "Gần nhất",
+  "ใกล้ที่สุด",
+  "最近的"
+  ],
+  "Mencari rumah sakit, polisi, dan bengkel…": [
+  "Looking for a hospital, police and repair shop…",
+  "Mencari hospital, polis dan bengkel…",
+  "Naghahanap ng ospital, pulis at talyer…",
+  "Đang tìm bệnh viện, công an và tiệm sửa xe…",
+  "กำลังค้นหาโรงพยาบาล ตำรวจ และอู่ซ่อมรถ…",
+  "正在搜索医院、警察局和修车店…"
+  ],
+  "Tidak bisa mencari tempat terdekat sekarang. Telepon dan SMS tetap bisa dipakai.": [
+  "The nearest places cannot be searched right now. Calls and SMS still work.",
+  "Tempat terdekat tidak dapat dicari sekarang. Telefon dan SMS masih boleh digunakan.",
+  "Hindi mahanap ngayon ang pinakamalapit na lugar. Gumagana pa rin ang tawag at SMS.",
+  "Hiện không tìm được nơi gần nhất. Vẫn có thể gọi điện và gửi SMS.",
+  "ขณะนี้ค้นหาสถานที่ใกล้เคียงไม่ได้ แต่ยังโทรและส่ง SMS ได้",
+  "目前无法搜索最近的地点。电话和短信仍可使用。"
+  ],
+  "tidak ditemukan": [
+  "not found",
+  "tidak ditemui",
+  "walang nakita",
+  "không tìm thấy",
+  "ไม่พบ",
+  "未找到"
+  ],
+  "Rute": [
+  "Route",
+  "Laluan",
+  "Ruta",
+  "Tuyến đường",
+  "เส้นทาง",
+  "路线"
+  ],
+  "Jarak garis lurus. Data OpenStreetMap, bisa tidak lengkap.": [
+  "Straight-line distance. OpenStreetMap data, may be incomplete.",
+  "Jarak garis lurus. Data OpenStreetMap, mungkin tidak lengkap.",
+  "Tuwid na distansya. Datos ng OpenStreetMap, maaaring kulang.",
+  "Khoảng cách đường chim bay. Dữ liệu OpenStreetMap, có thể chưa đầy đủ.",
+  "ระยะทางเส้นตรง ข้อมูล OpenStreetMap อาจไม่ครบถ้วน",
+  "直线距离。数据来自 OpenStreetMap,可能不完整。"
+  ],
+  "Kontak darurat": [
+  "Emergency contacts",
+  "Kenalan kecemasan",
+  "Mga emergency contact",
+  "Liên hệ khẩn cấp",
+  "ผู้ติดต่อฉุกเฉิน",
+  "紧急联系人"
+  ],
+  "Paling banyak 3 orang. Hanya disimpan di HP ini.": [
+  "Up to 3 people. Stored only on this phone.",
+  "Paling banyak 3 orang. Hanya disimpan di telefon ini.",
+  "Hanggang 3 tao. Nakaimbak lang sa teleponong ito.",
+  "Tối đa 3 người. Chỉ lưu trên điện thoại này.",
+  "สูงสุด 3 คน เก็บไว้ในโทรศัพท์เครื่องนี้เท่านั้น",
+  "最多 3 人。仅保存在本手机上。"
+  ],
+  "Nama": [
+  "Name",
+  "Nama",
+  "Pangalan",
+  "Tên",
+  "ชื่อ",
+  "姓名"
+  ],
+  "Nomor HP": [
+  "Phone number",
+  "Nombor telefon",
+  "Numero ng telepono",
+  "Số điện thoại",
+  "หมายเลขโทรศัพท์",
+  "手机号码"
+  ],
+  "Nomor HP belum benar. Contoh: 081234567890": [
+  "That phone number is not right. Example: 081234567890",
+  "Nombor telefon belum betul. Contoh: 081234567890",
+  "Mali ang numero ng telepono. Halimbawa: 081234567890",
+  "Số điện thoại chưa đúng. Ví dụ: 081234567890",
+  "หมายเลขโทรศัพท์ไม่ถูกต้อง ตัวอย่าง: 081234567890",
+  "手机号码不正确。例如:081234567890"
+  ],
+  "hujan lebat": [
+  "heavy rain",
+  "hujan lebat",
+  "malakas na ulan",
+  "mưa to",
+  "ฝนตกหนัก",
+  "大雨"
+  ],
+  "hujan": [
+  "rain",
+  "hujan",
+  "ulan",
+  "mưa",
+  "ฝน",
+  "降雨"
+  ],
+  "Perkiraan {x} di sekitar Anda.": [
+  "Forecast: {x} around you.",
+  "Ramalan {x} di sekitar anda.",
+  "Taya: {x} sa paligid mo.",
+  "Dự báo: {x} quanh bạn.",
+  "พยากรณ์: {x} รอบตัวคุณ",
+  "预报:您附近有{x}。"
+  ],
+  "Perkiraan {x} sekitar {d} lagi, kira-kira pukul {c}.": [
+  "Forecast: {x} in about {d}, around {c}.",
+  "Ramalan {x} kira-kira {d} lagi, sekitar pukul {c}.",
+  "Taya: {x} pagkaraan ng mga {d}, bandang {c}.",
+  "Dự báo: {x} sau khoảng {d}, lúc khoảng {c}.",
+  "พยากรณ์: {x} ในอีกประมาณ {d} ราว {c}",
+  "预报:约 {d} 后有{x},大约在 {c}。"
+  ],
+  "Perjalanan selesai": [
+  "Trip finished",
+  "Perjalanan selesai",
+  "Tapos na ang biyahe",
+  "Chuyến đi đã xong",
+  "การเดินทางเสร็จสิ้น",
+  "行程结束"
+  ],
+  "jarak": [
+  "distance",
+  "jarak",
+  "distansya",
+  "quãng đường",
+  "ระยะทาง",
+  "距离"
+  ],
+  "lama perjalanan": [
+  "travel time",
+  "tempoh perjalanan",
+  "tagal ng biyahe",
+  "thời gian đi",
+  "เวลาเดินทาง",
+  "行程时间"
+  ],
+  "rata-rata": [
+  "average",
+  "purata",
+  "karaniwan",
+  "trung bình",
+  "เฉลี่ย",
+  "平均"
+  ],
+  "Membuat gambar…": [
+  "Making the picture…",
+  "Membuat gambar…",
+  "Ginagawa ang larawan…",
+  "Đang tạo ảnh…",
+  "กำลังสร้างภาพ…",
+  "正在生成图片…"
+  ],
+  "Bagikan gambar": [
+  "Share the picture",
+  "Kongsi gambar",
+  "Ibahagi ang larawan",
+  "Chia sẻ ảnh",
+  "แชร์ภาพ",
+  "分享图片"
+  ],
+  "300 m di awal dan akhir perjalanan tidak ditampilkan di gambar, supaya alamat Anda tidak terlihat.": [
+  "The first and last 300 m of the trip are not shown in the picture, so your address stays private.",
+  "300 m di awal dan akhir perjalanan tidak ditunjukkan dalam gambar, supaya alamat anda tidak kelihatan.",
+  "Hindi ipinapakita sa larawan ang 300 m sa simula at dulo ng biyahe, para hindi makita ang address mo.",
+  "300 m đầu và cuối chuyến đi không hiện trong ảnh để không lộ địa chỉ của bạn.",
+  "ภาพจะไม่แสดง 300 ม. แรกและสุดท้ายของการเดินทาง เพื่อไม่ให้เห็นที่อยู่ของคุณ",
+  "图片中不显示行程开头和结尾的 300 米,以免暴露您的地址。"
+  ],
+  "Perjalanan saya bersama CUMIE": [
+  "My trip with CUMIE",
+  "Perjalanan saya bersama CUMIE",
+  "Ang biyahe ko kasama ang CUMIE",
+  "Chuyến đi của tôi cùng CUMIE",
+  "การเดินทางของฉันกับ CUMIE",
+  "我与 CUMIE 的行程"
+  ],
+  "Gambar ringkasan perjalanan": [
+  "Trip summary picture",
+  "Gambar ringkasan perjalanan",
+  "Larawan ng buod ng biyahe",
+  "Ảnh tóm tắt chuyến đi",
+  "ภาพสรุปการเดินทาง",
+  "行程摘要图片"
+  ],
+  "Gambar disimpan. Kirim lewat WhatsApp dari galeri atau folder unduhan.": [
+  "Picture saved. Send it on WhatsApp from your gallery or downloads folder.",
+  "Gambar disimpan. Hantar melalui WhatsApp dari galeri atau folder muat turun.",
+  "Na-save ang larawan. Ipadala sa WhatsApp mula sa gallery o downloads folder.",
+  "Đã lưu ảnh. Gửi qua WhatsApp từ thư viện hoặc thư mục tải xuống.",
+  "บันทึกภาพแล้ว ส่งทาง WhatsApp จากแกลเลอรีหรือโฟลเดอร์ดาวน์โหลด",
+  "图片已保存。可从相册或下载文件夹通过 WhatsApp 发送。"
+  ],
+  "Ikuti perjalanan": [
+  "Follow the trip",
+  "Ikuti perjalanan",
+  "Sundan ang biyahe",
+  "Theo dõi chuyến đi",
+  "ติดตามการเดินทาง",
+  "跟随行程"
+  ],
+  "Tautan tidak lengkap": [
+  "The link is incomplete",
+  "Pautan tidak lengkap",
+  "Kulang ang link",
+  "Liên kết không đầy đủ",
+  "ลิงก์ไม่สมบูรณ์",
+  "链接不完整"
+  ],
+  "Minta pengirim mengirim ulang tautannya.": [
+  "Ask the sender to send the link again.",
+  "Minta penghantar menghantar semula pautan.",
+  "Hilingin sa nagpadala na ipadala ulit ang link.",
+  "Hãy nhờ người gửi gửi lại liên kết.",
+  "ขอให้ผู้ส่งส่งลิงก์อีกครั้ง",
+  "请让发送者重新发送链接。"
+  ],
+  "Perjalanan tidak ditemukan": [
+  "Trip not found",
+  "Perjalanan tidak ditemui",
+  "Hindi nakita ang biyahe",
+  "Không tìm thấy chuyến đi",
+  "ไม่พบการเดินทาง",
+  "未找到行程"
+  ],
+  "Tautan ini sudah berakhir, atau pengirim belum tersambung ke internet. Halaman ini terus mencoba.": [
+  "This link has ended, or the sender is not connected to the internet yet. This page keeps trying.",
+  "Pautan ini sudah tamat, atau penghantar belum bersambung ke internet. Halaman ini terus mencuba.",
+  "Tapos na ang link na ito, o wala pang internet ang nagpadala. Patuloy na sumusubok ang pahinang ito.",
+  "Liên kết này đã hết hạn hoặc người gửi chưa có mạng. Trang này vẫn tiếp tục thử.",
+  "ลิงก์นี้สิ้นสุดแล้ว หรือผู้ส่งยังไม่ได้เชื่อมต่ออินเทอร์เน็ต หน้านี้จะลองต่อไป",
+  "此链接已失效,或发送者尚未连接网络。本页面会继续尝试。"
+  ],
+  "{name} sudah tiba": [
+  "{name} has arrived",
+  "{name} sudah tiba",
+  "Nakarating na si {name}",
+  "{name} đã đến nơi",
+  "{name} ถึงแล้ว",
+  "{name} 已到达"
+  ],
+  "Berbagi perjalanan sudah berakhir": [
+  "Trip sharing has ended",
+  "Perkongsian perjalanan sudah tamat",
+  "Tapos na ang pagbabahagi ng biyahe",
+  "Chia sẻ chuyến đi đã kết thúc",
+  "การแชร์การเดินทางสิ้นสุดแล้ว",
+  "行程共享已结束"
+  ],
+  "Pukul {c}": [
+  "At {c}",
+  "Pukul {c}",
+  "Oras {c}",
+  "Lúc {c}",
+  "เวลา {c}",
+  "时间 {c}"
+  ],
+  "{name} menuju {x}": [
+  "{name} is going to {x}",
+  "{name} menuju ke {x}",
+  "Papunta si {name} sa {x}",
+  "{name} đang đến {x}",
+  "{name} กำลังไป {x}",
+  "{name} 正前往 {x}"
+  ],
+  "{name} sedang dalam perjalanan": [
+  "{name} is on the way",
+  "{name} sedang dalam perjalanan",
+  "Nasa biyahe si {name}",
+  "{name} đang trên đường",
+  "{name} กำลังเดินทาง",
+  "{name} 正在途中"
+  ],
+  "Tiba sekitar {c}": [
+  "Arrives around {c}",
+  "Tiba sekitar {c}",
+  "Darating bandang {c}",
+  "Đến khoảng {c}",
+  "ถึงประมาณ {c}",
+  "约 {c} 到达"
+  ],
+  "sisa {d}": [
+  "{d} left",
+  "baki {d}",
+  "{d} pa",
+  "còn {d}",
+  "เหลือ {d}",
+  "剩余 {d}"
+  ],
+  "Posisi terakhir {ago}. HP pengirim mungkin tidak ada sinyal atau CUMIE sedang ditutup.": [
+  "Last position {ago}. The sender's phone may have no signal, or CUMIE is closed.",
+  "Lokasi terakhir {ago}. Telefon penghantar mungkin tiada isyarat atau CUMIE ditutup.",
+  "Huling posisyon {ago}. Maaaring walang signal ang telepono ng nagpadala o nakasara ang CUMIE.",
+  "Vị trí cuối {ago}. Điện thoại người gửi có thể mất sóng hoặc CUMIE đang đóng.",
+  "ตำแหน่งล่าสุด {ago} โทรศัพท์ผู้ส่งอาจไม่มีสัญญาณหรือปิด CUMIE อยู่",
+  "最后位置 {ago}。发送者的手机可能没有信号,或已关闭 CUMIE。"
+  ],
+  "Diperbarui {ago}": [
+  "Updated {ago}",
+  "Dikemas kini {ago}",
+  "Na-update {ago}",
+  "Cập nhật {ago}",
+  "อัปเดต {ago}",
+  "更新于 {ago}"
+  ],
+  "Rest area": [
+  "Rest area",
+  "Kawasan rehat",
+  "Rest area",
+  "Trạm dừng nghỉ",
+  "จุดพักรถ",
+  "服务区"
+  ],
+  "SPBU": [
+  "Petrol station",
+  "Stesen minyak",
+  "Gasolinahan",
+  "Trạm xăng",
+  "ปั๊มน้ำมัน",
+  "加油站"
+  ],
+  "Tambal ban": [
+  "Tyre repair",
+  "Tampal tayar",
+  "Vulcanizing",
+  "Vá lốp",
+  "ปะยาง",
+  "补胎"
+  ],
+  "Masjid": [
+  "Mosque",
+  "Masjid",
+  "Moske",
+  "Nhà thờ Hồi giáo",
+  "มัสยิด",
+  "清真寺"
+  ],
+  "Tempat makan": [
+  "Food",
+  "Tempat makan",
+  "Kainan",
+  "Quán ăn",
+  "ร้านอาหาร",
+  "餐饮"
+  ],
+  "Rumah sakit": [
+  "Hospital",
+  "Hospital",
+  "Ospital",
+  "Bệnh viện",
+  "โรงพยาบาล",
+  "医院"
+  ],
+  "Kantor polisi": [
+  "Police station",
+  "Balai polis",
+  "Istasyon ng pulis",
+  "Đồn công an",
+  "สถานีตำรวจ",
+  "警察局"
+  ],
+  "Bengkel": [
+  "Repair shop",
+  "Bengkel",
+  "Talyer",
+  "Tiệm sửa xe",
+  "อู่ซ่อมรถ",
+  "修车店"
+  ],
+  "Ambulans": [
+  "Ambulance",
+  "Ambulans",
+  "Ambulansya",
+  "Xe cứu thương",
+  "รถพยาบาล",
+  "救护车"
+  ],
+  "Pemadam": [
+  "Fire brigade",
+  "Bomba",
+  "Bumbero",
+  "Cứu hỏa",
+  "ดับเพลิง",
+  "消防"
+  ],
+  "SAR (Basarnas)": [
+  "Search and rescue (Basarnas)",
+  "SAR (Basarnas)",
+  "Search and rescue (Basarnas)",
+  "Tìm kiếm cứu nạn (Basarnas)",
+  "กู้ภัย (Basarnas)",
+  "搜救 (Basarnas)"
+  ],
+  "Batas kecepatan jalan ini": [
+  "Speed limit of this road",
+  "Had laju jalan ini",
+  "Speed limit ng kalsadang ito",
+  "Giới hạn tốc độ của đường này",
+  "ขีดจำกัดความเร็วของถนนนี้",
+  "此道路限速"
+  ],
+  "Menyambung…": [
+  "Connecting…",
+  "Menyambung…",
+  "Kumokonekta…",
+  "Đang kết nối…",
+  "กำลังเชื่อมต่อ…",
+  "正在连接…"
+  ],
+  "Posisi dari HP orang yang membagikan, bisa terlambat atau tidak tepat. Tautan ini mati sendiri saat perjalanan selesai.": [
+  "The position comes from the phone of the person sharing; it can be late or inaccurate. This link ends by itself when the trip is over.",
+  "Lokasi daripada telefon orang yang berkongsi, mungkin lewat atau tidak tepat. Pautan ini tamat sendiri apabila perjalanan selesai.",
+  "Galing ang posisyon sa telepono ng nagbabahagi; maaaring huli o hindi eksakto. Kusang matatapos ang link na ito kapag tapos na ang biyahe.",
+  "Vị trí lấy từ điện thoại của người chia sẻ, có thể trễ hoặc không chính xác. Liên kết này tự hết hạn khi chuyến đi kết thúc.",
+  "ตำแหน่งมาจากโทรศัพท์ของผู้แชร์ อาจล่าช้าหรือไม่แม่นยำ ลิงก์นี้จะสิ้นสุดเองเมื่อจบการเดินทาง",
+  "位置来自共享者的手机,可能延迟或不准确。行程结束后此链接会自动失效。"
   ]
   };
   if (typeof module === 'object' && module.exports) module.exports = D;

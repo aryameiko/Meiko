@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' https://tiles.openfreemap.org wss:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0B1F3A">
+  <meta name="description" content="Ikuti posisi dan perkiraan tiba seseorang yang membagikan perjalanannya lewat CUMIE.">
+  <title>Ikuti perjalanan · CUMIE</title>
+  <link rel="icon" href="../assets/icons/favicon-64.png" type="image/png">
+  <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
+  <link rel="stylesheet" href="css/app.css?v=2.16.0">
+</head>
+<body>
+  <!-- Public page for the person who got a trip link (2.16.0). No account. Reads only the trip in the link. -->
+  <div id="map" aria-label="Peta"></div>
+  <div class="brandbar"><img src="../assets/icons/logo.webp" alt="">CUMIE</div>
+  <section class="follow" aria-live="polite"><h1 id="fTitle">Menyambung…</h1><div id="fBig" class="big" hidden></div><div id="fSub" class="st"></div><div id="fUpd" class="st"></div>
+    <p class="note">Posisi dari HP orang yang membagikan, bisa terlambat atau tidak tepat. Tautan ini mati sendiri saat perjalanan selesai.</p></section>
+  <script src="vendor/maplibre/maplibre-gl-csp.js"></script>
+  <script src="../js/vendor/nostr-crypto.js"></script>
+  <script src="js/core/geo.js?v=2.16.0"></script>
+  <script src="../js/core/fleet.js?v=2.16.0"></script>
+  <script src="js/core/uilang-dict.js?v=2.16.0"></script>
+  <script src="js/core/uilang.js?v=2.16.0"></script>
+  <script src="js/core/share.js?v=2.16.0"></script>
+  <script src="js/ikuti.js?v=2.16.0"></script>
+</body>
+</html>

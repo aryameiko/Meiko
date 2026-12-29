@@ -89,7 +89,9 @@
     ['Sea marks', '© OpenSeaMap contributors: data ODbL, map tiles CC BY-SA 2.0. Community data, not official.', 'https://www.openseamap.org', 'https://creativecommons.org/licenses/by-sa/2.0/'],
     ['Land map (CUMIE Darat)', 'OpenFreeMap tiles and style; data © OpenStreetMap contributors, ODbL.', 'https://openfreemap.org', 'https://www.openstreetmap.org/copyright'],
     ['Nearby places of worship (Ibadah)', 'OpenStreetMap data (ODbL) via the public Overpass API (overpass-api.de, FOSSGIS; fallback overpass.private.coffee).', 'https://wiki.openstreetmap.org/wiki/Overpass_API', 'https://www.openstreetmap.org/copyright'],
-    ['Place search and routes (CUMIE Darat)', 'Photon by komoot (OpenStreetMap data, ODbL); routes by the FOSSGIS Valhalla and OSRM servers (OpenStreetMap data, ODbL).', 'https://photon.komoot.io', 'https://www.openstreetmap.org/copyright']
+    ['Place search and routes (CUMIE Darat)', 'Photon by komoot (OpenStreetMap data, ODbL); routes by the FOSSGIS Valhalla and OSRM servers (OpenStreetMap data, ODbL).', 'https://photon.komoot.io', 'https://www.openstreetmap.org/copyright'],
+    ['Places along the route, speed limits (CUMIE Darat)', 'OpenStreetMap data (ODbL) via the public Overpass API and the FOSSGIS Valhalla server. May be incomplete; road signs always apply.', 'https://wiki.openstreetmap.org/wiki/Overpass_API', 'https://www.openstreetmap.org/copyright'],
+    ['Rain on the route (CUMIE Darat)', 'Forecast data from MET Norway (The Norwegian Meteorological Institute), CC BY 4.0. Processed by CUMIE.', 'https://api.met.no', 'https://creativecommons.org/licenses/by/4.0/']
   ];
   function rows(list) {
     return '<ul class="list small">' + list.map(function (x) {

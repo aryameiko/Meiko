@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://tiles.maps.eox.at; font-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' https://tiles.openfreemap.org https://tiles.maps.eox.at https://photon.komoot.io https://routing.openstreetmap.de https://valhalla1.openstreetmap.de wss:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://tiles.maps.eox.at; font-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' https://tiles.openfreemap.org https://tiles.maps.eox.at https://photon.komoot.io https://routing.openstreetmap.de https://valhalla1.openstreetmap.de https://overpass-api.de https://overpass.private.coffee https://api.met.no wss:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#0B1F3A">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
   <link rel="apple-touch-icon" sizes="167x167" href="../assets/icons/apple-touch-icon-167.png?v=2.2.1">
   <link rel="apple-touch-icon" sizes="152x152" href="../assets/icons/apple-touch-icon-152.png?v=2.2.1">
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
-  <link rel="stylesheet" href="css/app.css?v=2.15.0">
+  <link rel="stylesheet" href="css/app.css?v=2.16.0">
 </head>
 <body>
   <div id="map" aria-label="Peta"></div>
@@ -54,10 +54,16 @@
     <button id="btnRecenter" class="chip recenter" hidden aria-label="Kembali ke posisi saya">➤ Kembali ke posisi</button>
     <button id="btnLocate" class="fab" aria-label="Lokasi saya">◎</button>
   </div>
+  <div class="lfabs">
+    <button id="btnAlong" class="fab nav-only" aria-label="Cari di sepanjang rute" title="Cari di sepanjang rute">🔎</button>
+    <button id="btnTrip" class="fab nav-only" aria-label="Bagikan perjalanan ini" aria-pressed="false" title="Bagikan perjalanan ini">📤</button>
+    <button id="btnSos" class="fab sos" aria-label="Darurat" title="Darurat">SOS</button>
+  </div>
   <div id="netState" class="net" hidden></div>
-  <div id="speedo" class="speedo" hidden aria-live="off"><b id="spdV">0</b><span>km/j</span><small id="spdT"></small></div>
+  <div id="speedo" class="speedo" hidden aria-live="off"><i id="spdSign" class="spd-sign" hidden aria-label="Batas kecepatan jalan ini"></i><b id="spdV">0</b><span>km/j</span><small id="spdT"></small></div>
  <div id="askCard" class="ask-card" hidden role="dialog" aria-live="assertive"><div id="askText"></div><div class="row"><button id="askYes" class="btn primary big">👍 Masih ada</button><button id="askNo" class="btn big">👎 Sudah tidak ada</button></div></div>
   <button id="spdWarn" class="spd-warn" hidden role="status"></button>
+  <button id="roadNote" class="spd-warn road-note" hidden role="status"></button>
   <div id="alertCard" class="alert-card" hidden role="status"><div id="alertText"></div><button id="alertOk" class="btn">OK</button></div>
 
   <section id="sheet" class="sheet" hidden aria-live="polite">
@@ -71,24 +77,31 @@
 
   <script src="vendor/maplibre/maplibre-gl-csp.js"></script>
   <script src="../js/vendor/nostr-crypto.js"></script>
-  <script src="js/account.js?v=2.15.0"></script>
-  <script src="js/core/geo.js?v=2.15.0"></script>
-  <script src="../js/core/fleet.js?v=2.15.0"></script>
-  <script src="../js/core/avatar.js?v=2.15.0"></script>
-  <script src="js/core/drive.js?v=2.15.0"></script>
-  <script src="js/core/lang.js?v=2.15.0"></script>
-  <script src="js/core/uilang-dict.js?v=2.15.0"></script>
-  <script src="js/core/uilang.js?v=2.15.0"></script>
-  <script src="js/core/reports.js?v=2.15.0"></script>
-  <script src="js/core/voice.js?v=2.15.0"></script>
-  <script src="js/core/traffic.js?v=2.15.0"></script>
-  <script src="js/core/recent.js?v=2.15.0"></script>
-  <script src="js/core/trips.js?v=2.15.0"></script>
-  <script src="js/core/learned.js?v=2.15.0"></script>
-  <script src="../js/data/ports-data.js?v=2.15.0"></script>
-  <script src="../js/data/distance-tables.js?v=2.15.0"></script>
-  <script src="../js/core/seadist.js?v=2.15.0"></script>
-  <script src="js/core/multimodal.js?v=2.15.0"></script>
-  <script src="js/app.js?v=2.15.0"></script>
+  <script src="js/account.js?v=2.16.0"></script>
+  <script src="js/core/geo.js?v=2.16.0"></script>
+  <script src="../js/core/fleet.js?v=2.16.0"></script>
+  <script src="../js/core/avatar.js?v=2.16.0"></script>
+  <script src="js/core/drive.js?v=2.16.0"></script>
+  <script src="js/core/lang.js?v=2.16.0"></script>
+  <script src="js/core/uilang-dict.js?v=2.16.0"></script>
+  <script src="js/core/uilang.js?v=2.16.0"></script>
+  <script src="js/core/reports.js?v=2.16.0"></script>
+  <script src="js/core/voice.js?v=2.16.0"></script>
+  <script src="js/core/traffic.js?v=2.16.0"></script>
+  <script src="js/core/recent.js?v=2.16.0"></script>
+  <script src="js/core/trips.js?v=2.16.0"></script>
+  <script src="js/core/learned.js?v=2.16.0"></script>
+  <script src="js/core/along.js?v=2.16.0"></script>
+  <script src="js/core/share.js?v=2.16.0"></script>
+  <script src="js/core/sos.js?v=2.16.0"></script>
+  <script src="js/core/limits.js?v=2.16.0"></script>
+  <script src="js/core/rain.js?v=2.16.0"></script>
+  <script src="js/core/summary.js?v=2.16.0"></script>
+  <script src="../js/data/ports-data.js?v=2.16.0"></script>
+  <script src="../js/data/distance-tables.js?v=2.16.0"></script>
+  <script src="../js/core/seadist.js?v=2.16.0"></script>
+  <script src="js/core/multimodal.js?v=2.16.0"></script>
+  <script src="js/road.js?v=2.16.0"></script>
+  <script src="js/app.js?v=2.16.0"></script>
 </body>
 </html>
