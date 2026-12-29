@@ -1506,7 +1506,7 @@
   setTimeout(tellCount, 45000); setInterval(tellCount, ON.EVERY_MS);
   function guestCount() {
     $('peopleN').textContent = '–'; if (!window.WebSocket) return;
-    ON.watch({ relays: CFG.relays || FL.DEFAULT_RELAYS, WebSocket: window.WebSocket, verify: function (ev) { return FL.verifyEvent(nc, ev); }, hidden: function () { return document.hidden; }, onCount: function (n) { onlineN = n; $('peopleN').textContent = n == null ? '–' : n; } });
+    ON.watch({ relays: CFG.relays || FL.DEFAULT_RELAYS, WebSocket: window.WebSocket, verify: function (ev) { return FL.verifyEvent(nc, ev); }, hidden: function () { return document.hidden; }, onCount: function (n) { onlineN = n; $('peopleN').textContent = n || '–'; } });
   }
   /** What needs an account, for a guest who taps Chat, people, reports or sharing; and once after the first trip. */
   function inviteSheet(afterTrip) {
