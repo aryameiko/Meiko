@@ -39,7 +39,7 @@ const VIEWS = {
   chat: { pose: 'phone', x: 0.6, y: -0.05, dist: 7.6, up: 1.5 }
 };
 const TIERS = [ // what a slower phone gives up, step by step
-  { dpr: 2, mirror: 1, blur: 1 }, { dpr: 1.5, mirror: 2, blur: 1 }, { dpr: 1.25, mirror: 2, blur: 0 }, { dpr: 1, mirror: 3, blur: 0 }
+  { dpr: 2, mirror: 1, blur: 1, shadow: 1024, gap: 30 }, { dpr: 1.5, mirror: 2, blur: 1, shadow: 1024, gap: 30 }, { dpr: 1.25, mirror: 2, blur: 0, shadow: 512, gap: 30 }, { dpr: 1, mirror: 3, blur: 0, shadow: 512, gap: 40 }
 ];
 
 /** Depth of field: the finished picture is blurred by how far each pixel is from the focus distance. */
@@ -106,7 +106,7 @@ function create(opt = {}) {
   const fill = new THREE.HemisphereLight('#fff', '#2a4a55', 1), rim = new THREE.DirectionalLight('#9fd0ff', 1.1); rim.position.set(3, 3, -5); scene.add(fill, rim);
 
   const post = lens(camera), aim = { x: 0, y: 0 }, cam = { x: 0, y: 0 };
-  let onFrame = null, tier = opt.tier || 0, host = null, playing = false, raf = 0, last = 0, clock = 0, frames = 0, slow = 0, w = 1, h = 1, wide = 0;
+  let onFrame = null, tier = opt.tier || 0, host = null, playing = false, raf = 0, last = 0, clock = 0, frames = 0, slow = 0, saver = false, w = 1, h = 1, wide = 0;
 
   function setHour(hr) {
     const e = Math.sin((hr - 6) / 12 * Math.PI) * 0.95; // height of the sun: 0 at 06:00 and 18:00
@@ -129,6 +129,7 @@ function create(opt = {}) {
     if (!host) return;
     w = Math.max(1, host.clientWidth); h = Math.max(1, host.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, TIERS[tier].dpr)); renderer.setSize(w, h, false);
+    if (sun.shadow.mapSize.x !== TIERS[tier].shadow) { sun.shadow.mapSize.setScalar(TIERS[tier].shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     const p = renderer.getDrawingBufferSize(new THREE.Vector2()); post.rt.setSize(p.x, p.y); post.mat.uniforms.uPx.value.set(1 / p.x, 1 / p.y);
     post.mat.uniforms.uMax.value = TIERS[tier].blur && view !== 'nav' ? Math.min(p.y, 700) * 0.0135 : 0;
     camera.aspect = w / h; wide = Math.min(1, Math.max(0, (camera.aspect - 1.5) / 2)); camera.updateProjectionMatrix();
@@ -175,9 +176,9 @@ function create(opt = {}) {
   }
   function loop(now) {
     raf = requestAnimationFrame(loop);
-    const gap = now - last; if (gap < 30) return; // about 30 pictures a second is enough and saves battery
+    const gap = now - last, want = saver ? 62 : TIERS[tier].gap; if (gap < want) return; // about 30 pictures a second is enough and saves battery (15 when the battery is low)
     last = now; const dt = Math.min(0.1, gap / 1000); clock += dt;
-    if (gap < 500) slow = slow * 0.95 + (gap > 52 ? 0.05 : 0);
+    if (gap < 500) slow = slow * 0.95 + (gap > want + 22 ? 0.05 : 0);
     if (slow > 0.6) { slow = 0; if (tier < TIERS.length - 1) { tier++; resize(); if (opt.onSlow) opt.onSlow(tier); } else { pause(); if (opt.onSlow) opt.onSlow(-1); return; } }
     frame(clock, dt); if (onFrame) onFrame();
   }
@@ -187,7 +188,7 @@ function create(opt = {}) {
   setHour(opt.hour == null ? 12 : opt.hour); setView(opt.view || 'home');
   const ray = new THREE.Raycaster();
   return {
-    canvas, setHour, setView, play, pause, resize,
+    canvas, setSaver(on) { saver = !!on; }, setHour, setView, play, pause, resize,
     ready: () => renderer.compileAsync ? renderer.compileAsync(scene, camera).catch(() => {}) : Promise.resolve(),
     mount(el) { host = el; el.appendChild(canvas); resize(); frame(clock); },
     unmount() { pause(); host = null; canvas.remove(); },

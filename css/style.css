@@ -991,3 +991,12 @@ body.chat-open { overflow: hidden; }
 .conv { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .chat-top .ct-del { margin-left: auto; color: rgba(255,255,255,.8); }
 .ev-name .ev-gloss { flex-basis: 100%; color: var(--muted); font-size: 12.5px; margin-top: -4px; }
+
+/* ---------- Guests (2.17.0, js/guest.js) ---------- */
+.onb-guest { margin: 8px 4px 0; text-align: center; line-height: 1.45; }
+.guest-home { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: inherit; text-decoration: none; }
+.guest-home .tx { flex: 1; min-width: 0; display: grid; gap: 3px; } .guest-home small { color: var(--text-2); }
+.guest-online { font-size: 14px; } .guest-online .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #2fae60; margin-right: 6px; }
+.guest-list { margin: 0; padding-left: 20px; line-height: 1.6; }
+.guest-hello { padding: 8px 8px 8px 12px; } .guest-hello .fp-main > span { font-size: 14px; }
+.greet-words { display: grid; gap: 8px; }

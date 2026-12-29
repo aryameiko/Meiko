@@ -4,10 +4,15 @@
 (function () {
   'use strict';
   var ui = MEIKO.ui, esc = ui.esc, icon = ui.icon;
+  /** CUMIE Darat on this phone: its settings, recent places, home and work, and the saved trip with its map. */
+  MEIKO.wipeDarat = function () {
+    try { Object.keys(localStorage).filter(function (k) { return k.indexOf('cd:') === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+    return 'caches' in window ? caches.delete('cdmap-v1').catch(function () {}) : Promise.resolve();
+  };
   /** Erase every CUMIE trace on this device: storage, Fleet files (IndexedDB) and saved/seen map tiles. */
   function wipeDevice() {
     MEIKO.storage.clearAll(); if (MEIKO.settings && MEIKO.settings.reset) MEIKO.settings.reset();
-    var jobs = [];
+    var jobs = [MEIKO.wipeDarat()];
     try { if (window.indexedDB) jobs.push(new Promise(function (res) { var r = indexedDB.deleteDatabase('meiko-fleet'); r.onsuccess = r.onerror = r.onblocked = function () { res(); }; })); } catch (e) {}
     if ('caches' in window) jobs.push(caches.delete('tiles-saved-v1').catch(function () {}), caches.delete('tiles-seen-v1').catch(function () {}));
     return Promise.all(jobs);
@@ -34,7 +39,11 @@
           var label = c === '??' ? '—' : MEIKO.region.name(c);
           return '<div class="row"><span translate="no">' + (c === '??' ? '' : MEIKO.region.flag(c)) + '</span><span translate="no">' + esc(label) + '</span><b>' + by[c] + '</b><div class="bar"><i style="width:' + Math.max(3, Math.round(by[c] / max * 100)) + '%"></i></div></div>';
         }).join('') + '</div>' +
-        '<div class="small muted">Languages: <span translate="no">' + Object.keys(langs).sort(function (a, b) { return langs[b] - langs[a]; }).map(function (l) { return esc(lname(l)) + ' ' + langs[l]; }).join(' · ') + '</span></div></div>';
+        '<div class="small muted">Languages: <span translate="no">' + Object.keys(langs).sort(function (a, b) { return langs[b] - langs[a]; }).map(function (l) { return esc(lname(l)) + ' ' + langs[l]; }).join(' · ') + '</span></div><div data-guests></div></div>';
+      MEIKO.guest.stats().then(function (g) {
+        var e = ui.$('[data-guests]', box); if (!e) return;
+        e.innerHTML = '<b>Guests (without an account)</b>' + ui.kv([['All guests', String(g.all)], ['Last 24 hours', String(g.day)], ['Last 7 days', String(g.week)], ['Last 30 days', String(g.month)]]);
+      }, function () {}); // refused until the rules for guests/ are published
     }, function (e) { if (e && e.status === 403) MEIKO.storage.set('ownerNo', Date.now()); });
   }
   MEIKO.features.register({
@@ -44,7 +53,7 @@
     render: function (view) {
       var p = MEIKO.auth.profile(), fb = MEIKO.auth.usesFirebase();
       if (!p) {
-        view.innerHTML = ui.pageHead(this) + '<div class="card card-pad form-gap">' + ui.empty('i-pin', 'Not registered', 'Register with your email to use Chat with your nickname.') +
+        view.innerHTML = ui.pageHead(this) + '<div class="card card-pad form-gap">' + ui.empty('i-pin', MEIKO.guest && MEIKO.guest.active() ? 'You are using CUMIE as a guest' : 'Not registered', 'Create a free account to greet people, chat and show yourself on the map.') +
           '<div class="actions"><a class="btn btn-primary" href="#/welcome">Register</a></div></div>';
         return;
       }

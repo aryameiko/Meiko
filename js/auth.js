@@ -223,6 +223,8 @@
       }
       return page('', 0);
     },
+    /** Owner only (the rules decide): a Firestore query over the whole database, e.g. ":runAggregationQuery". */
+    ownerFetch: function (op, body) { return fsFetch(op, { method: 'POST', body: JSON.stringify(body) }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); },
     /** Device IDs banned by the CUMIE team (from config/fleet, refreshed with the network key). */
     banned: function () { var b = MEIKO.storage.get('fleetBanned', null); return b && Array.isArray(b.ids) ? b.ids : []; },
     /**
@@ -266,7 +268,7 @@
       if (!t[0]) throw new Error('signed-out');
       var h = { Authorization: 'Bearer ' + t[0] }; if (t[1]) h['X-Firebase-AppCheck'] = t[1];
       if (opts.body) h['Content-Type'] = 'application/json';
-      return fetch('https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(cfg.projectId) + '/databases/(default)/documents/' + path,
+      return fetch('https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(cfg.projectId) + '/databases/(default)/documents' + (path.charAt(0) === ':' ? '' : '/') + path,
         { method: opts.method, headers: h, body: opts.body, cache: 'no-store', credentials: 'omit' });
     });
   }

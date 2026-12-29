@@ -290,6 +290,18 @@ module.exports = function run(test) {
       .then(function () { assert.ok(a.got.chat.some(function (m) { return m.text === 'halo'; })); a.stop(); b.stop(); });
   });
 
+  tests.push(['2.17.0 greet a guest: only ready words, only that guest can read it, bad notes refused', async function () {
+    var G = require('../js/core/greet.js'), sub = require('crypto').webcrypto.subtle, now = Date.now(), a = require('assert');
+    var guest = nc.randomBytes(32), member = nc.randomBytes(32), other = nc.randomBytes(32), here = G.here(nc, guest, now), g = G.readHere(nc, here, now);
+    a.ok(g && g.num >= 100 && g.num < 1000); a.strictEqual(here.content, ''); a.strictEqual(G.readHere(nc, here, now + 400000), null); a.strictEqual(G.readHere(nc, Object.assign({}, here, { pubkey: 'f'.repeat(64) }), now), null);
+    var ev = await G.hello(nc, sub, member, g.id, 2, 'Budi', now); a.ok(ev.content.indexOf('Budi') < 0);
+    var h = await G.readHello(nc, sub, guest, ev, now); a.strictEqual(h.name, 'Budi'); a.strictEqual(h.g, 2); a.strictEqual(await G.readHello(nc, sub, other, ev, now), null);
+    a.strictEqual(await G.readHello(nc, sub, guest, await G.hello(nc, sub, member, g.id, 99, 'x', now), now), null, 'unknown greeting');
+    a.strictEqual(G.safeName('wa 0812 3456 7890'), ''); a.strictEqual(G.safeName('judi.com'), ''); a.strictEqual(G.safeName('Kapten J. Arya'), 'Kapten J. Arya'); a.strictEqual(G.safeName(''), '');
+    var l = G.add([], h); a.strictEqual(l.length, 1); a.strictEqual(G.add(l, h), null, 'one per 10 minutes'); a.strictEqual(G.add([], h, [h.id]), null, 'blocked');
+    var k = G.key(nc, null, now); a.strictEqual(G.key(nc, k, now + 1000), k); a.notStrictEqual(G.key(nc, k, now + 25 * 3600000).sk, k.sk);
+  }]);
+
   return tests.reduce(function (p, tc) {
     return p.then(function () { return test(tc[0], tc[1]); });
   }, Promise.resolve());

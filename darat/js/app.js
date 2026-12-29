@@ -20,6 +20,10 @@
     // 2.16.0 (js/road.js): places along the route, rain ahead
     overpass: ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'],
     met: 'https://api.met.no',
+    // 2.17.0: spare servers, used only while the first one is down (js/core/servers.js)
+    tilejson: 'https://tiles.openfreemap.org/planet',
+    spareMap: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    nominatim: 'https://nominatim.openstreetmap.org',
     publicCode: '', // tests only; the app uses the CUMIE account's network key
     relays: null,
     liveEveryMs: 15000
@@ -64,7 +68,8 @@
   function fcfg() { var c = mget('fleet', null); return c && typeof c === 'object' ? c : {}; }
   function setFcfg(patch) { mset('fleet', Object.assign(fcfg(), patch)); }
   function myAv() { return AV.normalize(mget('vessel', null)) || { type: 'animal', e: '🦑', h: '#0e7c86', s: '#FFFFFF', a: '#FFFFFF' }; }
-  function myName() { var c = fcfg(), a = window.CUMIE_ACCOUNT; return clean(c.name || (a && a.nickname) || 'Tanpa nama', 40); }
+  var GUEST = !!window.CUMIE_ACCOUNT.guest; // 2.17.0: no account; Chat, people, reports and sharing ask to sign up
+  function myName() { var c = fcfg(), a = window.CUMIE_ACCOUNT; if (GUEST) return t('Tamu'); return clean(c.name || (a && a.nickname) || 'Tanpa nama', 40); }
   function isBlocked(k) { var b = fcfg().blocked; return (Array.isArray(b) && b.indexOf(k) >= 0) || isBanned(k); }
   /** Removed by the CUMIE team after reports (list saved by the main app together with the network key). */
   function isBanned(k) { var b = mget('fleetBanned', null); return !!k && !!b && Array.isArray(b.ids) && b.ids.indexOf(k) >= 0; }
@@ -76,6 +81,18 @@
   function fetchJSON(url, ms) {
     var ctl = typeof AbortController === 'function' ? new AbortController() : null, t = ctl && setTimeout(function () { ctl.abort(); }, ms || 15000);
     return fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) { clearTimeout(t); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+
+  /* ---------------- spare servers and trips without signal (2.17.0) ---------------- */
+  var SV = CD.servers, OF = CD.offline, servers = SV.breaker(), nominatim = SV.polite(function (u) { return fetchJSON(u, 10000); });
+  function noNet() { return navigator.onLine === false; }
+  function photonPlaces(j) { return (j.features || []).map(function (f) { var t = photonText(f); return { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], name: t.title, addr: t.sub }; }).filter(function (x) { return x.name; }); }
+  /** Name and address of a point the person tapped (or of their own position in an emergency). null = nothing known there. */
+  function whatIsAt(p) {
+    return SV.chain(servers, [
+      { name: 'photon', run: function () { return fetchJSON(CFG.photon + '/reverse?lat=' + p.lat.toFixed(6) + '&lon=' + p.lon.toFixed(6) + '&limit=1', 7000).then(photonPlaces); } },
+      { name: 'nominatim', run: function () { return nominatim(SV.reverseUrl(CFG.nominatim, p, LANG)).then(SV.places); } }
+    ]).then(function (l) { return l[0] || null; });
   }
 
   /* ---------------- state ---------------- */
@@ -91,11 +108,12 @@
 
   /* ---------------- map ---------------- */
   maplibregl.setWorkerUrl('vendor/maplibre/maplibre-gl-csp-worker.js');
-  var view = get('view', null);
+  var view = get('view', null), DEV = window.MeikoCore.device;
   var map = new maplibregl.Map({
     container: 'map', style: CFG.style,
     center: view ? [view.lon, view.lat] : [106.8272, -6.1754], zoom: view ? view.z : 11,
-    attributionControl: { compact: true }, maxPitch: 75
+    attributionControl: { compact: true }, maxPitch: 75,
+    pixelRatio: DEV.mine() >= 2 ? Math.min(window.devicePixelRatio || 1, 2) : undefined // weaker phones: fewer pixels, smoother map (2.17.0)
   });
   window.CD.map = map;
   map.on('moveend', function () { var c = map.getCenter(); set('view', { lat: +c.lat.toFixed(5), lon: +c.lng.toFixed(5), z: +map.getZoom().toFixed(2) }); });
@@ -120,7 +138,42 @@
     }
     map.easeTo({ bearing: 0, pitch: 0, duration: 400 });
   };
-  map.on('error', function (e) { if (e && e.error && /style|Failed to fetch|NetworkError/i.test(String(e.error.message))) netNote('Peta belum termuat. Periksa koneksi internet.'); });
+  /*
+   * Spare map (2.17.0): when OpenFreeMap does not answer but the internet works, the plain OpenStreetMap picture map is
+   * shown, and CUMIE goes back to the normal map by itself. Without internet nothing is switched: saved tiles stay.
+   */
+  var spare = false, mapMiss = 0, mapProbe = 0;
+  map.on('error', function (e) {
+    var m = String(e && e.error && e.error.message || ''); if (!/style|Failed to fetch|NetworkError|Load failed|AJAXError/i.test(m)) return;
+    if (!map.isStyleLoaded() && !mapReady) netNote('Peta belum termuat. Periksa koneksi internet.');
+    if (e.sourceId === 'sat') return;
+    if (++mapMiss >= 4 || !mapReady) mapTrouble();
+  });
+  function ping(url, ms) {
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, ms);
+    return fetch(url, { signal: ctl ? ctl.signal : undefined, cache: 'no-store', credentials: 'omit' }).then(function (r) { clearTimeout(tm); if (!r.ok) throw new Error('HTTP ' + r.status); return r; });
+  }
+  /** The normal map: its table of contents and one real tile. "?probe" keeps the saved copies (service worker) out of it. */
+  function pingMap() {
+    var c = map.getCenter();
+    return ping(CFG.tilejson + '?probe=1', 8000).then(function (r) { return r.json(); }).then(function (j) { return ping(SV.tileUrl(j.tiles[0], SV.tileAt(c.lat, c.lng, Math.min(12, Math.round(map.getZoom())))) + '?probe=1', 8000); });
+  }
+  function pingSpare() { var c = map.getCenter(); return ping(SV.tileUrl(CFG.spareMap, SV.tileAt(c.lat, c.lng, Math.min(16, Math.round(map.getZoom())))), 8000); }
+  function mapTrouble() {
+    if (spare || noNet() || Date.now() - mapProbe < 30000) return; mapProbe = Date.now(); mapMiss = 0;
+    pingMap().catch(function () { return pingSpare().then(function () { if (!spare) useSpare(true); }); }).catch(function () {}); // both down: no internet
+  }
+  function useSpare(on) {
+    spare = on; mapMiss = 0; map.setStyle(on ? SV.rasterStyle(CFG.spareMap) : CFG.style, { diff: false });
+    if (on) { netNote('Server peta utama sedang gangguan. Peta cadangan dipakai sementara.'); setTimeout(mapBack, 5 * 60000); }
+  }
+  function mapBack() {
+    if (!spare) return;
+    if (nav || document.visibilityState !== 'visible') { setTimeout(mapBack, 60000); return; } // no change of map while driving
+    pingMap().then(function () { useSpare(false); }, function () { setTimeout(mapBack, 10 * 60000); });
+  }
+  var mapReady = false;
+  setTimeout(function () { if (!mapReady) mapTrouble(); }, 12000);
   function addRouteLayers() {
     if (map.getSource('route')) return;
     // Other route choices (2.13.0): grey lines under the chosen one; a tap on one picks it.
@@ -139,7 +192,11 @@
     map.addLayer({ id: 'route-traffic', type: 'line', source: 'traffic', layout: { 'line-join': 'round', 'line-cap': 'butt' },
       paint: { 'line-color': ['match', ['get', 'lvl'], 2, '#d93025', '#f29900'], 'line-width': 6 } });
   }
-  map.on('load', function () { addRouteLayers(); applySat(); if (route) drawRoute(route); });
+  map.on('style.load', function () {
+    var again = mapReady; mapReady = true;
+    addRouteLayers(); applySat(); if (route) { var s = passedS; drawRoute(route); if (nav && s) { passedS = s; trimTo(s); } }
+    if (again && nav) { document.body.classList.remove('nav3d'); if (g3) g3.stop(); g3 = null; g3Looks = false; g3Start(); } // the 3D layer went with the old map
+  });
   map.on('click', 'route-alt-hit', function (e) {
     var f = e.features && e.features[0]; if (!f || nav || !route || !route.options) return;
     var o = route.options[f.properties.i]; if (!o || o === route) return;
@@ -211,10 +268,7 @@
   function pickPoint(ll) {
     var p = { lat: ll.lat, lon: ll.lng, name: 'Titik yang dipilih', addr: ll.lat.toFixed(5) + ', ' + ll.lng.toFixed(5) };
     showPlace(p, false);
-    fetchJSON(CFG.photon + '/reverse?lat=' + ll.lat.toFixed(6) + '&lon=' + ll.lng.toFixed(6) + '&limit=1', 8000).then(function (j) {
-      var f = j && j.features && j.features[0]; if (!f || place !== p) return;
-      var t = photonText(f); p.name = t.title || p.name; p.addr = t.sub || p.addr; showPlace(p, false);
-    }).catch(function () {});
+    whatIsAt(p).then(function (x) { if (!x || place !== p) return; p.name = x.name; p.addr = x.addr || p.addr; showPlace(p, false); }).catch(function () {});
   }
 
   /* ---------------- my location ---------------- */
@@ -338,26 +392,37 @@
       return '<li role="option" data-i="' + i + '"><div class="t">🔎 ' + esc(r.name) + d + '</div><div class="s">' + esc(r.addr) + '</div></li>';
     }).join('') : ''));
   }
+  function searchMsg(w, s, txt, btn) { showList(quickHTML(w, s) + '<li class="s">' + txt + (btn ? ' <button class="link" data-a="spare">' + btn + '</button>' : '') + '</li>'); }
+  function searchDown(w, s) {
+    if (noNet()) searchMsg(w, s, 'Tidak ada internet. Tempat yang pernah dicari tetap bisa dipilih.');
+    else searchMsg(w, s, 'Server pencarian sedang gangguan.', 'Cari di server cadangan');
+  }
+  function gotPlaces(w, s, list) { if (inputOf(w).value.trim() !== s || field !== w) return; found = list; if (found.length) showResults(); else searchMsg(w, s, 'Tidak ditemukan. Coba kata lain.'); }
   var doSearch = debounce(function () {
     var inp = inputOf(field), s = inp.value.trim(); if (s.length < 3 || s === lastQ) return; lastQ = s;
     var c = map.getCenter(), w = field;
-    fetchJSON(CFG.photon + '/api/?q=' + encodeURIComponent(s) + '&limit=8&lat=' + c.lat.toFixed(4) + '&lon=' + c.lng.toFixed(4), 10000).then(function (j) {
-      if (inputOf(w).value.trim() !== s || field !== w) return;
-      found = (j.features || []).map(function (f) { var t = photonText(f); return { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], name: t.title, addr: t.sub }; })
-        .filter(function (x) { return x.name; });
-      if (found.length) showResults(); else showList(quickHTML(w, s) + '<li class="s">Tidak ditemukan. Coba kata lain.</li>');
-    }).catch(function () { showList(quickHTML(w, s) + '<li class="s">Pencarian gagal. Periksa koneksi internet.</li>'); lastQ = ''; });
+    if (servers.resting('photon')) { searchDown(w, s); lastQ = ''; return; }
+    fetchJSON(CFG.photon + '/api/?q=' + encodeURIComponent(s) + '&limit=8&lat=' + c.lat.toFixed(4) + '&lon=' + c.lng.toFixed(4), 8000).then(function (j) { servers.ok('photon'); gotPlaces(w, s, photonPlaces(j)); })
+      .catch(function () { if (inputOf(w).value.trim() === s && field === w) searchDown(w, s); lastQ = ''; });
   }, 350);
+  /** The spare search never runs while typing (rule of Nominatim): only after Enter or a tap. */
+  function spareSearch() {
+    var w = field, s = inputOf(w).value.trim(), c = map.getCenter(); if (s.length < 3) return;
+    searchMsg(w, s, 'Mencari di server cadangan…');
+    nominatim(SV.searchUrl(CFG.nominatim, s, { lat: c.lat, lon: c.lng }, LANG)).then(function (j) { servers.miss('photon'); servers.miss('photon'); gotPlaces(w, s, SV.places(j)); })
+      .catch(function () { if (inputOf(w).value.trim() === s && field === w) searchMsg(w, s, 'Pencarian gagal. Periksa koneksi internet.'); });
+  }
   [['to', q, 'qClear'], ['from', qFrom, 'qFromClear']].forEach(function (x) {
     var w = x[0], inp = x[1];
     inp.addEventListener('input', function () { field = w; $(x[2]).hidden = !inp.value; found = []; if (inp.value.trim().length < 3) { lastQ = ''; showList(quickHTML(w, inp.value)); } doSearch(); });
     inp.addEventListener('focus', function () { openField(w); });
-    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (found[0] && field === w) choose(0); else { lastQ = ''; doSearch(); } } });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (found[0] && field === w) choose(0); else if (results.querySelector('[data-a="spare"]')) spareSearch(); else { lastQ = ''; doSearch(); } } });
   });
   results.addEventListener('click', function (e) {
     var li = e.target.closest('[data-a],li[data-i]'); if (!li) return;
     if (li.dataset.i != null) return choose(+li.dataset.i);
     var a = li.dataset.a;
+    if (a === 'spare') { e.stopPropagation(); spareSearch(); return; }
     if (a === 'favcancel') { endFav(); results.hidden = true; q.blur(); syncOD(); return; }
     if (a === 'rdel') { e.stopPropagation(); recent = RC.remove(recent, +li.dataset.r); set('recent', recent); openField(field); return; }
     if (a === 'rclear') { if (confirm(t('Hapus semua riwayat pencarian di HP ini?'))) { recent = []; set('recent', recent); toast('Riwayat pencarian dihapus'); } openField(field); return; }
@@ -447,7 +512,7 @@
     var old = route, wasNav = nav; setStops(list);
     if (nav) { nav.lastReroute = Date.now(); closeSheet(); toast('Menghitung ulang rute…'); }
     planRoute(nav || (old && old.noToll)).then(function (r) {
-      if (nav && nav === wasNav && r) { nav.i = 0; nav.said = {}; toast(msg, 3500); navTick(); }
+      if (nav && nav === wasNav && r) { nav.i = 0; nav.said = {}; toast(msg, 3500); keepTrip(); navTick(); }
       else if (!r && route === old && old) { setStops(was); toast('Rute tidak ditemukan atau server rute sedang sibuk. Coba lagi sebentar lagi.', 4000); if (!nav) renderRoute(); }
       // without navigation the route sheet itself shows the stop
     });
@@ -538,10 +603,7 @@
     var which = mapPick, ll = e.lngLat; mapPick = null;
     var pt = { lat: ll.lat, lon: ll.lng, name: ll.lat.toFixed(5) + ', ' + ll.lng.toFixed(5) };
     rt[which] = pt; planRoute();
-    fetchJSON(CFG.photon + '/reverse?lat=' + ll.lat.toFixed(6) + '&lon=' + ll.lng.toFixed(6) + '&limit=1', 8000).then(function (j) {
-      var f = j && j.features && j.features[0]; if (!f || rt[which] !== pt) return;
-      pt.name = photonText(f).title || pt.name; syncOD();
-    }).catch(function () {});
+    whatIsAt(pt).then(function (x) { if (!x || rt[which] !== pt) return; pt.name = x.name; syncOD(); }).catch(function () {});
   });
   /* ---------------- land + sea trips (2.11.0) ---------------- */
   var SEA = null, navPort = null, seaNoRoad = false, forcePort = null;
@@ -638,9 +700,14 @@
     }
     /** One request; with alts it also asks for up to 2 other roads (not while navigating: a reroute takes the best). */
     function one(noToll, alts) {
-      return fetchJSON(G.valhallaUrl(CFG.valhalla, mode, from, dest, { noToll: noToll, avoid: closedReports(), alts: alts && !via.length ? 2 : 0, via: via }), 25000).then(function (j) {
-        var rs = G.fromValhallaAll(j, via); if (!rs.length) throw new Error('noroute'); return rs;
-      }).catch(function () { return osrm(noToll, alts); }).then(function (rs) {
+      return SV.chain(servers, [
+        { name: 'valhalla', run: function () {
+          return fetchJSON(G.valhallaUrl(CFG.valhalla, mode, from, dest, { noToll: noToll, avoid: closedReports(), alts: alts && !via.length ? 2 : 0, via: via }), 15000).then(function (j) {
+            var rs = G.fromValhallaAll(j, via); if (!rs.length) throw new Error('noroute'); return rs;
+          });
+        } },
+        { name: 'osrm', run: function () { return osrm(noToll, alts); } }
+      ]).then(function (rs) {
         return rs.map(function (r) {
           r.dest = dest; r.to = navPort ? { lat: navPort.lat, lon: navPort.lon, name: navPort.name } : rt.to; r.from = rt.from; r.noToll = !!noToll; r.tollCost = G.tollCost(r.toll, gol);
           if (mode === 'moto' && r.toll.m > 200) r.warnToll = true;
@@ -679,11 +746,19 @@
       return route;
     }).catch(function () {
       if (nav || no !== planNo) return null;
+      return savedRoute(dest).then(function (r) {
+        if (nav || no !== planNo) return null;
+        if (!r) return planFailed();
+        route = r; drawRoute(route); renderRoute(); toast('Server rute tidak terjangkau. Rute yang tersimpan di HP dipakai.', 4500); return route;
+      });
+    });
+    function planFailed() {
+      if (noNet()) { plannerSheet('Tidak ada internet, jadi rute baru belum bisa dihitung.<div class="row"><button class="btn" id="rAgain">Coba lagi</button></div>'); $('rAgain').onclick = function () { planRoute(); }; return null; }
       if (seaNoRoad) { plannerSheet(t('Tidak ada jalan darat ke tujuan ini, juga tidak dari pelabuhan terdekat. Tujuan ini mungkin hanya bisa dicapai dengan pesawat atau kapal lokal.')); return null; }
       plannerSheet('Rute tidak ditemukan atau server rute sedang sibuk. Coba lagi sebentar lagi.<div class="row"><button class="btn" id="rAgain">Coba lagi</button></div>');
       $('rAgain').onclick = function () { planRoute(); };
       return null;
-    });
+    }
   }
   /**
    * Roads CUMIE learned from its users' trips (2.15.0, js/core/learned.js). When one could make this trip faster, the
@@ -823,6 +898,7 @@
   $('btnReport').onclick = reportSheet;
   /** Big buttons, one tap: the report goes at your position. */
   function reportSheet() {
+    if (GUEST) { inviteSheet(); return; }
     voice.unlock();
     if (!client) { toast('Belum tersambung ke jaringan CUMIE. Laporan butuh internet.', 4000); return; }
     if (!me.pos || Date.now() - me.pos.t > 60000) { startGPS(); toast('Menunggu lokasi Anda… coba lagi sebentar.'); return; }
@@ -898,7 +974,7 @@
     if (nav) {
       if (Date.now() - nav.lastReroute < 20000) return;
       nav.lastReroute = Date.now(); toast('⛔ Jalan ditutup di depan. Mencari rute lain…', 5000); sayNav(LG.phrase(LANG, 'closedReroute'));
-      planRoute(true).then(function (r) { if (nav && r) { nav.i = 0; nav.said = {}; } });
+      planRoute(true).then(function (r) { if (nav && r) { nav.i = 0; nav.said = {}; keepTrip(); } });
     } else planRoute(true);
   }
 
@@ -960,13 +1036,54 @@
     tripRec = tripShare === false ? null : CD.trips.recorder(); // not asked yet: kept so the first trip can be saved after a Ya
     closeSheet(); document.body.classList.add('navigating'); $('navBanner').hidden = false;
     drawRoute(route); // hides the other route choices
-    RX.onNavStart(); setFollow(true); wakeOn(); navTick(); compassUI(); g3Start();
+    RX.onNavStart(); setFollow(true); wakeOn(); navTick(); compassUI(); g3Start(); keepTrip();
+  }
+  /*
+   * Without signal (2.17.0, js/core/offline.js): the route and a narrow strip of map along it are saved when navigation
+   * starts, so turn-by-turn, voice and map go on in a dead zone, and also after CUMIE was closed on the way.
+   */
+  var trip = null, tripQ = Promise.resolve(), mapNo = 0, offMap = get('offMap', true) !== false;
+  function putTrip() { var v = trip; tripQ = tripQ.then(function () { return OF.saveTrip(v); }).catch(function () {}); }
+  function keepTrip() {
+    if (!nav || !route || route.multi) return;
+    var P = navPort; trip = OF.pack(route, { mode: mode, stops: stops(), port: P ? { lat: P.lat, lon: P.lon, name: P.name, to: P.to } : null }, trip && trip.active ? trip.at : 0); putTrip();
+    var bytes = offMap && !spare ? OF.budget(navigator.connection) : 0, mine = nav, my = ++mapNo, coords = route.geometry.coordinates; if (!bytes) return;
+    setTimeout(function () { // after the first screen of navigation is loaded
+      if (nav !== mine || my !== mapNo) return;
+      OF.saveMap({ coords: coords, styleUrl: CFG.style, dpr: window.devicePixelRatio || 1, bytes: bytes, stopped: function () { return nav !== mine || my !== mapNo; } }).then(function (x) {
+        if (x.all && nav === mine && my === mapNo && !mine.savedSaid) { mine.savedSaid = true; toast('💾 Rute dan peta di sekitarnya tersimpan. Navigasi tetap jalan tanpa sinyal.', 4000); }
+      }).catch(function () {});
+    }, 4000);
+  }
+  function dropTrip() { if (trip && trip.active) { trip = Object.assign({}, trip, { active: false }); putTrip(); } }
+  /** The saved route, when it goes to this same place and starts near you: used when no route server can be reached. */
+  function savedRoute(dest) {
+    if (!rt.from.me || !me.pos) return Promise.resolve(null);
+    return OF.loadTrip().then(function (s) {
+      var r = OF.unpack(s); if (!r || s.port || s.mode !== mode || G.dist(r.dest, dest) > 150 || G.distToLine(me.pos, r.geometry.coordinates) > 300) return null;
+      r.to = rt.to; r.from = ME; setStops([]); return r;
+    });
+  }
+  function resumeTrip(s) {
+    var r = OF.unpack(s); if (!r) return;
+    trip = s; mode = s.mode; set('mode', mode); wireModes(); rt = { from: ME, to: r.to }; r.from = ME; setStops(s.stops || []); navPort = s.port || null;
+    route = r; endpointMarkers(); syncOD(); startNav(); nav.resume = true; navTick();
+  }
+  /** CUMIE was closed while navigating (phone restarted, app cleared from memory): offer to go on, also without internet. */
+  function offerResume() {
+    OF.loadTrip().then(function (s) {
+      if (!OF.resumable(s) || nav || route || rt.to) return; trip = s;
+      openSheet('<h2>' + t('Lanjutkan perjalanan?') + '</h2><div class="sub">' + t('Rute ke {x} masih tersimpan di HP ini.', { x: '<b translate="no">' + esc(trT(s.route.to && s.route.to.name || s.route.dest.name || '')) + '</b>' }) + '</div>' +
+        '<div class="row"><button class="btn primary" id="reGo">▶ ' + t('Lanjutkan') + '</button><button class="btn" id="reNo">' + t('Tidak') + '</button></div>', 'resume');
+      $('reGo').onclick = function () { resumeTrip(s); };
+      $('reNo').onclick = function () { dropTrip(); closeSheet(); };
+    });
   }
   /** arrived = true at the destination, 'quiet' when another route starts at once; otherwise the driver ended it. */
   function stopNav(arrived) {
     if (!nav) return;
     var dEnd = me.pos && route && route.dest ? G.dist(me.pos, route.dest) : Infinity, close = arrived !== 'quiet' && (arrived === true || dEnd < 1000) && !navPort, toName = destName();
-    nav = null; planNo++; g3Stop();
+    nav = null; planNo++; g3Stop(); mapNo++; dropTrip();
     var rec = tripRec; tripRec = null; if (rec) tripDone(rec); navPort = null; voice.stop(); wakeOff();
     document.body.classList.remove('navigating'); $('navBanner').hidden = true; $('btnRecenter').hidden = true;
     if (sheetKind === 'along' || sheetKind === 'share') hideSheet();
@@ -988,6 +1105,7 @@
   function navTick() {
     if (!nav || !route || !me.pos) return;
     var st = route.steps, p = me.pos;
+    if (nav.resume) { nav.resume = false; var at0 = CD.traffic.project(p, route.geometry.coordinates, routeCum()); if (G.distToLine(p, route.geometry.coordinates) < 60) passedS = Math.max(0, at0.s - 5); }
     // advance past maneuvers we have reached
     while (nav.i < st.length - 1) {
       var loc = st[nav.i + 1].maneuver.location;
@@ -1019,13 +1137,25 @@
     // 3D: lower camera and the vehicle in the lower part of the screen, so more of the road ahead is visible
     if (!nav.free) {
       var camTo = { center: [p.lon, p.lat], zoom: 17, pitch: northUp ? 0 : 50, bearing: northUp ? 0 : (p.hdg != null ? p.hdg : map.getBearing()), duration: 600 };
-      if (d3 && !northUp) { camTo.zoom = 17.4; camTo.pitch = NAV3D_PITCH; camTo.offset = [0, Math.round(map.getContainer().clientHeight * 0.17)]; camTo.duration = 950; camTo.easing = function (k) { return k; }; }
+      if (d3 && !northUp) { camTo.zoom = 17.4; camTo.pitch = g3Pitch(); camTo.offset = [0, Math.round(map.getContainer().clientHeight * 0.17)]; camTo.duration = 950; camTo.easing = function (k) { return k; }; }
       map.easeTo(camTo);
     }
     // off route → recalculate (at most every 20 s)
     if (G.distToLine(p, route.geometry.coordinates) > 60) nav.off++; else nav.off = 0;
-    if (nav.off >= 2 && Date.now() - nav.lastReroute > 20000) { nav.lastReroute = Date.now(); nav.off = 0; toast('Menghitung ulang rute…'); sayNav(LG.phrase(LANG, 'reroute')); planRoute(true).then(function (r) { if (nav && r) { nav.i = 0; nav.said = {}; } }); }
+    if (nav.off >= 2 && Date.now() - nav.lastReroute > 20000) { reroute(); }
   }
+
+  /** A new route after leaving the old one. Without signal: said once, the old route stays, and it is tried again quietly. */
+  function reroute() {
+    var mine = nav; nav.lastReroute = Date.now(); nav.off = 0;
+    if (!nav.lost) { if (noNet()) lostNet(); else { toast('Menghitung ulang rute…'); sayNav(LG.phrase(LANG, 'reroute')); } }
+    if (noNet()) return;
+    planRoute(true).then(function (r) {
+      if (nav !== mine || !nav) return;
+      if (r) { if (nav.lost) sayNav(LG.phrase(LANG, 'reroute')); nav.lost = false; nav.i = 0; nav.said = {}; keepTrip(); navTick(); } else if (!nav.lost) lostNet();
+    });
+  }
+  function lostNet() { nav.lost = true; toast('📵 Rute baru belum bisa dihitung. Kembali ke rute di peta; CUMIE mencoba lagi sendiri.', 6000); sayNav(LG.phrase(LANG, 'noNet')); }
 
   /*
    * The road already driven disappears from the map while navigating (2.13.0, asked by Meiko 2026-12-18): the blue
@@ -1044,9 +1174,11 @@
     if (!nav || !route || route.multi) return;
     var c = route.geometry.coordinates, cum = routeCum(), s = CD.traffic.progress(p, c, cum, passedS);
     if (s == null || s < passedS + 5) return;
-    passedS = s;
-    var src = map.getSource('route'); if (!src) return;
-    src.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: CD.traffic.slice(c, cum, passedS, cum[cum.length - 1]) }, properties: {} });
+    passedS = s; trimTo(s);
+  }
+  function trimTo(s) {
+    var c = route.geometry.coordinates, cum = routeCum(), src = map.getSource('route'); if (!src || route.multi) return;
+    src.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: CD.traffic.slice(c, cum, s, cum[cum.length - 1]) }, properties: {} });
   }
 
   /* ---------------- trips that enrich CUMIE road data (2.13.0, only with a Ya; js/core/trips.js) ---------------- */
@@ -1054,6 +1186,7 @@
   function tripDone(rec) {
     var trip = CD.trips.finish(rec.points(), mode);
     if (!trip) return;
+    if (GUEST) { if (!get('guestAsked', false)) { set('guestAsked', true); setTimeout(function () { if (!nav && $('modal').hidden) inviteSheet(true); }, 2500); } return; } // once, after the first real trip
     if (tripShare === true) CD.trips.enqueue(localStorage, trip);
     else if (tripShare == null) setTimeout(function () { askTrip(trip); }, 1500);
   }
@@ -1074,12 +1207,15 @@
    * (graphics3d: auto | on | off). Without it, or on a slow phone, navigation looks as before.
    */
   var g3 = null, g3Load = null, g3Opacity = {}, g3Off = false, g3Looks = false, g3Light = 0, NAV3D_PITCH = 73, NAV3D_FOV = 50, MAP_FOV = 36.87;
+  /* 2.17.0: starts at the level this phone's graphics chip can carry; measured on the road it only gets lighter. */
+  function g3Tier() { return Math.min(2, DEV.start(g3Mode() === 'on' ? 0 : DEV.mine(), get('g3tier', null))); }
+  function g3Pitch() { return [NAV3D_PITCH, 68, 60][g3Tier()]; } // a flatter view loads fewer map tiles
   function g3Mode() { var st = mget('settings', null); var m = st && st.graphics3d; return m === 'on' || m === 'off' ? m : 'auto'; }
   function g3Allowed() {
     if (g3Off || g3Mode() === 'off' || !window.WebGL2RenderingContext) return false;
     if (g3Mode() === 'on') return true;
     var net = navigator.connection || {};
-    return !net.saveData && !(navigator.deviceMemory && navigator.deviceMemory < 3) && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) && Date.now() > get('g3slow', 0);
+    return !net.saveData && !(navigator.deviceMemory && navigator.deviceMemory < 2) && DEV.mine() >= 0 && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) && Date.now() > get('g3slow', 0);
   }
   function g3On() { return !!(g3 && nav && document.body.classList.contains('nav3d')); }
   function g3Kind() { var v = vehOf(profile); return mode === 'car' ? (/^g[2-5]$/.test(v) ? 'truck' : 'car') : mode === 'moto' || mode === 'bike' || mode === 'foot' ? mode : 'car'; }
@@ -1087,15 +1223,17 @@
     if (!nav || !g3Allowed()) return;
     if (!g3Load) g3Load = new Promise(function (ok, fail) {
       if (window.CumieScene) return ok();
-      var el = document.createElement('script'); el.src = '../js/scene3d.js?v=2.14.0'; el.onload = ok; el.onerror = function () { el.remove(); fail(new Error('scene3d.js')); }; document.head.appendChild(el);
+      var el = document.createElement('script'); el.src = '../js/scene3d.js?v=2.17.0'; el.onload = ok; el.onerror = function () { el.remove(); fail(new Error('scene3d.js')); }; document.head.appendChild(el);
     });
     g3Load.then(function () {
       if (!nav || !map.isStyleLoaded || !map.getStyle()) return;
-      if (!g3) g3 = window.CumieScene.drive(map, { onSlow: function () { if (g3Mode() === 'auto') { set('g3slow', Date.now() + 7 * 86400000); g3Off = true; g3Stop(); if (nav) navTick(); } } });
+      if (!g3) g3 = window.CumieScene.drive(map, { tier: g3Tier(), onSlow: function (lv) { if (lv >= 0) { set('g3tier', { tier: lv, at: Date.now() }); return; } if (g3Mode() === 'auto') { set('g3slow', Date.now() + 7 * 86400000); g3Off = true; g3Stop(); if (nav) navTick(); } } });
+      g3.setSaver(g3Low);
       if (!map.getLayer('cumie-3d')) map.addLayer(g3.layer);
       g3Feed(); g3.start(); g3Sky(); g3Look(true); document.body.classList.add('nav3d'); navTick();
     }).catch(function (e) { g3Load = null; g3 = null; document.body.classList.remove('nav3d'); console.warn('CUMIE 3D navigation is off:', e && e.message); });
   }
+  var g3Low = false; DEV.lowBattery(function (on) { g3Low = on; if (g3) g3.setSaver(on); });
   function g3Stop() { g3Look(false); document.body.classList.remove('nav3d'); if (g3) g3.stop(); }
   // The phone took the graphics memory back (CUMIE in the background): MapLibre rebuilds its own map but drops the
   // 3D layer, and with it the only mark of your position. Show the normal marker, then build the layer again.
@@ -1147,6 +1285,7 @@
     layers.forEach(function (l) {
       if (l.type === 'fill' || l.type === 'fill-extrusion' || l.type === 'hillshade') map.setLayoutProperty(l.id, 'visibility', satOn ? 'none' : 'visible');
     });
+    if (map.getLayer('osm-spare')) map.setLayoutProperty('osm-spare', 'visibility', satOn ? 'none' : 'visible');
     if (map.getLayer('sat')) map.setLayoutProperty('sat', 'visibility', satOn ? 'visible' : 'none');
   }
   $('btnSat').onclick = function () {
@@ -1228,28 +1367,31 @@
     var pr = profile, c = fcfg(), av = myAv();
     openModal('<h1>Pengaturan CUMIE Darat</h1>' +
       '<div class="row me-card" style="align-items:center">' + avHTML(av, 'lg') + '<div style="min-width:0"><b>' + esc(myName()) + '</b><div class="sub" style="margin:2px 0 0">' + esc(t(AV.label(av, 'id'))) + '</div></div>' +
-      '<a class="btn" href="../#/t/vessel" style="margin-left:auto">Ubah avatar</a></div>' +
+      (GUEST ? '<a class="btn primary" href="../#/welcome" style="margin-left:auto">Daftar gratis</a></div>' : '<a class="btn" href="../#/t/vessel" style="margin-left:auto">Ubah avatar</a></div>') +
       '<label class="field"><span>Kendaraan utama (jadi pilihan awal rute & golongan tol)</span><select id="fVeh">' + VEHICLES.map(function (v) { return '<option value="' + v[0] + '"' + (vehOf(pr) === v[0] ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('') + '</select></label>' +
       '<div class="row" style="gap:10px"><label class="field" style="flex:1;margin:0"><span>Peringatan kecepatan di atas</span><select id="fSpd">' + [[80, '80 km/j'], [100, '100 km/j'], [120, '120 km/j'], [0, 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + ((pr.spdLim != null ? pr.spdLim : 100) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<label class="field" style="flex:1;margin:0"><span>Ingatkan istirahat setelah</span><select id="fRest">' + [[120, '2 jam'], [180, '3 jam'], [240, '4 jam (sesuai UU, bawaan)'], [0, 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + ((pr.restMin != null ? pr.restMin : 240) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
       '<label class="check"><input type="checkbox" id="fRoadLim"' + (pr.roadLim !== false ? ' checked' : '') + '><span>' + t('<b>Ikuti batas kecepatan jalan</b><br>Saat navigasi, peringatan memakai batas jalan itu jika lebih rendah. Belum semua jalan punya data batas; rambu di jalan tetap yang berlaku.') + '</span></label>' +
       '<label class="check"><input type="checkbox" id="fRain"' + (pr.rain !== false ? ' checked' : '') + '><span>' + t('<b>Perkiraan hujan di rute</b><br>Titik di rute (dibulatkan sekitar 1 km) dikirim ke layanan cuaca MET Norway.') + '</span></label>' +
       '<details class="rules"><summary>' + t('Aturan kecepatan dan istirahat') + '</summary><p class="note">' + t('<b>Aturan batas kecepatan</b> (PP 79/2013 Pasal 23): jalan tol paling tinggi 100 km/j, jalan antarkota 80 km/j, kawasan perkotaan 50 km/j, kawasan permukiman 30 km/j. Ikuti juga rambu di jalan.') + '</p><p class="note">' + t('<b>Aturan istirahat</b> (UU No. 22/2009 tentang LLAJ, Pasal 90 ayat 3): pengemudi kendaraan bermotor umum setelah mengemudi 4 jam berturut-turut <b>wajib beristirahat paling singkat 30 menit</b>. Waktu kerja pengemudi paling lama 8 jam sehari (ayat 2). Aturan ini juga baik diikuti pengendara pribadi karena kantuk dan lelah adalah penyebab umum kecelakaan.') + '</p></details>' +
+      '<label class="check"><input type="checkbox" id="fOffMap"' + (offMap ? ' checked' : '') + '><span>' + t('<b>Simpan peta rute untuk daerah tanpa sinyal</b><br>Saat navigasi dimulai, peta di sepanjang rute disimpan di HP: paling banyak 20 MB lewat data seluler, 45 MB lewat Wi-Fi. Tidak jalan saat penghemat data HP menyala.') + '</span></label>' +
       '<label class="field"><span>Navigasi 3D (kendaraan, langit, gedung)</span><select id="fG3">' + [['auto', 'Otomatis (mati di HP lambat)'], ['on', 'Nyala'], ['off', 'Mati']].map(function (o) { return '<option value="' + o[0] + '"' + (g3Mode() === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
-      '<label class="field"><span>Status saya (tampil di samping avatar Anda, di peta darat dan laut)</span>' + nsSelect(typeof c.ns === 'number' ? c.ns : null) + '</label>' +
+      '<div' + (GUEST ? ' hidden' : '') + '><label class="field"><span>Status saya (tampil di samping avatar Anda, di peta darat dan laut)</span>' + nsSelect(typeof c.ns === 'number' ? c.ns : null) + '</label>' +
       '<label class="check"><input type="checkbox" id="fShare"' + (c.share ? ' checked' : '') + '><span>' + t('<b>Tampilkan posisi saya di peta</b><br>Posisi Anda terlihat oleh <b>semua pengguna CUMIE yang online</b> (darat dan laut). Pengaturan yang sama dengan Chat.') + '</span></label>' +
       '<label class="check"><input type="checkbox" id="fOff"' + (c.publicOff ? ' checked' : '') + '><span>' + t('<b>Mode tidak terlihat</b><br>Putus dari jaringan CUMIE: Anda tidak terlihat dan tidak melihat orang lain.') + '</span></label>' +
-      '<label class="check"><input type="checkbox" id="fTrip"' + (tripShare === true ? ' checked' : '') + '><span>' + t('<b>Simpan rute perjalanan saya</b><br>Tanpa identitas; 300 m awal dan akhir dipotong. Untuk memperkaya data jalan CUMIE.') + ' <a href="../privacy.html#rute" target="_blank" rel="noopener">' + t('Selengkapnya') + '</a></span></label>' +
+      '<label class="check"><input type="checkbox" id="fTrip"' + (tripShare === true ? ' checked' : '') + '><span>' + t('<b>Simpan rute perjalanan saya</b><br>Tanpa identitas; 300 m awal dan akhir dipotong. Untuk memperkaya data jalan CUMIE.') + ' <a href="../privacy.html#rute" target="_blank" rel="noopener">' + t('Selengkapnya') + '</a></span></label></div>' +
       '<div class="row"><button class="btn primary" id="fSave">Simpan</button><button class="btn" id="fCancel">Batal</button></div>' +
       '<hr><div class="row"><a class="btn" href="../#/">⌂ Menu CUMIE</a><a class="btn" href="../#/t/account">Akun</a><button class="btn danger" id="fWipe">Hapus data darat</button></div>' +
-      '<p class="note">' + t('ID perangkat: {id}', { id: '<span translate="no">' + esc(myPub ? FL.shortId(myPub) : '–') + '</span>' }) + '<br>' + t('Peta © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">kontributor OpenStreetMap</a>. Pencarian: Photon (komoot). Rute: Valhalla (FOSSGIS), cadangan OSRM. Cuaca: <a href="https://api.met.no" target="_blank" rel="noopener">MET Norway</a> (CC BY 4.0). Posisi: relay Nostr publik, terenkripsi.') + '</p>');
+      '<p class="note">' + t('ID perangkat: {id}', { id: '<span translate="no">' + esc(myPub ? FL.shortId(myPub) : '–') + '</span>' }) + '<br>' + t('Peta © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">kontributor OpenStreetMap</a>. Pencarian: Photon (komoot). Rute: Valhalla (FOSSGIS), cadangan OSRM. Cadangan peta dan pencarian: OpenStreetMap. Cuaca: <a href="https://api.met.no" target="_blank" rel="noopener">MET Norway</a> (CC BY 4.0). Posisi: relay Nostr publik, terenkripsi.') + '</p>');
     $('fSave').onclick = function () {
       var wasOff = !!fcfg().publicOff, off = $('fOff').checked;
       profile = { spdLim: +$('fSpd').value, restMin: +$('fRest').value, roadLim: $('fRoadLim').checked, rain: $('fRain').checked, veh: $('fVeh').value, gol: /^g\d$/.test($('fVeh').value) ? +$('fVeh').value.slice(1) : (pr.gol || 1) };
+      if ($('fOffMap').checked !== offMap) { offMap = !offMap; set('offMap', offMap); }
       var tr = $('fTrip').checked; if (tr !== (tripShare === true)) { tripShare = tr; set('tripShare', tr); if (!tr) CD.trips.clear(localStorage); }
-      if ($('fG3').value !== g3Mode()) { mset('settings', Object.assign({}, mget('settings', null) || {}, { graphics3d: $('fG3').value })); set('g3slow', 0); g3Off = false; if (nav) { if (g3Allowed()) g3Start(); else { g3Stop(); navTick(); } } }
-      set('profile', profile); setFcfg({ share: $('fShare').checked, shareAsked: true, shareV: SHARE_V, publicOff: off, ns: $('fNs').value === '' ? null : +$('fNs').value }); closeModal();
+      if ($('fG3').value !== g3Mode()) { mset('settings', Object.assign({}, mget('settings', null) || {}, { graphics3d: $('fG3').value })); set('g3slow', 0); set('g3tier', null); g3Off = false; if (nav) { if (g3Allowed()) g3Start(); else { g3Stop(); navTick(); } } }
+      set('profile', profile); if (!GUEST) setFcfg({ share: $('fShare').checked, shareAsked: true, shareV: SHARE_V, publicOff: off, ns: $('fNs').value === '' ? null : +$('fNs').value }); closeModal();
       mode = VEH_MODE[profile.veh] || 'car'; set('mode', mode); wireModes(); $('spdWarn').hidden = true; drive.set('restAfterMin', profile.restMin);
+      if (GUEST) return;
       if (off && client) { sendBye(); client.stop(); client = null; peers = {}; renderPeers(); netNote('Mode tidak terlihat'); }
       else if (!off && (wasOff || !client)) startLive();
       else sendLive();
@@ -1259,7 +1401,7 @@
       if (!confirm(t('Hapus pengaturan CUMIE Darat (kendaraan, peringatan, tampilan peta, riwayat pencarian, Rumah/Kantor, kontak darurat) dari HP ini? Akun dan avatar CUMIE tidak terhapus.'))) return;
       Object.keys(localStorage).filter(function (k) { return k.indexOf('cd:') === 0; }).forEach(function (k) { localStorage.removeItem(k); });
       CD.trips.clear(localStorage);
-      location.reload();
+      OF.clear().catch(function () {}).then(function () { location.reload(); });
     };
   }
   /** Ask before anything is shared: nothing is sent until the person taps "Tampilkan posisi saya". */
@@ -1292,12 +1434,14 @@
     return custom.length ? custom : FL.DEFAULT_RELAYS;
   }
   function startLive() {
+    if (GUEST) { guestCount(); guestGreet(); return; }
     if (client || fcfg().publicOff) return;
     if (!window.crypto || !crypto.subtle) { toast('Browser ini tidak mendukung enkripsi (butuh HTTPS).'); return; }
     var code = roomCode();
     if (!code) { netNote('Belum tersambung ke pengguna lain. Buka Chat di menu CUMIE sekali saat ada internet.'); return; }
     client = FL.createClient({
       relays: relays(), code: code, sk: deviceKey(), WebSocket: window.WebSocket, nc: nc, subtle: crypto.subtle,
+      greet: GR, onGuest: roomIsPublic(code) ? function (g) { if (Object.keys(guests).length < 300 || guests[g.id]) guests[g.id] = g; if (sheetKind === 'people') renderPeopleList(); } : null,
       onLive: onLive, onChat: function () {}, onDM: onDM, onStatus: updateNet, onReport: onReport
     });
     myPub = client.pubkey;
@@ -1330,6 +1474,46 @@
     };
     if (!navigator.permissions || !navigator.permissions.query) { if (watchId != null) go(); else refreshingPos = false; return; }
     navigator.permissions.query({ name: 'geolocation' }).then(function (r) { if (r.state === 'granted') go(); else refreshingPos = false; }, function () { refreshingPos = false; });
+  }
+  /* 2.17.0: signed-in apps tell guests how many people are online: a bare number, signed with a key of this session only. */
+  var ON = window.MeikoCore.online, GR = window.MeikoCore.greet, guests = {}, greeted = {}, noteKey = null, onlineN = null;
+  function roomIsPublic(code) { var k = mget('fleetKey', null); return !!CFG.publicCode || !!(k && typeof k.k === 'string' && code === FL.normCode(k.k)); }
+  /* 2.17.0: greet guests who allowed it (../js/core/greet.js): ready greetings only. */
+  function greetSheet(id) {
+    var g = guests[id]; if (!g) return;
+    openSheet('<h2>' + t('Sapa Tamu {n}', { n: g.num }) + '</h2><div class="sub">Nama Anda ikut terkirim. Tamu bisa membalas setelah membuat akun.</div>' + GR.WORDS_ID.map(function (w, i) { return '<div class="row"><button class="btn" data-word="' + i + '" style="flex:1">' + esc(t(w)) + '</button></div>'; }).join(''), 'greet');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-word]'), function (b) { b.onclick = function () {
+      if (!client || !client.status().connected) { toast('Belum tersambung. Coba lagi sebentar.'); return; }
+      GR.hello(nc, crypto.subtle, deviceKey(), id, +b.dataset.word, myName()).then(function (ev) { client.sendNote(ev); greeted[id] = Date.now(); closeSheet(); toast('Sapaan terkirim'); }, function () { toast('Sapaan tidak terkirim. Coba lagi.'); });
+    }; });
+  }
+  /** Guest: receive greetings here too, when switched on under Chat (../js/guest.js). */
+  var stopGreet = null;
+  function guestGreet() {
+    var o = mget('guestGreet', null); if (!GUEST || !o || !o.on || stopGreet || !window.WebSocket || !crypto.subtle) return;
+    o = GR.key(nc, o); o.on = true; mset('guestGreet', o);
+    stopGreet = GR.listen({ relays: CFG.relays || FL.DEFAULT_RELAYS, WebSocket: window.WebSocket, nc: nc, subtle: crypto.subtle, sk: nc.hexToBytes(o.sk), hidden: function () { return document.hidden; }, onHello: function (h) {
+      var n = GR.add(mget('guestHello', []), h, mget('guestBlocked', [])); if (!n) return; mset('guestHello', n); unreadDM++; badge();
+      if (!nav) toast('👋 ' + (h.name || 'CUMIE') + ': ' + t(GR.WORDS_ID[h.g]), 4000);
+    } });
+  }
+  function tellCount() {
+    if (!client || !roomIsPublic(roomCode()) || document.hidden || !client.status().connected) return;
+    var n = 1 + Object.keys(peers).length; if (!ON.myTurn(n)) return;
+    if (!noteKey) noteKey = nc.randomBytes(32);
+    client.sendNote(FL.signEvent(nc, noteKey, ON.note(n)));
+  }
+  setTimeout(tellCount, 45000); setInterval(tellCount, ON.EVERY_MS);
+  function guestCount() {
+    $('peopleN').textContent = '–'; if (!window.WebSocket) return;
+    ON.watch({ relays: CFG.relays || FL.DEFAULT_RELAYS, WebSocket: window.WebSocket, verify: function (ev) { return FL.verifyEvent(nc, ev); }, hidden: function () { return document.hidden; }, onCount: function (n) { onlineN = n; $('peopleN').textContent = n == null ? '–' : n; } });
+  }
+  /** What needs an account, for a guest who taps Chat, people, reports or sharing; and once after the first trip. */
+  function inviteSheet(afterTrip) {
+    if (nav) { toast('Perlu akun CUMIE. Daftar gratis setelah perjalanan selesai.', 4000); return; }
+    openModal('<h1>' + (afterTrip ? 'Suka memakai CUMIE?' : 'Perlu akun CUMIE') + '</h1><p class="sub">' + (onlineN ? t('Sekarang ada {n} orang online.', { n: onlineN }) + ' ' : '') + t('Dengan akun gratis Anda bisa menyapa pengguna lain, chat, tampil di peta, melihat dan mengirim laporan jalan, serta membagikan perjalanan.') + '</p>' +
+      '<div class="row"><a class="btn primary" id="gvJoin" href="../#/welcome">Daftar gratis</a><button class="btn" id="gvNo">Nanti saja</button></div>');
+    $('gvNo').onclick = closeModal;
   }
   function sendBye() { if (client) client.sendLive({ k: 'bye', name: myName() }).catch(function () {}); }
   setInterval(sendLive, CFG.liveEveryMs);
@@ -1395,7 +1579,7 @@
       pose(el2, p.pos.hdg, p.pos.spd != null && p.pos.spd > 2 && now - p.at < PEER_STALE);
       if (!m._map) { m.setLngLat([p.pos.lon, p.pos.lat]).addTo(map); } else glide(m, [p.pos.lon, p.pos.lat], 1200);
     });
-    $('peopleN').textContent = n;
+    if (!GUEST) $('peopleN').textContent = n;
     if (route) updateTraffic();
     if (sheetKind === 'people') renderPeopleList();
     if (sheetKind === 'person' && personOpen && peers[personOpen]) openPerson(personOpen, true);
@@ -1405,6 +1589,7 @@
   /* ---------------- people ---------------- */
   $('btnPeople').onclick = renderPeopleList;
   function renderPeopleList() {
+    if (GUEST) { inviteSheet(); return; }
     var ks = Object.keys(peers).sort(function (a, b) {
       var pa = peers[a], pb = peers[b];
       if (me.pos && pa.pos && pb.pos) return G.dist(me.pos, pa.pos) - G.dist(me.pos, pb.pos);
@@ -1414,8 +1599,11 @@
       var p = peers[k], d = me.pos && p.pos ? G.fmtDist(G.dist(me.pos, p.pos)) : (p.pos ? '' : p.sh === true ? t('menunggu GPS') : t('posisi disembunyikan'));
       return '<li data-k="' + k + '">' + avHTML(p.av) + '<div><div class="nm">' + esc(p.name) + '</div><div class="meta"><span class="dot"></span>' + G.ago(p.at) + (nsText(p.ns) ? ' · ' + esc(nsText(p.ns)) : '') + '</div></div><div class="r">' + esc(d) + '</div></li>';
     }).join('');
+    var gs = GR.present(guests);
     openSheet('<h2>' + t('Orang online ({n})', { n: ks.length }) + '</h2><div class="sub">Semua pengguna CUMIE yang sedang online, di darat dan di laut.</div>' +
-      (ks.length ? '<ul class="people" id="pl">' + html + '</ul>' : '<div class="empty">Belum ada orang lain yang online. Ajak teman memasang CUMIE!</div>'), 'people');
+      (ks.length ? '<ul class="people" id="pl">' + html + '</ul>' : '<div class="empty">Belum ada orang lain yang online. Ajak teman memasang CUMIE!</div>') +
+      (gs.length ? '<h2>Tamu yang boleh disapa</h2><ul class="people" id="gl">' + gs.map(function (g) { var d = Date.now() - (greeted[g.id] || 0) < GR.GAP_MS; return '<li><div><div class="nm">' + t('Tamu {n}', { n: g.num }) + '</div><div class="meta">Belum punya akun</div></div><div class="r"><button class="btn" data-g="' + g.id + '"' + (d ? ' disabled' : '') + '>' + (d ? 'Sudah disapa' : '👋 Sapa') + '</button></div></li>'; }).join('') + '</ul>' : ''), 'people');
+    if ($('gl')) $('gl').onclick = function (e) { var b = e.target.closest('[data-g]'); if (b) greetSheet(b.dataset.g); };
     if ($('pl')) $('pl').onclick = function (e) { var li = e.target.closest('li[data-k]'); if (li) openPerson(li.dataset.k); };
   }
   var personOpen = null;
@@ -1450,6 +1638,7 @@
   /* ---------------- chat: the one CUMIE Chat on the start page ---------------- */
   /** Open CUMIE Chat (to = 'group' or a person's id; text = a draft, e.g. a shared place). */
   function goChat(to, text) {
+    if (GUEST) { if (unreadDM && !nav) location.href = '../#/t/fleet'; else inviteSheet(); return; } // greetings are read there
     if (nav && !confirm(t('Navigasi akan berhenti saat membuka Chat. Lanjutkan?'))) return;
     var who = to && peers[to] ? peers[to].name : '';
     var spd = me.pos && me.pos.spd != null && Date.now() - me.pos.t < 60000 ? me.pos.spd : null; // km/h, for the driving reminder in Chat
@@ -1467,12 +1656,12 @@
 
   /* ---------------- on the road (2.16.0, js/road.js) ---------------- */
   RX = CD.road({
-    $: $, esc: esc, cfg: CFG, map: map, fetchJSON: fetchJSON, toast: toast, get: get, set: set, mget: mget, startGPS: startGPS,
+    $: $, esc: esc, cfg: CFG, map: map, fetchJSON: fetchJSON, whatIsAt: whatIsAt, toast: toast, get: get, set: set, mget: mget, startGPS: startGPS,
     route: function () { return route; }, nav: function () { return nav; }, pos: function () { return me.pos; }, mode: function () { return mode; }, profile: function () { return profile || {}; },
     along: function () { return Math.max(0, mySAlong()); }, onRoute: function () { return nav && !nav.off; }, eta: etaNow, etaSec: etaSec, destName: destName, name: myName,
     stops: stops, stopsLine: stopsLine, wireStops: wireStops, addStop: addStop, goTo: function (p) { stopNav('quiet'); hideSheet(); rt.from = ME; map.flyTo({ center: [p.lon, p.lat], zoom: 14 }); routeTo(p); },
     openSheet: openSheet, closeSheet: closeSheet, sheetKind: function () { return sheetKind; }, sheetResized: sheetResized, openModal: openModal, closeModal: closeModal,
-    sayLater: function (x) { if (nav) nav.later = x; }
+    guest: GUEST, invite: inviteSheet, sayLater: function (x) { if (nav) nav.later = x; }
   });
   wireModes();
   function topH() { document.documentElement.style.setProperty('--top-h', $('topCard').offsetHeight + 'px'); }
@@ -1480,21 +1669,23 @@
   /* ---------------- boot ---------------- */
   function boot() { renderMeBtn(); startGPS(); startLive(); }
   boot();
-  if ((fcfg().shareV || 0) < SHARE_V) shareNotice();
+  if (!GUEST && (fcfg().shareV || 0) < SHARE_V) shareNotice();
+  var handed = false;
   /* A route asked for by another CUMIE page (Ibadah → nearby places of worship): read once, then forget it. */
   (function () {
     var r = null; try { r = JSON.parse(sessionStorage.getItem('cumie:route') || 'null'); sessionStorage.removeItem('cumie:route'); } catch (e) { r = null; }
     if (!r || typeof r.lat !== 'number' || typeof r.lon !== 'number' || !isFinite(r.lat) || !isFinite(r.lon) || Math.abs(r.lat) > 90 || Math.abs(r.lon) > 180) return;
     var dest = { lat: r.lat, lon: r.lon, name: String(r.name || 'Tujuan').slice(0, 120) };
-    rt.from = ME; q.value = dest.name; $('qClear').hidden = false;
+    handed = true; rt.from = ME; q.value = dest.name; $('qClear').hidden = false;
     map.jumpTo({ center: [dest.lon, dest.lat], zoom: 15 });
     routeTo(dest);
   })();
+  if (!handed) offerResume();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('service-worker.js').catch(function () {});
     var reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', function () { if (reloaded || nav) return; reloaded = true; location.reload(); });
   }
-  window.CD.debug = { peers: function () { return peers; }, me: me, route: function () { return route; }, client: function () { return client; } };
+  window.CD.debug = { servers: servers, spare: function () { return spare; }, nav: function () { return nav; }, peers: function () { return peers; }, me: me, route: function () { return route; }, client: function () { return client; } };
 })();

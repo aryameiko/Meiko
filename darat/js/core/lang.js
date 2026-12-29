@@ -21,7 +21,7 @@
         keepR: 'Tetap di kanan{on}', keepL: 'Tetap di kiri{on}', merge: 'Bergabung{on}', roundabout: 'Masuk bundaran dan ambil keluar {n}{on}', roundabout0: 'Masuk bundaran{on}',
         exitRoundabout: 'Keluar bundaran{on}', ferry: 'Naik kapal ferry{on}', ferryOff: 'Turun dari kapal ferry{on}', stop: 'Tempat singgah: {r}', ship: '⛴️ Naik kapal: {r}', cont: 'Lanjutkan{on}' },
       inD: 'Dalam {d}, {i}', then: '{a}, lalu {b}', follow: 'Ikuti jalan ini sejauh {d}', start: 'Memulai navigasi ke {name}.', follow2: 'Ikuti rute yang ditampilkan.',
-      reroute: 'Menghitung ulang rute', arrived: 'Anda sudah tiba di tujuan', voiceOn: 'Suara navigasi menyala', m: 'meter', km: 'kilometer', dec: ',', sp: ' ',
+      noNet: 'Tidak ada sinyal. Kembali ke rute di peta', reroute: 'Menghitung ulang rute', arrived: 'Anda sudah tiba di tujuan', voiceOn: 'Suara navigasi menyala', m: 'meter', km: 'kilometer', dec: ',', sp: ' ',
       types: { accident: 'kecelakaan', police: 'pemeriksaan polisi', jam: 'kemacetan', flood: 'banjir', closed: 'jalan ditutup', works: 'perbaikan jalan', hazard: 'bahaya di jalan' },
       stopArrived: 'Tiba di tempat singgah. Navigasi lanjut ke tujuan', rain: 'Perkiraan hujan sekitar {d} lagi',
       rptAhead: 'Hati-hati, ada {t} dilaporkan {d} di depan', rptThanks: 'Terima kasih, laporan terkirim', rptStill: 'Apakah {t} masih ada?', closedReroute: 'Jalan ditutup di depan. Mencari rute lain'
@@ -34,7 +34,7 @@
         keepR: 'Keep right{on}', keepL: 'Keep left{on}', merge: 'Merge{on}', roundabout: 'At the roundabout, take the {n} exit{on}', roundabout0: 'Enter the roundabout{on}',
         exitRoundabout: 'Exit the roundabout{on}', ferry: 'Board the ferry{on}', ferryOff: 'Leave the ferry{on}', stop: 'Your stop: {r}', ship: '⛴️ Take a ship: {r}', cont: 'Continue{on}' },
       inD: 'In {d}, {i}', then: '{a}, then {b}', follow: 'Continue on this road for {d}', start: 'Starting navigation to {name}.', follow2: 'Follow the route shown.',
-      reroute: 'Recalculating the route', arrived: 'You have arrived at your destination', voiceOn: 'Voice guidance on', m: 'metres', km: 'kilometres', dec: '.', sp: ' ',
+      noNet: 'No signal. Go back to the route on the map', reroute: 'Recalculating the route', arrived: 'You have arrived at your destination', voiceOn: 'Voice guidance on', m: 'metres', km: 'kilometres', dec: '.', sp: ' ',
       types: { accident: 'an accident', police: 'a police check', jam: 'a traffic jam', flood: 'flooding', closed: 'a road closure', works: 'roadworks', hazard: 'a road hazard' },
       stopArrived: 'You have reached your stop. Navigation continues to your destination', rain: 'Rain expected in about {d}',
       rptAhead: 'Caution, {t} reported {d} ahead', rptThanks: 'Thank you, your report was sent', rptStill: 'Is {t} still there?', closedReroute: 'Road closed ahead. Finding another route'
@@ -47,7 +47,7 @@
         keepR: 'Kekal di sebelah kanan{on}', keepL: 'Kekal di sebelah kiri{on}', merge: 'Bergabung{on}', roundabout: 'Masuk bulatan dan ambil jalan keluar {n}{on}', roundabout0: 'Masuk bulatan{on}',
         exitRoundabout: 'Keluar dari bulatan{on}', ferry: 'Naik feri{on}', ferryOff: 'Turun dari feri{on}', stop: 'Tempat singgah: {r}', ship: '⛴️ Naik kapal: {r}', cont: 'Teruskan{on}' },
       inD: 'Dalam {d}, {i}', then: '{a}, kemudian {b}', follow: 'Ikut jalan ini sejauh {d}', start: 'Memulakan navigasi ke {name}.', follow2: 'Ikut laluan yang ditunjukkan.',
-      reroute: 'Mengira semula laluan', arrived: 'Anda telah tiba di destinasi', voiceOn: 'Suara navigasi dihidupkan', m: 'meter', km: 'kilometer', dec: '.', sp: ' ',
+      noNet: 'Tiada isyarat. Kembali ke laluan di peta', reroute: 'Mengira semula laluan', arrived: 'Anda telah tiba di destinasi', voiceOn: 'Suara navigasi dihidupkan', m: 'meter', km: 'kilometer', dec: '.', sp: ' ',
       types: { accident: 'kemalangan', police: 'sekatan polis', jam: 'kesesakan lalu lintas', flood: 'banjir', closed: 'jalan ditutup', works: 'kerja-kerja jalan', hazard: 'bahaya di jalan' },
       stopArrived: 'Tiba di tempat singgah. Navigasi diteruskan ke destinasi', rain: 'Hujan dijangka kira-kira {d} lagi',
       rptAhead: 'Berhati-hati, {t} dilaporkan {d} di hadapan', rptThanks: 'Terima kasih, laporan telah dihantar', rptStill: 'Adakah {t} masih ada?', closedReroute: 'Jalan ditutup di hadapan. Mencari laluan lain'
@@ -60,7 +60,7 @@
         keepR: 'Manatili sa kanan{on}', keepL: 'Manatili sa kaliwa{on}', merge: 'Sumama sa daloy ng trapiko{on}', roundabout: 'Pumasok sa rotonda at kunin ang labasan bilang {n}{on}', roundabout0: 'Pumasok sa rotonda{on}',
         exitRoundabout: 'Lumabas sa rotonda{on}', ferry: 'Sumakay sa ferry{on}', ferryOff: 'Bumaba sa ferry{on}', stop: 'Hintuan: {r}', ship: '⛴️ Sumakay ng barko: {r}', cont: 'Magpatuloy{on}' },
       inD: 'Pagkalipas ng {d}, {i}', then: '{a}, pagkatapos ay {b}', follow: 'Sundan ang daang ito nang {d}', start: 'Sinisimulan ang nabigasyon papunta sa {name}.', follow2: 'Sundan ang ipinapakitang ruta.',
-      reroute: 'Kinakalkula muli ang ruta', arrived: 'Nakarating ka na sa iyong destinasyon', voiceOn: 'Naka-on ang boses ng nabigasyon', m: 'metro', km: 'kilometro', dec: '.', sp: ' ',
+      noNet: 'Walang signal. Bumalik sa ruta sa mapa', reroute: 'Kinakalkula muli ang ruta', arrived: 'Nakarating ka na sa iyong destinasyon', voiceOn: 'Naka-on ang boses ng nabigasyon', m: 'metro', km: 'kilometro', dec: '.', sp: ' ',
       types: { accident: 'aksidente', police: 'checkpoint ng pulis', jam: 'trapik', flood: 'baha', closed: 'saradong daan', works: 'ginagawang daan', hazard: 'panganib sa daan' },
       stopArrived: 'Nasa hintuan ka na. Magpapatuloy ang nabigasyon sa destinasyon', rain: 'Inaasahan ang ulan pagkalipas ng mga {d}',
       rptAhead: 'Mag-ingat, may iniulat na {t} {d} sa unahan', rptThanks: 'Salamat, naipadala ang ulat', rptStill: 'Naroon pa ba ang {t}?', closedReroute: 'Sarado ang daan sa unahan. Naghahanap ng ibang ruta'
@@ -73,7 +73,7 @@
         keepR: 'Giữ bên phải{on}', keepL: 'Giữ bên trái{on}', merge: 'Nhập làn{on}', roundabout: 'Vào vòng xuyến và đi theo lối ra thứ {n}{on}', roundabout0: 'Vào vòng xuyến{on}',
         exitRoundabout: 'Ra khỏi vòng xuyến{on}', ferry: 'Lên phà{on}', ferryOff: 'Rời phà{on}', stop: 'Điểm dừng: {r}', ship: '⛴️ Đi tàu biển: {r}', cont: 'Tiếp tục{on}' },
       inD: 'Sau {d}, {i}', then: '{a}, sau đó {b}', follow: 'Đi tiếp trên đường này {d}', start: 'Bắt đầu dẫn đường đến {name}.', follow2: 'Hãy đi theo tuyến đường hiển thị.',
-      reroute: 'Đang tính lại tuyến đường', arrived: 'Bạn đã đến nơi', voiceOn: 'Đã bật giọng dẫn đường', m: 'mét', km: 'ki-lô-mét', dec: ',', sp: ' ',
+      noNet: 'Không có tín hiệu. Hãy quay lại tuyến đường trên bản đồ', reroute: 'Đang tính lại tuyến đường', arrived: 'Bạn đã đến nơi', voiceOn: 'Đã bật giọng dẫn đường', m: 'mét', km: 'ki-lô-mét', dec: ',', sp: ' ',
       types: { accident: 'tai nạn', police: 'chốt kiểm tra của cảnh sát', jam: 'ùn tắc giao thông', flood: 'ngập nước', closed: 'đường bị chặn', works: 'đường đang sửa chữa', hazard: 'nguy hiểm trên đường' },
       stopArrived: 'Bạn đã đến điểm dừng. Tiếp tục dẫn đường đến điểm đến', rain: 'Dự báo có mưa sau khoảng {d}',
       rptAhead: 'Chú ý, có báo cáo {t} cách {d} phía trước', rptThanks: 'Cảm ơn, báo cáo đã được gửi', rptStill: 'Vẫn còn {t} không?', closedReroute: 'Đường phía trước bị chặn. Đang tìm tuyến khác'
@@ -86,7 +86,7 @@
         keepR: 'ชิดขวา{on}', keepL: 'ชิดซ้าย{on}', merge: 'รวมเลน{on}', roundabout: 'เข้าวงเวียนแล้วออกทางออกที่ {n}{on}', roundabout0: 'เข้าวงเวียน{on}',
         exitRoundabout: 'ออกจากวงเวียน{on}', ferry: 'ขึ้นเรือข้ามฟาก{on}', ferryOff: 'ลงจากเรือข้ามฟาก{on}', stop: 'จุดแวะ: {r}', ship: '⛴️ ขึ้นเรือโดยสาร: {r}', cont: 'ไปต่อ{on}' },
       inD: 'อีก {d} {i}', then: '{a} จากนั้น{b}', follow: 'ไปตามถนนนี้อีก {d}', start: 'เริ่มนำทางไปยัง {name}', follow2: 'ไปตามเส้นทางที่แสดง',
-      reroute: 'กำลังคำนวณเส้นทางใหม่', arrived: 'คุณถึงที่หมายแล้ว', voiceOn: 'เปิดเสียงนำทางแล้ว', m: 'เมตร', km: 'กิโลเมตร', dec: '.', sp: ' ',
+      noNet: 'ไม่มีสัญญาณ กลับไปยังเส้นทางบนแผนที่', reroute: 'กำลังคำนวณเส้นทางใหม่', arrived: 'คุณถึงที่หมายแล้ว', voiceOn: 'เปิดเสียงนำทางแล้ว', m: 'เมตร', km: 'กิโลเมตร', dec: '.', sp: ' ',
       types: { accident: 'อุบัติเหตุ', police: 'ด่านตรวจตำรวจ', jam: 'รถติด', flood: 'น้ำท่วม', closed: 'ถนนปิด', works: 'งานซ่อมถนน', hazard: 'อันตรายบนถนน' },
       stopArrived: 'ถึงจุดแวะแล้ว นำทางต่อไปยังจุดหมาย', rain: 'คาดว่าจะมีฝนในอีกประมาณ {d}',
       rptAhead: 'ระวัง มีรายงาน{t} อีก {d} ข้างหน้า', rptThanks: 'ขอบคุณ ส่งรายงานแล้ว', rptStill: 'ยังมี{t}อยู่หรือไม่', closedReroute: 'ถนนข้างหน้าปิด กำลังหาเส้นทางอื่น'
@@ -99,7 +99,7 @@
         keepR: '靠右行驶{on}', keepL: '靠左行驶{on}', merge: '汇入车流{on}', roundabout: '进入环岛，从第{n}个出口驶出{on}', roundabout0: '进入环岛{on}',
         exitRoundabout: '驶出环岛{on}', ferry: '乘坐渡轮{on}', ferryOff: '下渡轮{on}', stop: '途经点：{r}', ship: '⛴️ 乘船：{r}', cont: '继续行驶{on}' },
       inD: '{d}后，{i}', then: '{a}，然后{b}', follow: '沿当前道路行驶{d}', start: '开始导航前往{name}。', follow2: '请按显示的路线行驶。',
-      reroute: '正在重新规划路线', arrived: '您已到达目的地', voiceOn: '导航语音已开启', m: '米', km: '公里', dec: '.', sp: '',
+      noNet: '没有信号，请回到地图上的路线', reroute: '正在重新规划路线', arrived: '您已到达目的地', voiceOn: '导航语音已开启', m: '米', km: '公里', dec: '.', sp: '',
       types: { accident: '交通事故', police: '警察检查', jam: '交通拥堵', flood: '积水', closed: '道路封闭', works: '道路施工', hazard: '道路危险' },
       stopArrived: '已到达途经点，继续导航前往目的地', rain: '预计约{d}后有雨',
       rptAhead: '注意，前方{d}处有人报告{t}', rptThanks: '谢谢，报告已发送', rptStill: '{t}还在吗？', closedReroute: '前方道路封闭，正在寻找其他路线'

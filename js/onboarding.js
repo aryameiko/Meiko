@@ -18,8 +18,10 @@
 
   function wants() {
     var preview = /[?&]welcome\b/.test(location.search) || location.hash === '#/welcome';
-    return preview || (REQUIRED && !MEIKO.auth.isComplete()) || needsConsent() || needsRegion();
+    return preview || (REQUIRED && !MEIKO.auth.isComplete() && !guest()) || needsConsent() || needsRegion();
   }
+  /** Using CUMIE without an account (js/guest.js): the welcome pages open only when the guest asks for them. */
+  function guest() { return !!(MEIKO.guest && MEIKO.guest.active()); }
   /** Accounts made before v1.14 have no country yet: they are asked once. */
   function needsRegion() { var p = MEIKO.auth.profile(); return REQUIRED && MEIKO.auth.isComplete() && !(p && p.country); }
   /** Signed-in users who have not yet agreed to the current Privacy Policy / Terms are asked once. */
@@ -46,6 +48,7 @@
     step = resumeStep();
     reconsent = needsConsent();
     regionOnly = needsRegion();
+    if (guest()) { step = STEPS.indexOf('account'); mode = 'new'; } // a guest who wants an account: straight to it
     if (regionOnly) step = STEPS.indexOf('region');
     el = document.createElement('div'); el.className = 'onb'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Welcome to CUMIE');
     document.body.appendChild(el); document.body.classList.add('onb-open');
@@ -55,12 +58,14 @@
   }
   function close() {
     if (!el) return;
-    if (REQUIRED && !MEIKO.auth.isComplete()) return;
+    if (REQUIRED && !MEIKO.auth.isComplete() && !guest()) return;
     if (needsConsent() || needsRegion()) return;
     if (MEIKO.hero3d) MEIKO.hero3d.release();
     el.remove(); el = null; document.body.classList.remove('onb-open');
     if (location.hash === '#/welcome') location.hash = '#/';
     if (/[?&]welcome\b/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
+    if (MEIKO.guest) MEIKO.guest.sync(); // signed up: the guest number is deleted
+    try { if (guest()) sessionStorage.removeItem('cumie:chat'); else if (MEIKO.auth.isComplete() && sessionStorage.getItem('cumie:chat')) location.hash = '#/t/fleet'; } catch (e) {} // signed up to answer a greeting
     MEIKO.app.rerender();
   }
   function dots() { var n = LAST - FIRST + 1, out = ''; for (var i = 0; i < n; i++) out += '<span class="' + (FIRST + i <= step ? 'on' : '') + '"></span>'; return '<div class="onb-dots">' + out + '</div>'; }
@@ -72,6 +77,13 @@
   function art() { return '<div class="onb-art">' + MEIKO.vessel.side(draft.type, draft) + '</div>'; }
   function offlineNote() { return navigator.onLine === false ? '<p class="small onb-warn">' + icon('i-wifi-off') + ' You are offline. Creating an account or signing in needs internet once; after that CUMIE works offline.</p>' : ''; }
 
+  /** Guests agree by tapping the button; the sentence above it says to what (the same documents as at sign-up). */
+  function guestHTML() {
+    if (!MEIKO.guest) return '';
+    if (guest()) return '<button type="button" class="btn btn-ghost onb-alt" data-guest>Keep using CUMIE as a guest</button>';
+    return '<div class="onb-or"><span>or</span></div><button type="button" class="btn btn-ghost onb-alt" data-guest>Try without an account</button>' +
+      '<p class="small muted onb-guest"><span>Maps, routes and all tools work without an account. By tapping “Try without an account” you confirm that you are 18 or older and agree to the</span> <a href="privacy.html" data-legal="privacy">Privacy Policy</a> <span>and</span> <a href="terms.html" data-legal="terms">Terms of Use</a>.</p>';
+  }
   function paint() {
     var s = STEPS[step], h = '';
     if (reconsent) {
@@ -85,7 +97,7 @@
         '<div class="onb-hero"><img class="onb-logo" src="assets/icons/logo.webp" alt="CUMIE" width="160" height="160"><div class="onb-tag">' + esc(MEIKO.t('tagline')) + '</div></div>' +
         '<h1>Welcome aboard</h1><p class="onb-sub">Register with your email, then choose a nickname and your avatar. Other CUMIE users see your nickname and avatar on the maps and in Chat, never your email.</p>' +
         '<button class="btn btn-primary onb-next" data-next>Get started</button>' +
-        (FB ? '<button class="btn btn-ghost onb-alt" data-signin>I already have an account</button>' : '');
+        (FB ? '<button class="btn btn-ghost onb-alt" data-signin>I already have an account</button>' + guestHTML() : '');
     } else if (s === 'account') {
       if (FB) {
         var isNew = mode === 'new';
@@ -100,6 +112,7 @@
           '<small class="hint" data-err></small>' + offlineNote() +
           '<button class="btn btn-primary onb-next" data-next>' + (isNew ? 'Create account' : 'Sign in') + '</button>' +
           (isNew ? '' : '<button type="button" class="btn btn-ghost onb-alt" data-forgot>Forgot password?</button>') +
+          (guest() ? '<button type="button" class="btn btn-ghost onb-alt" data-guest>Keep using CUMIE as a guest</button>' : '') +
           (MEIKO.FIREBASE_CONFIG && MEIKO.FIREBASE_CONFIG.appCheckSiteKey ? '<p class="small muted onb-recaptcha">Protected from bots by reCAPTCHA. The Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</p>' : '');
       } else {
         h = head('Your email', 'Used to register you in CUMIE.') +
@@ -209,6 +222,7 @@
     var ag = el.querySelector('[data-agree]'); if (ag) ag.addEventListener('click', function () { if (!agreed()) return; MEIKO.legal.recordConsent(); reconsent = false; if (needsRegion()) { step = STEPS.indexOf('region'); paint(); } else close(); });
     var lg = el.querySelector('[data-lang]'); if (lg) lg.addEventListener('change', function () { keep(); MEIKO.settings.set('lang', lg.value); paint(); });
     var cb = el.querySelector('[data-consent]'); if (cb) cb.addEventListener('change', function () { draft.agreed = cb.checked; var e = el.querySelector('[data-err]'); if (e && cb.checked) e.textContent = ''; });
+    var gu = el.querySelector('[data-guest]'); if (gu) gu.addEventListener('click', function () { if (!guest()) MEIKO.guest.start(); close(); });
     var si = el.querySelector('[data-signin]'); if (si) si.addEventListener('click', function () { mode = 'old'; step = STEPS.indexOf('account'); paint(); });
     el.querySelectorAll('[data-mode]').forEach(function (x) { x.addEventListener('click', function () { keep(); mode = x.dataset.mode; paint(); }); });
     var fg = el.querySelector('[data-forgot]'); if (fg) fg.addEventListener('click', function () {

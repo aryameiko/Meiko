@@ -1,9 +1,11 @@
-/* CUMIE Darat service worker (scope darat/): network first, cached page as offline fallback. Map tiles, search and routes
- * always come from the network. The CUMIE start page has its own service worker (../service-worker.js, caches 'meiko-*'). */
-var CACHE_VERSION = 'cd-v2.16.0';
-var SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/account.js', 'js/core/geo.js', 'js/core/drive.js', 'js/core/voice.js', 'js/core/traffic.js', 'js/core/recent.js', 'js/core/trips.js', 'js/core/learned.js', 'js/core/along.js', 'js/core/share.js', 'js/core/sos.js', 'js/core/limits.js', 'js/core/rain.js', 'js/core/summary.js', 'js/road.js', 'ikuti.html', 'js/ikuti.js', 'js/core/lang.js', 'js/core/uilang-dict.js', 'js/core/uilang.js', 'js/core/reports.js', 'js/core/multimodal.js', 'assets/keep-awake.mp4',
+/* CUMIE Darat service worker (scope darat/): network first, cached page as offline fallback. Search and routes always
+ * come from the network. Map tiles saved for a trip (js/core/offline.js, cache 'cdmap-v1') are used first (2.17.0). The CUMIE start page has its own service worker (../service-worker.js, caches 'meiko-*'). */
+importScripts('js/core/offline.js');
+var MAPS = self.CD.offline;
+var CACHE_VERSION = 'cd-v2.17.0';
+var SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/account.js', 'js/core/geo.js', 'js/core/drive.js', 'js/core/voice.js', 'js/core/traffic.js', 'js/core/recent.js', 'js/core/trips.js', 'js/core/learned.js', 'js/core/along.js', 'js/core/share.js', 'js/core/sos.js', 'js/core/limits.js', 'js/core/rain.js', 'js/core/summary.js', 'js/core/servers.js', 'js/core/offline.js', 'js/road.js', 'ikuti.html', 'js/ikuti.js', 'js/core/lang.js', 'js/core/uilang-dict.js', 'js/core/uilang.js', 'js/core/reports.js', 'js/core/multimodal.js', 'assets/keep-awake.mp4',
   'vendor/maplibre/maplibre-gl-csp.js', 'vendor/maplibre/maplibre-gl-csp-worker.js', 'vendor/maplibre/maplibre-gl.css',
-  '../js/vendor/nostr-crypto.js', '../js/core/fleet.js', '../js/core/avatar.js', '../js/data/ports-data.js', '../js/data/distance-tables.js', '../js/core/seadist.js', '../assets/icons/favicon-64.png', '../assets/icons/cumi-darat.webp', '../assets/icons/logo.webp', '../assets/icons/apple-touch-icon.png'];
+  '../js/vendor/nostr-crypto.js', '../js/core/fleet.js', '../js/core/avatar.js', '../js/core/online.js', '../js/core/greet.js', '../js/core/device.js', '../js/data/ports-data.js', '../js/data/distance-tables.js', '../js/core/seadist.js', '../assets/icons/favicon-64.png', '../assets/icons/cumi-darat.webp', '../assets/icons/logo.webp', '../assets/icons/apple-touch-icon.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE_VERSION).then(function (c) { return Promise.all(SHELL.map(function (u) { return c.add(new Request(u, { cache: 'reload' })); })); }).then(function () { return self.skipWaiting(); }));
 });
@@ -12,7 +14,9 @@ self.addEventListener('activate', function (e) {
 });
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (e.request.method !== 'GET') return;
+  if (u.origin === 'https://tiles.openfreemap.org') { if (u.search.indexOf('probe') < 0) e.respondWith(mapFile(e.request)); return; }
+  if (u.origin !== location.origin) return;
   if (e.request.mode === 'navigate') {
     e.respondWith(fetch(e.request).catch(function () { return caches.open(CACHE_VERSION).then(function (c) { return c.match(/\/ikuti\.html$/.test(u.pathname) ? 'ikuti.html' : 'index.html'); }); }));
     return;
@@ -23,3 +27,24 @@ self.addEventListener('fetch', function (e) {
     return r;
   }).catch(function () { return caches.open(CACHE_VERSION).then(function (c) { return c.match(e.request, { ignoreSearch: true }); }); }));
 });
+/**
+ * The normal map (OpenFreeMap). Tiles, letters and symbols: the saved copy first, it is younger than 30 days or there is no
+ * better one. The style and its table of contents: the network first (4 s), so a new version of the map is noticed; these
+ * two small files are kept for the next time without signal. Other tiles are not stored here (the browser keeps its own copies).
+ */
+function mapFile(req) {
+  var key = MAPS.key(req.url), index = !/\.(pbf|png|json)$/.test(key);
+  function keep(c, r) { if (r && r.ok && r.type !== 'opaque') c.put(key, r.clone()).catch(function () {}); return r; }
+  return caches.open(MAPS.CACHE).then(function (c) {
+    return c.match(key).then(function (hit) {
+      if (index) {
+        var net = fetch(req).then(function (r) { return keep(c, r); });
+        if (!hit) return net;
+        return Promise.race([net.then(function (r) { return r.ok ? r : hit; }, function () { return hit; }), new Promise(function (ok) { setTimeout(function () { ok(hit); }, 4000); })]);
+      }
+      if (!hit) return fetch(req).then(function (r) { return /\/(fonts|sprites)\//.test(key) ? keep(c, r) : r; });
+      if (Date.now() - (+hit.headers.get('x-saved') || Date.now()) < 30 * 86400000) return hit;
+      return fetch(req).then(function (r) { return r.ok ? r : hit; }, function () { return hit; });
+    });
+  }, function () { return fetch(req); });
+}

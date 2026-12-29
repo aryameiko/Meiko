@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://tiles.maps.eox.at; font-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' https://tiles.openfreemap.org https://tiles.maps.eox.at https://photon.komoot.io https://routing.openstreetmap.de https://valhalla1.openstreetmap.de https://overpass-api.de https://overpass.private.coffee https://api.met.no wss:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://tiles.maps.eox.at https://tile.openstreetmap.org; font-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' https://tiles.openfreemap.org https://tiles.maps.eox.at https://tile.openstreetmap.org https://photon.komoot.io https://nominatim.openstreetmap.org https://routing.openstreetmap.de https://valhalla1.openstreetmap.de https://overpass-api.de https://overpass.private.coffee https://api.met.no wss:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#0B1F3A">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
   <link rel="apple-touch-icon" sizes="167x167" href="../assets/icons/apple-touch-icon-167.png?v=2.2.1">
   <link rel="apple-touch-icon" sizes="152x152" href="../assets/icons/apple-touch-icon-152.png?v=2.2.1">
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
-  <link rel="stylesheet" href="css/app.css?v=2.16.0">
+  <link rel="stylesheet" href="css/app.css?v=2.17.0">
 </head>
 <body>
   <div id="map" aria-label="Peta"></div>
@@ -77,31 +77,36 @@
 
   <script src="vendor/maplibre/maplibre-gl-csp.js"></script>
   <script src="../js/vendor/nostr-crypto.js"></script>
-  <script src="js/account.js?v=2.16.0"></script>
-  <script src="js/core/geo.js?v=2.16.0"></script>
-  <script src="../js/core/fleet.js?v=2.16.0"></script>
-  <script src="../js/core/avatar.js?v=2.16.0"></script>
-  <script src="js/core/drive.js?v=2.16.0"></script>
-  <script src="js/core/lang.js?v=2.16.0"></script>
-  <script src="js/core/uilang-dict.js?v=2.16.0"></script>
-  <script src="js/core/uilang.js?v=2.16.0"></script>
-  <script src="js/core/reports.js?v=2.16.0"></script>
-  <script src="js/core/voice.js?v=2.16.0"></script>
-  <script src="js/core/traffic.js?v=2.16.0"></script>
-  <script src="js/core/recent.js?v=2.16.0"></script>
-  <script src="js/core/trips.js?v=2.16.0"></script>
-  <script src="js/core/learned.js?v=2.16.0"></script>
-  <script src="js/core/along.js?v=2.16.0"></script>
-  <script src="js/core/share.js?v=2.16.0"></script>
-  <script src="js/core/sos.js?v=2.16.0"></script>
-  <script src="js/core/limits.js?v=2.16.0"></script>
-  <script src="js/core/rain.js?v=2.16.0"></script>
-  <script src="js/core/summary.js?v=2.16.0"></script>
-  <script src="../js/data/ports-data.js?v=2.16.0"></script>
-  <script src="../js/data/distance-tables.js?v=2.16.0"></script>
-  <script src="../js/core/seadist.js?v=2.16.0"></script>
-  <script src="js/core/multimodal.js?v=2.16.0"></script>
-  <script src="js/road.js?v=2.16.0"></script>
-  <script src="js/app.js?v=2.16.0"></script>
+  <script src="js/account.js?v=2.17.0"></script>
+  <script src="js/core/geo.js?v=2.17.0"></script>
+  <script src="../js/core/fleet.js?v=2.17.0"></script>
+  <script src="../js/core/avatar.js?v=2.17.0"></script>
+  <script src="js/core/drive.js?v=2.17.0"></script>
+  <script src="js/core/lang.js?v=2.17.0"></script>
+  <script src="js/core/uilang-dict.js?v=2.17.0"></script>
+  <script src="js/core/uilang.js?v=2.17.0"></script>
+  <script src="js/core/reports.js?v=2.17.0"></script>
+  <script src="js/core/voice.js?v=2.17.0"></script>
+  <script src="js/core/traffic.js?v=2.17.0"></script>
+  <script src="js/core/recent.js?v=2.17.0"></script>
+  <script src="js/core/trips.js?v=2.17.0"></script>
+  <script src="js/core/learned.js?v=2.17.0"></script>
+  <script src="js/core/along.js?v=2.17.0"></script>
+  <script src="js/core/share.js?v=2.17.0"></script>
+  <script src="js/core/sos.js?v=2.17.0"></script>
+  <script src="js/core/limits.js?v=2.17.0"></script>
+  <script src="js/core/rain.js?v=2.17.0"></script>
+  <script src="js/core/summary.js?v=2.17.0"></script>
+  <script src="js/core/servers.js?v=2.17.0"></script>
+  <script src="js/core/offline.js?v=2.17.0"></script>
+  <script src="../js/core/online.js?v=2.17.0"></script>
+  <script src="../js/core/greet.js?v=2.17.0"></script>
+  <script src="../js/core/device.js?v=2.17.0"></script>
+  <script src="../js/data/ports-data.js?v=2.17.0"></script>
+  <script src="../js/data/distance-tables.js?v=2.17.0"></script>
+  <script src="../js/core/seadist.js?v=2.17.0"></script>
+  <script src="js/core/multimodal.js?v=2.17.0"></script>
+  <script src="js/road.js?v=2.17.0"></script>
+  <script src="js/app.js?v=2.17.0"></script>
 </body>
 </html>

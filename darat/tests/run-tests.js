@@ -374,8 +374,48 @@ t('2.16.0 trip summary: distance, long trips stay small, ends hidden', () => {
   const r = tr.result(1000 + 3600000); assert(Math.abs(r.m - 60000) < 600, r.m); assert(Math.abs(r.kmh - 60) < 1.5); assert(r.pts.length <= 1501);
   const ln = SM.line(r.pts); assert(ln[0][1] > posAt(290).lat && ln[ln.length - 1][1] < posAt(59710).lat); assert.equal(SM.line([posAt(0), posAt(400)]), null);
 });
+/* 2.17.0 many users */
+const SVX = require('../js/core/servers.js'), OFX = require('../js/core/offline.js');
+t('2.17.0 spare map and search: tile numbers, addresses, places', () => {
+  assert.deepEqual(SVX.tileAt(-6.1754, 106.8272, 14), { z: 14, x: 13053, y: 8473 }); assert.equal(SVX.tileUrl('https://h/{z}/{x}/{y}.png', { z: 1, x: 2, y: 3 }), 'https://h/1/2/3.png');
+  const u = SVX.searchUrl('https://n', 'Jl. A & B', { lat: -6, lon: 106 }, 'id'); assert(/q=Jl\.%20A%20%26%20B&viewbox=104\.50,-4\.50,107\.50,-7\.50&accept-language=id$/.test(u), u);
+  assert.deepEqual(SVX.places([{ lat: '-6.2', lon: '106.8', name: 'Monas', display_name: 'Monas, Gambir, Jakarta' }, { lat: 'x' }, null]), [{ lat: -6.2, lon: 106.8, name: 'Monas', addr: 'Gambir, Jakarta' }]);
+  const st = SVX.rasterStyle('https://h/{z}/{x}/{y}.png'); assert.equal(st.version, 8); assert(st.layers.every(l => l.type === 'background' || st.sources[l.source]));
+});
+t('2.17.0 kept map: tiles along the route, start first, never more than allowed', () => {
+  const line = []; for (let i = 0; i <= 600; i++) line.push([106.8 + i * 0.001, -6.2 + i * 0.0002]);
+  const l = OFX.tilesAlong(line), set = new Set(l); assert.equal(set.size, l.length); assert(l.length <= 900 && l.length > 40, l.length);
+  line.forEach(c => { const x = SVX.tileAt(c[1], c[0], 14); assert(set.has('14/' + x.x + '/' + x.y)); });
+  const far = OFX.tilesAlong([[95.3, 5.5], [106.8, -6.2]]); assert.equal(far.length, 900); const a = SVX.tileAt(5.5, 95.3, 14); assert(far.includes('14/' + a.x + '/' + a.y), 'the start of a long trip is kept');
+  assert.deepEqual(OFX.tilesAlong([]), []); assert.equal(OFX.budget({ saveData: true }), 0); assert.equal(OFX.budget({ type: 'wifi' }), 45e6); assert.equal(OFX.budget(null), 20e6);
+});
+t('2.17.0 kept map: found again after a new version of the map data', () => {
+  assert.equal(OFX.key('https://tiles.openfreemap.org/planet/20261201_001001_pt/14/13053/8474.pbf'), OFX.tileKey('14/13053/8474'));
+  assert.equal(OFX.key('https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/0-255.pbf'), 'https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/0-255.pbf'); assert.equal(OFX.key('https://evil.example/planet/14/1/1.pbf'), null);
+});
+t('2.17.0 kept route: small, comes back the same, 12 hours, not after arrival', () => {
+  const r = { mode: 'car', distance: 10, duration: 5, dest: { lat: -6.1, lon: 106.9, name: 'X' }, geometry: { type: 'LineString', coordinates: [[106.8000001, -6.2], [106.9, -6.1]] }, steps: [{ name: 'A', intersections: [1, 2], maneuver: { type: 'depart' } }], traffic: { a: 1 } }; r.options = [r];
+  const s = JSON.parse(JSON.stringify(OFX.pack(r, { stops: [] }, 1000))), b = OFX.unpack(s); assert.equal(b.steps[0].intersections, undefined); assert.deepEqual(b.geometry.coordinates[0], [106.8, -6.2]); assert.equal(b.options[0].dest.name, 'X'); assert.equal(b.traffic, null);
+  assert(OFX.resumable(s, 1000 + 11 * 3600000)); assert(!OFX.resumable(s, 1000 + 13 * 3600000)); assert(!OFX.resumable(Object.assign({}, s, { active: false }), 2000)); assert(!OFX.resumable({ v: 1, active: true, at: 1000, route: {} }, 2000)); assert(!OFX.resumable(null));
+});
+t('2.17.0 guests open Darat only after agreeing; others go to the start page', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../js/account.js'), 'utf8'), V = /LEGAL_VERSION = '([^']+)'/.exec(src)[1];
+  assert(require('fs').readFileSync(require('path').join(__dirname, '../../js/modules/legal.js'), 'utf8').includes("'" + V + "'"), 'LEGAL_VERSION differs from legal.js');
+  const open = store => { const w = {}, loc = { href: '', replace(x) { this.to = x; }, search: '', hash: '' }; w.location = loc;
+    new Function('window', 'localStorage', 'location', 'document', 'sessionStorage', src)(w, { getItem: k => store[k] === undefined ? null : JSON.stringify(store[k]) }, loc, { documentElement: { style: {} } }, { getItem: () => null, setItem() {} }); return w.CUMIE_ACCOUNT; };
+  assert.deepEqual(open({ 'meiko:v1:guest': { v: V, age18: true } }), { nickname: '', guest: true }); assert(!open({ 'meiko:v1:guest': { v: 'old', age18: true } })); assert(!open({ 'meiko:v1:guest': { v: V } })); assert(!open({}));
+});
 /* Trip sharing over a small in-memory relay */
 (async () => {
+  /* 2.17.0 spare servers */
+  { let now = 0, dead = false; const log = [], br = SVX.breaker(() => now), run = () => SVX.chain(br, [{ name: 'a', run: () => { log.push('a'); return dead ? Promise.reject(new Error('Failed to fetch')) : Promise.resolve('A'); } }, { name: 'b', run: () => { log.push('b'); return dead === 'all' ? Promise.reject(new Error('Failed to fetch')) : Promise.resolve('B'); } }]);
+    assert.equal(await run(), 'A'); dead = true; assert.equal(await run(), 'B'); assert.equal(await run(), 'B'); log.length = 0; assert.equal(await run(), 'B'); assert.deepEqual(log, ['b'], 'the dead server rests');
+    now += SVX.REST_MS + 1; dead = false; assert.equal(await run(), 'A', 'tried again after the rest');
+    dead = 'all'; for (let i = 0; i < 3; i++) await assert.rejects(run()); assert(!br.resting('a') && !br.resting('b'), 'no internet is not the fault of a server');
+    await assert.rejects(SVX.chain(br, [{ name: 'c', run: () => Promise.reject(new Error('HTTP 400')) }, { name: 'd', run: () => Promise.reject(new Error('HTTP 503')) }]), /HTTP 400/); assert(!br.resting('c'));
+    const at = []; let clock = 0; const get = SVX.polite(u => { at.push([u, clock]); return Promise.resolve(u); }, () => clock, ms => { const due = clock + ms; return Promise.resolve().then(() => { clock = Math.max(clock, due); }); });
+    await get('1'); await get('2'); await get('1'); assert.equal(at.length, 2); assert(at[1][1] - at[0][1] >= 1000);
+    n++; console.log('ok ' + n + ' 2.17.0 spare servers: next one answers, the dead one rests, one request a second'); }
   const SH = require('../js/core/share.js'), nc = (require('../../js/vendor/nostr-crypto.js'), globalThis.MeikoNostrCrypto), subtle = require('crypto').webcrypto.subtle, wait = ms => new Promise(r => setTimeout(r, ms));
   const store = {}, subs = []; let accept = true;
   class Relay { constructor() { this.readyState = 0; setTimeout(() => { this.readyState = 1; this.onopen(); }, 1); } out(d) { setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify(d) }), 1); } close() { this.readyState = 3; }

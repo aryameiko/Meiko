@@ -209,7 +209,7 @@
 
   /**
    * createClient(opts): opts = { relays, code, sk (Uint8Array 32), WebSocket, nc (MeikoNostrCrypto), subtle,
-   *   now(): ms, onLive(peer), onChat(msg), onStatus(status) }
+   *   now(): ms, onLive(peer), onChat(msg), onStatus(status), greet + onGuest(guest): guests to greet (js/core/greet.js) }
    * Returns { start(): Promise, stop(), sendLive(payload), sendChat(text, me), status(), pubkey }.
    */
   function createClient(o) {
@@ -271,12 +271,13 @@
       ws.onopen = function () {
         s.tries = 0;
         var since = Math.floor(now() / 1000) - HISTORY_S;
-        ws.send(JSON.stringify(['REQ', subId, { kinds: [KIND_CHAT], '#t': [room.tag], since: since, limit: 1000 }, { kinds: [KIND_LIVE], '#t': [room.tag], since: Math.floor(now() / 1000) - 60 }]));
+        ws.send(JSON.stringify(['REQ', subId, { kinds: [KIND_CHAT], '#t': [room.tag], since: since, limit: 1000 }, { kinds: [KIND_LIVE], '#t': [room.tag], since: Math.floor(now() / 1000) - 60 }].concat(o.onGuest ? [{ kinds: [o.greet.KIND], '#t': [o.greet.TAG], since: Math.floor(now() / 1000) - 180 }] : [])));
         emitStatus();
       };
       ws.onmessage = function (m) {
         var d; try { d = JSON.parse(typeof m.data === 'string' ? m.data : String(m.data)); } catch (e) { return; }
         if (!Array.isArray(d) || d[0] !== 'EVENT' || !d[2]) return;
+        if (o.onGuest && d[2].kind === o.greet.KIND) { if (typeof d[2].id === 'string' && remember(d[2].id)) { var gu = o.greet.readHere(nc, d[2], now()); if (gu) o.onGuest(gu); } return; }
         handle(d[2]);
       };
       ws.onclose = function () { if (s.ws === ws) { s.ws = null; emitStatus(); retry(url); } };
@@ -380,6 +381,8 @@
         return publish(KIND_CHAT, q, ttlS || 3 * 3600).then(function (r) { remember(r.id); if (o.onReport) o.onReport(Object.assign({ from: pub, me: true, at: now() }, q, { evId: r.id })); return r; });
       },
       sendChat: function (text, me) { return publish(KIND_CHAT, Object.assign({}, me, { k: 'chat', text: String(text).slice(0, 500) }), CHAT_TTL_S); },
+      /** Send a public note that is already signed (js/core/online.js) to the relays that are open. */
+      sendNote: function (ev) { var msg = JSON.stringify(['EVENT', ev]); relays.forEach(function (u) { var s = socks[u]; if (s && s.ws && s.ws.readyState === 1) { try { s.ws.send(msg); } catch (e) {} } }); },
       status: status,
       /** Reconnect at once to relays that dropped (e.g. when the phone wakes up), instead of waiting for the back-off timer. */
       reconnect: function () {
