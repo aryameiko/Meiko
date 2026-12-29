@@ -460,6 +460,11 @@
   function stopsLine() {
     return stops().map(function (x, i) { return '<div class="toll stopl"><span>' + (x.icon || '📌') + ' ' + t('Singgah di {x}', { x: '<b translate="no">' + esc(x.name) + '</b>' }) + '</span><button class="link" data-stop="' + i + '">' + t('Hapus') + '</button></div>'; }).join('');
   }
+  function wireStops() {
+    Array.prototype.forEach.call(document.querySelectorAll('#sheetBody [data-stop]'), function (b) {
+      b.onclick = function () { var was = stops(); changeStops(was.filter(function (x, i) { return i !== +b.dataset.stop; }), was, t('Tempat singgah dihapus.')); };
+    });
+  }
   /** While navigating: a stop is done when you stand still next to it or drove past its point on the route. */
   function checkStops(p) {
     var v = stops(); if (!v.length || !nav) return;
@@ -760,9 +765,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#sheetBody .opts button'), function (b) { b.onclick = function () { route = opts[+b.dataset.o]; drawRoute(route); renderRoute(); }; });
     if (canNav) $('rGo').onclick = startNav;
     if ($('rAlong')) $('rAlong').onclick = RX.openAlong;
-    Array.prototype.forEach.call(document.querySelectorAll('#sheetBody [data-stop]'), function (b) {
-      b.onclick = function () { var was = stops(); changeStops(was.filter(function (x, i) { return i !== +b.dataset.stop; }), was, t('Tempat singgah dihapus.')); };
-    });
+    wireStops();
     RX.rainPlan(r);
     Array.prototype.forEach.call(document.querySelectorAll('#sheetBody [data-alt]'), function (b) {
       b.onclick = function () { var c = r.alts[+b.dataset.alt]; if (!c) return; forcePort = { a: c.a, b: c.b }; planRoute(); };
@@ -962,7 +965,7 @@
   /** arrived = true at the destination, 'quiet' when another route starts at once; otherwise the driver ended it. */
   function stopNav(arrived) {
     if (!nav) return;
-    var dEnd = me.pos && route && route.dest ? G.dist(me.pos, route.dest) : Infinity, close = arrived !== 'quiet' && dEnd < 1000 && !navPort, toName = destName();
+    var dEnd = me.pos && route && route.dest ? G.dist(me.pos, route.dest) : Infinity, close = arrived !== 'quiet' && (arrived === true || dEnd < 1000) && !navPort, toName = destName();
     nav = null; planNo++; g3Stop();
     var rec = tripRec; tripRec = null; if (rec) tripDone(rec); navPort = null; voice.stop(); wakeOff();
     document.body.classList.remove('navigating'); $('navBanner').hidden = true; $('btnRecenter').hidden = true;
@@ -991,7 +994,9 @@
       if (G.dist(p, { lat: loc[1], lon: loc[0] }) < 25 || passedStep(nav.i + 1, p)) nav.i++; else break;
     }
     var stopped = checkStops(p), dest = route.dest;
-    if (G.dist(p, dest) < 30 && !stops().length) {
+    var endAt = route.geometry.coordinates[route.geometry.coordinates.length - 1]; // the road can end more than 30 m from the place (a park, a mall): the end of the route counts too
+    var atEnd = G.dist(p, dest) < 30 || (nav.i >= st.length - 2 && G.dist(p, { lat: endAt[1], lon: endAt[0] }) < 30);
+    if (atEnd && (!stops().length || p.spd == null || p.spd < 5)) { // with a stop still open only when standing still: the road to the stop may pass here
       if (navPort) { toast(t('⚓ Anda sudah tiba di pelabuhan {a}. Lanjutkan dengan kapal ke {b}. Setelah tiba, cari tujuan Anda lagi.', { a: navPort.name, b: navPort.to }), 9000); voice.say(LG.phrase(LANG, 'arrived')); stopNav(true); clearRoute(); return; }
       toast('🏁 Anda sudah tiba di tujuan'); voice.say(LG.phrase(LANG, 'arrived')); stopNav(true); clearRoute(); return;
     }
@@ -1465,7 +1470,7 @@
     $: $, esc: esc, cfg: CFG, map: map, fetchJSON: fetchJSON, toast: toast, get: get, set: set, mget: mget, startGPS: startGPS,
     route: function () { return route; }, nav: function () { return nav; }, pos: function () { return me.pos; }, mode: function () { return mode; }, profile: function () { return profile || {}; },
     along: function () { return Math.max(0, mySAlong()); }, onRoute: function () { return nav && !nav.off; }, eta: etaNow, etaSec: etaSec, destName: destName, name: myName,
-    stops: stops, addStop: addStop, goTo: function (p) { stopNav('quiet'); hideSheet(); rt.from = ME; map.flyTo({ center: [p.lon, p.lat], zoom: 14 }); routeTo(p); },
+    stops: stops, stopsLine: stopsLine, wireStops: wireStops, addStop: addStop, goTo: function (p) { stopNav('quiet'); hideSheet(); rt.from = ME; map.flyTo({ center: [p.lon, p.lat], zoom: 14 }); routeTo(p); },
     openSheet: openSheet, closeSheet: closeSheet, sheetKind: function () { return sheetKind; }, sheetResized: sheetResized, openModal: openModal, closeModal: closeModal,
     sayLater: function (x) { if (nav) nav.later = x; }
   });

@@ -44,8 +44,9 @@
       al = null; alSheet('<div class="sub">' + t('Pilih yang Anda cari. Hanya tempat di depan, dekat rute Anda.') + '</div>');
     }
     function alSheet(body, cat) {
-      X.openSheet('<h2>' + t('Cari di sepanjang rute') + '</h2>' + chips(cat) + '<div id="alBody">' + body + '</div>', 'along', { min: true });
+      X.openSheet('<h2>' + t('Cari di sepanjang rute') + '</h2>' + (X.nav() ? X.stopsLine() : '') + chips(cat) + '<div id="alBody">' + body + '</div>', 'along', { min: true });
       Array.prototype.forEach.call(document.querySelectorAll('#sheetBody .chips button'), function (b) { b.onclick = function () { al = null; search(b.dataset.c, null); }; });
+      X.wireStops();
       autoClose();
     }
     /** While driving the sheet goes away by itself after 25 s without a touch, so the map comes back. */
