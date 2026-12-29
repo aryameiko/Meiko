@@ -221,11 +221,12 @@ t('Darat screens follow the app language (uilang)', () => {
   UI.setLang('zh'); assert.equal(UI.t('{n} mnt', { n: 5 }), '5 分钟');
   UI.setLang('xx'); assert.equal(UI.lang(), 'id');
   // every t('…') key in the Darat app and every report / mode label has all 6 translations with the same {placeholders}
-  const src = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8'), keys = new Set();
+  const src = ['app', 'road', 'ikuti'].map(f => fs.readFileSync(path.join(__dirname, '../js/' + f + '.js'), 'utf8')).join('\n'), keys = new Set();
   src.replace(/\bt\('((?:[^'\\]|\\.)*)'/g, (m, k) => keys.add(k.replace(/\\'/g, "'")));
+  const AL = require('../js/core/along.js'), SO = require('../js/core/sos.js'); Object.values(AL.CATS).concat(Object.values(SO.KINDS), SO.numbers('ID')).forEach(c => keys.add(c.label));
   Object.keys(RPT.TYPES).forEach(k => keys.add(RPT.TYPES[k].label)); Object.keys(G.MODES).forEach(k => keys.add(G.MODES[k].label));
   const miss = [...keys].filter(k => /[a-z]/.test(k) && !k.startsWith('[') && !(DICT[k] && DICT[k].length === 6 && DICT[k].every(Boolean)));
-  assert.deepEqual(miss, []);
+  assert.deepEqual(miss, []); assert.equal(DICT.SPBU.length, 6);
   Object.keys(DICT).forEach(k => DICT[k].forEach(v => assert.deepEqual((v.match(/\{\w+\}/g) || []).sort(), (k.match(/\{\w+\}/g) || []).sort(), k)));
 });
 t('land + sea trips: when to offer, port choice, combined route', () => {
@@ -315,4 +316,79 @@ t('2.14.0 progress along the route: there and back over the same road stays on t
   for (let i = 40; i >= 0; i -= 5) { const s = TR.progress(at(i), c, cum, from); assert(Math.abs(s - cum[100 - i]) < 5, 'back ' + i + ' ' + s); from = Math.max(from, s); }
   assert.equal(TR.progress({ lat: -6.195, lon: 106.81 }, c, cum, 0), null, 'far from the road');
 });
-console.log(n + ' tests passed');
+/* 2.16.0 on the road. A straight road to the north from -6.2, 20 m steps, 60 km */
+const road = []; for (let i = 0; i <= 3000; i++) road.push([106.8, -6.2 + i * 20 / 110540]);
+const rcum = TR.cumulative(road), posAt = (m, off) => ({ lat: -6.2 + m / 110540, lon: 106.8 + (off || 0) / 110660 });
+t('2.16.0 along the route: only places ahead and near the road, spread, without duplicates', () => {
+  const AL = require('../js/core/along.js');
+  const el = (id, m, off, name) => Object.assign({ type: 'node', id, tags: { name, opening_hours: '24/7' } }, posAt(m, off));
+  const places = AL.parse({ elements: [el(1, 5000, 100, 'A'), el(1, 5000, 100, 'A'), el(2, 5050, 100, 'A'), el(3, 900, 50, 'behind'), el(4, 9000, 900, 'far'), { type: 'way', id: 9, center: posAt(12000, -200), tags: { brand: 'Pertamina\u202e' } }, { type: 'node', id: 10, tags: {} }] });
+  const got = AL.pick(places, road, rcum, 2000, 40000);
+  assert.deepEqual(got.map(x => x.name), ['A', 'Pertamina']); assert(Math.abs(got[0].s - 5000) < 30); assert.equal(got[0].open, true);
+  const many = []; for (let i = 0; i < 60; i++) many.push(el(100 + i, 2100 + i * 600, 60, 'P' + i));
+  const spread = AL.pick(AL.parse({ elements: many }), road, rcum, 2000, 40000); assert.equal(spread.length, AL.SHOW); assert(spread[7].s > 30000);
+  assert(AL.simplify(road, 60).length === 2); const q = AL.query('fuel', road); assert(/around:560,-6\.20000,106\.80000/.test(q) && q.includes('"amenity"="fuel"') && q.length < 400);
+});
+t('2.16.0 along the route: extra time = to the place and back on the road, minus straight on', () => {
+  const AL = require('../js/core/along.js'), list = [Object.assign({ s: 10000 }, posAt(10000, 50)), Object.assign({ s: 20000 }, posAt(20000, 50))];
+  const rq = JSON.parse(decodeURIComponent(AL.matrixUrl('https://v', 'car', false, list, road, rcum, 9000).split('json=')[1]));
+  assert.equal(rq.sources.length, 4); assert.equal(rq.targets.length, 4); assert.equal(rq.costing, 'auto'); assert(rq.sources[0].heading < 2 || rq.sources[0].heading > 358);
+  assert(Math.abs(rq.sources[0].lat - posAt(9000).lat) < 1e-4, 'never before the car'); assert(Math.abs(rq.sources[1].lat - posAt(17000).lat) < 1e-3);
+  const c = v => v == null ? { time: null } : { time: v }, X = c(1);
+  assert.deepEqual(AL.extras({ sources_to_targets: [[c(100), X, c(180), X], [X, c(null), X, c(200)], [X, X, c(200), X], [X, X, X, c(5)]] }, 2), [120, null]);
+  assert.deepEqual(AL.extras({ error: 'x' }, 2), []);
+});
+t('2.16.0 stops: sent as break points, legs joined, the stop step is marked', () => {
+  const via = [Object.assign({ name: 'SPBU X' }, posAt(500))], u = JSON.parse(decodeURIComponent(G.valhallaUrl('https://v', 'car', posAt(0), posAt(1000), { via }).split('json=')[1]));
+  assert.equal(u.locations.length, 3); assert(/;106\.800000,-6\.19/.test(G.routeUrl('https://x', 'car', posAt(0), posAt(1000), { via })));
+  const { encode6 } = require('../js/core/limits.js'), leg = (a, b) => ({ summary: { length: 0.5, time: 60 }, shape: encode6(road.slice(a, b + 1)), maneuvers: [{ type: 1, length: 0.5, time: 60, begin_shape_index: 0, end_shape_index: b - a }, { type: 4, length: 0, time: 0, begin_shape_index: b - a, end_shape_index: b - a }] });
+  const r = G.fromValhalla({ trip: { status: 0, summary: { length: 1, time: 120 }, legs: [leg(0, 25), leg(25, 50)] } }, via);
+  assert.equal(r.distance, 1000); assert.equal(r.steps.filter(s => s.code === 'stop').length, 1); assert.equal(r.steps.find(s => s.code === 'stop').text, 'Tempat singgah: SPBU X');
+  assert.equal(r.geometry.coordinates.length, 51); const st = r.steps.find(s => s.code === 'stop').maneuver.location; assert(Math.abs(st[1] - posAt(500).lat) < 1e-5);
+});
+t('2.16.0 limit of the road: placed along the route, refused when the matched road is another length', () => {
+  const LM = require('../js/core/limits.js'), j = { edges: [{ length: 1, speed_limit: 50 }, { length: 0.5, speed_limit: 50 }, { length: 1.5 }, { length: 2, speed_limit: 80 }] };
+  const l = LM.parse(j, 1000, 6000); assert.deepEqual(l.map(x => x.v), [50, null, 80]); assert.equal(LM.at(l, 1200), 50); assert.equal(LM.at(l, 3000), null); assert.equal(LM.at(l, 5900), 80); assert.equal(LM.at(l, 7000), null);
+  assert.deepEqual(LM.parse(j, 0, 9000), []); assert.deepEqual(LM.parse({ error: 1 }, 0, 10), []);
+  assert.deepEqual(LM.effective(100, 60), { lim: 60, warn: 65, road: 60 }); assert.deepEqual(LM.effective(80, 100), { lim: 80, warn: 80, road: 100 }); assert.equal(LM.effective(0, 60).warn, 0, 'off stays off'); assert.equal(LM.effective(100, null).lim, 100);
+  assert.deepEqual(G.decodePolyline6(LM.encode6([[106.8, -6.2], [106.81, -6.21]])), [[106.8, -6.2], [106.81, -6.21]]);
+});
+t('2.16.0 rain: rounded points at the time of passing, first wet one counts', () => {
+  const RN = require('../js/core/rain.js'), now = Date.parse('2026-12-29T10:00:00Z'), pts = RN.points(road, rcum, 0, 3600, now);
+  assert.equal(pts.length, 5); assert(Math.abs(pts[4].s - 60000) < 200 && Math.abs(pts[4].t - now - 3600000) < 60000); pts.forEach(p => assert(/^-?\d+(\.\d{1,2})?$/.test(String(p.lat))));
+  const row = (h, mm) => ({ time: new Date(now + h * 3600000).toISOString(), data: { next_1_hours: { details: { precipitation_amount: mm } } } }), j = { properties: { timeseries: [row(0, 0), row(1, 5)] } };
+  assert.equal(RN.mmAt(j, now + 1800000), 0); assert.equal(RN.mmAt(j, now + 3700000), 5); assert.equal(RN.mmAt(j, now + 86400000), null); assert.equal(RN.mmAt({}, now), null);
+  assert.equal(RN.first(pts, [0, null, 0.1, 0.5, 6]).s, pts[3].s); assert.equal(RN.first(pts, [0, null, 0.1, 0.5, 6]).heavy, true); assert.equal(RN.first(pts, [0, 0, 0, 0, 0]), null);
+});
+t('2.16.0 emergency: phone numbers, contacts, nearest', () => {
+  const SO = require('../js/core/sos.js');
+  assert.equal(SO.intl('0812-3456-7890'), '6281234567890'); assert.equal(SO.intl('+62 812 3456 7890'), '6281234567890'); assert.equal(SO.intl('012-345 6789', 'MY'), '60123456789'); assert.equal(SO.intl('abc'), ''); assert.equal(SO.intl('0812'), '');
+  assert.deepEqual(SO.numbers('ID').map(x => x.n), ['110', '119', '113', '115']); assert.deepEqual(SO.numbers('MY'), []);
+  assert.deepEqual(SO.contacts([{ name: 'A', tel: '62812345678' }, { name: 'B', tel: 'javascript:1' }, null]), [{ name: 'A', tel: '62812345678' }]);
+  const n = SO.nearest([Object.assign({ tags: { amenity: 'hospital' }, name: 'far' }, posAt(9000)), Object.assign({ tags: { amenity: 'hospital' }, name: 'near' }, posAt(100)), Object.assign({ tags: { shop: 'tyres' } }, posAt(5))], posAt(0));
+  assert.deepEqual(n.hospital.map(x => x.name), ['near', 'far']); assert.equal(n.repair.length, 1); assert.equal(n.police.length, 0);
+});
+t('2.16.0 trip summary: distance, long trips stay small, ends hidden', () => {
+  const SM = require('../js/core/summary.js'), tr = SM.tracker(1000);
+  for (let m = 0; m <= 60000; m += 25) tr.add(posAt(m)); tr.add(Object.assign({ acc: 500 }, posAt(90000)));
+  const r = tr.result(1000 + 3600000); assert(Math.abs(r.m - 60000) < 600, r.m); assert(Math.abs(r.kmh - 60) < 1.5); assert(r.pts.length <= 1501);
+  const ln = SM.line(r.pts); assert(ln[0][1] > posAt(290).lat && ln[ln.length - 1][1] < posAt(59710).lat); assert.equal(SM.line([posAt(0), posAt(400)]), null);
+});
+/* Trip sharing over a small in-memory relay */
+(async () => {
+  const SH = require('../js/core/share.js'), nc = (require('../../js/vendor/nostr-crypto.js'), globalThis.MeikoNostrCrypto), subtle = require('crypto').webcrypto.subtle, wait = ms => new Promise(r => setTimeout(r, ms));
+  const store = {}, subs = []; let accept = true;
+  class Relay { constructor() { this.readyState = 0; setTimeout(() => { this.readyState = 1; this.onopen(); }, 1); } out(d) { setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify(d) }), 1); } close() { this.readyState = 3; }
+    send(m) { const d = JSON.parse(m); if (d[0] === 'EVENT') { const ev = d[1], k = ev.pubkey + ev.tags[0][1]; if (!accept) return this.out(['OK', ev.id, false, 'no']); if (!store[k] || store[k].created_at < ev.created_at) store[k] = ev; this.out(['OK', ev.id, true, '']); subs.forEach(s => s.out(['EVENT', 'trip', ev])); } else { subs.push(this); Object.values(store).forEach(ev => this.out(['EVENT', 'trip', ev])); } } }
+  const o = { nc, subtle, WebSocket: Relay, relays: ['wss://a'] }, trip = SH.newTrip(nc), link = SH.parseFrag('#' + SH.frag(nc, trip)); assert(link && SH.okTrip(trip) && !SH.parseFrag('#abc'));
+  const seen = [], pub = SH.publisher(Object.assign({ trip }, o)), go = { n: 'Budi', eta: 5, left: 1000, pos: { lat: -6.2, lon: 106.8, hdg: 1, spd: 60, t: 1 }, dest: { lat: -6.1, lon: 106.8, name: 'Rumah' } };
+  await pub.update(go); await wait(20); const w = SH.watcher(o, link, s => seen.push(s)); await wait(60);
+  assert.equal(seen.length, 1); assert.equal(seen[0].pos.lat, -6.2); assert.equal(seen[0].dest.name, 'Rumah');
+  const raw = JSON.stringify(Object.values(store)); assert(!/Budi|Rumah|106\.8/.test(raw) && !raw.includes(trip.secret), 'the relay sees no names, places or key');
+  // somebody who only knows the link cannot write in the driver's name
+  const fake = SH.publisher(Object.assign({ trip: Object.assign(SH.newTrip(nc), { secret: trip.secret }) }, o)); await wait(5); await fake.update(Object.assign({}, go, { n: 'Palsu' })); await wait(40); assert.equal(seen.length, 1);
+  assert.equal(await pub.end('arrived', 'Budi'), true); await wait(40); assert.equal(seen[seen.length - 1].s, 'end'); assert.equal(seen[seen.length - 1].why, 'arrived');
+  assert.equal(await pub.update(go), 0); assert.equal(Object.values(store).filter(e => e.pubkey.slice(0, 16) === link.pub).length, 1, 'the position was replaced');
+  accept = false; const p2 = SH.publisher(Object.assign({ trip: SH.newTrip(nc) }, o)); assert.equal(await p2.end('stopped', '', 60), false, 'not confirmed: tried again later'); w.stop();
+  n++; console.log('ok ' + n + ' 2.16.0 shared trip: encrypted, only the driver can write, ends and replaces the position'); console.log(n + ' tests passed'); process.exit(0);
+})().catch(e => { console.error(e); process.exit(1); });

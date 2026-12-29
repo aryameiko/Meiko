@@ -201,6 +201,17 @@ Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONF
 
 - **Port positions (v1.16).** 36 of the 62 positions come from the NGA World Port Index (Pub. 150, public domain, 1′ precision; CSV supplied by the owner, an older 1,477-port edition). The other 22 still come from the Kemenhub/Dephub port point datasets (18) and the SMDG Terminal Code List (4), because that WPI file does not list them; Ranai, Teluk Ratai, Miangas and Dili remain CUMIE estimates (`source: null`). Each record's `source` names where its position came from. A test checks that no port lies more than 4 km inland of the Natural Earth 10 m coastline (river ports are exempt). After changing positions, regenerate the sea distances.
 
+## On the road (v2.16.0)
+
+CUMIE Darat features for during a trip. Screens in `darat/js/road.js`, calculations in `darat/js/core/`, all without an account or key at a new service:
+
+- **Search along the route** (`along.js`): fuel, rest areas, tyre repair, mosques and food near the road ahead (Overpass, Photon as fallback), with the extra minutes from a Valhalla time matrix. A tap makes it a stop (3 at most).
+- **Share this trip** (`share.js`, page `darat/ikuti.html`): a link with position and arrival time. Encrypted on the Nostr relays, key only in the link, ends on arrival, on Selesai, or after 12 hours. Positions are sent only while CUMIE is open on the screen.
+- **Emergency** (`sos.js`): 112 plus 110/119/113/115 in Indonesia, own contacts by WhatsApp or SMS, nearest hospital, police and workshop.
+- **Limit of the road** (`limits.js`): OpenStreetMap `maxspeed` through Valhalla `trace_attributes`; nothing is shown on roads without data.
+- **Rain ahead** (`rain.js`): MET Norway forecast, a point every 15 km at the time of passing. A forecast, not a radar.
+- **Trip summary** (`summary.js`): distance, time and a picture to share, without the first and last 300 m.
+
 ## Road data from users (v2.15.0)
 
 Trips shared with a "Ya" become road data for everyone: `tools/roads` (GitHub Actions) compares them with OpenStreetMap and

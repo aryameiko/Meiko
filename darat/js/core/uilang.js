@@ -58,5 +58,23 @@
       else ['placeholder', 'title', 'aria-label', 'label'].forEach(function (a) { if (n.hasAttribute(a)) { var v = look(n.getAttribute(a)); if (v != null) n.setAttribute(a, v); } });
     }
   }
-  return { setLang: setLang, lang: function () { return lang; }, t: t, text: text, html: html, dom: dom, has: function (k) { return !!DICT[norm(k)]; } };
+  /** Distances, durations and "… ago" of geo.js (and drive.js when given) in the app language. */
+  function localize(G, D) {
+    var DEC = lang === 'id' || lang === 'vi' ? ',' : '.', fd = G.fmtDist;
+    G.fmtDist = function (m) { var x = fd(m); return DEC === '.' ? x.replace(/(\d),(\d)/, '$1.$2') : x; };
+    G.fmtDur = function (sec) {
+      if (sec == null || !isFinite(sec)) return '–';
+      var min = Math.max(1, Math.round(sec / 60)); if (min < 60) return t('{n} mnt', { n: min });
+      var h = Math.floor(min / 60), mm = min % 60;
+      if (h >= 24) { var dd = Math.floor(h / 24), hh = h % 24 + (mm >= 30 ? 1 : 0); if (hh === 24) { dd++; hh = 0; } return hh ? t('{d} hari {h} j', { d: dd, h: hh }) : t('{d} hari', { d: dd }); }
+      return mm ? t('{h} j {m} mnt', { h: h, m: mm }) : t('{h} j', { h: h });
+    };
+    G.ago = function (ms, now) {
+      var sec = Math.max(0, Math.round(((now || Date.now()) - ms) / 1000));
+      if (sec < 45) return t('baru saja'); if (sec < 3600) return t('{n} mnt lalu', { n: Math.round(sec / 60) });
+      if (sec < 86400) return t('{n} jam lalu', { n: Math.round(sec / 3600) }); return t('{n} hari lalu', { n: Math.round(sec / 86400) });
+    };
+    if (D) D.fmtHM = function (min) { var h = Math.floor(min / 60), mm = Math.round(min % 60); return h ? (mm ? t('{h} jam {m} menit', { h: h, m: mm }) : t('{h} jam', { h: h })) : t('{m} menit', { m: mm }); };
+  }
+  return { localize: localize, setLang: setLang, lang: function () { return lang; }, t: t, text: text, html: html, dom: dom, has: function (k) { return !!DICT[norm(k)]; } };
 });
