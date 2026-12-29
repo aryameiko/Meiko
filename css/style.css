@@ -666,7 +666,8 @@ svg.i.rot-up { transform: rotate(-90deg); } svg.i.rot-down { transform: rotate(9
 .fleet-page { display: grid; gap: 14px; max-width: 760px; }
 .fleet-head .btn { white-space: nowrap; flex: none; }
 .fleet-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.fleet-code { font-size: 17px; letter-spacing: .03em; white-space: nowrap; font-variant-numeric: tabular-nums; word-break: break-all; }
+.fleet-head > div { min-width: 0; }
+.fleet-code { font-size: 17px; letter-spacing: .03em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .fleet-status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); flex-wrap: wrap; }
 .fleet-page .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; display: inline-block; }
 .fleet-page .dot.ok { background: var(--ok); } .fleet-page .dot.bad { background: var(--danger); }

@@ -1777,3 +1777,6 @@ They see a temporary name such as “Guest 512”, never your position. You rece
 Create a free account to reply
 Block or report
 Reply
+Place search and routes (CUMIE Darat)
+Places along the route, speed limits (CUMIE Darat)
+Rain on the route (CUMIE Darat)

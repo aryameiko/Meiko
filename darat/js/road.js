@@ -238,7 +238,7 @@
       var r = road(), m = X.mode(); if (!X.nav() || !r || (m !== 'car' && m !== 'moto') || X.profile().roadLim === false) { lim = null; return; }
       if (!lim || lim.r !== r) lim = { r: r, list: [], upTo: Math.max(0, X.along() - 200), busy: false, fails: 0 };
       var cum = cumOf(r), total = cum[cum.length - 1], s = X.along(), L = lim;
-      if (L.busy || L.upTo >= total - 50 || s < L.upTo - 5000 || L.fails > 3 || Date.now() < (L.wait || 0)) return;
+      if (L.busy || L.upTo >= total - 50 || s < L.upTo - 5000 || L.fails > 3 || navigator.onLine === false || Date.now() < (L.wait || 0)) return;
       var a = L.upTo, b = Math.min(total, a + LM.CHUNK); L.busy = true;
       fetch(CFG.valhalla + '/trace_attributes', { method: 'POST', body: LM.body(TR.slice(r.geometry.coordinates, cum, a, b), m) }) // text/plain: no preflight request needed
         .then(function (x) { if (!x.ok) throw new Error('HTTP ' + x.status); return x.json(); })

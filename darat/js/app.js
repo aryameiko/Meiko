@@ -538,6 +538,7 @@
     if (!done && G.dist(p, v[0]) < 60 && (p.spd == null || p.spd < 10)) done = 1;
     if (!done) return;
     route.stopsDone = (route.stopsDone || 0) + done; setStops(v.slice(done)); drawStops();
+    if (trip && trip.active) { trip = Object.assign({}, trip, { stops: stops(), route: Object.assign({}, trip.route, { stopsDone: route.stopsDone }) }); putTrip(); } // resumed later: not announced again
     toast(t('Tiba di tempat singgah: {x}', { x: v[0].name }), 4000); return LG.phrase(LANG, 'stopArrived');
   }
   function routeTo(dest) { remember(dest); rt.to = dest; return planRoute(); }
@@ -902,7 +903,7 @@
     voice.unlock();
     if (!client) { toast('Belum tersambung ke jaringan CUMIE. Laporan butuh internet.', 4000); return; }
     if (!me.pos || Date.now() - me.pos.t > 60000) { startGPS(); toast('Menunggu lokasi Anda… coba lagi sebentar.'); return; }
-    openSheet('<h2>Laporkan di lokasi Anda</h2><div class="sub">Semua pengguna CUMIE di sekitar akan melihatnya. Jika sedang menyetir, minta penumpang yang melapor.</div><div class="rgrid">' +
+    openSheet(t('<h2>Laporkan di lokasi Anda</h2><div class="sub">Semua pengguna CUMIE di sekitar akan melihatnya. Jika sedang menyetir, minta penumpang yang melapor.</div><div class="rgrid">') +
       RP.ORDER.map(function (t) { var ty = RP.TYPES[t]; return '<button class="rbtn" data-t="' + t + '"><span>' + ty.icon + '</span><b>' + esc(CD.ui.t(ty.label)) + '</b></button>'; }).join('') + '</div>', 'report');
     Array.prototype.forEach.call(document.querySelectorAll('#sheetBody .rbtn'), function (b) { b.onclick = function () { sendReport(b.dataset.t); }; });
   }

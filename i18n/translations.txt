@@ -1778,3 +1778,6 @@
 1776|Buat akun gratis untuk membalas|Cipta akaun percuma untuk membalas|Gumawa ng libreng account para sumagot|Tạo tài khoản miễn phí để trả lời|สร้างบัญชีฟรีเพื่อตอบ|创建免费账号即可回复
 1777|Blokir atau laporkan|Sekat atau lapor|I-block o i-report|Chặn hoặc báo cáo|บล็อกหรือรายงาน|屏蔽或举报
 1778|Balas|Balas|Sumagot|Trả lời|ตอบ|回复
+1779|Pencarian tempat dan rute (CUMIE Darat)|Carian tempat dan laluan (CUMIE Darat)|Paghahanap ng lugar at ruta (CUMIE Darat)|Tìm địa điểm và tuyến đường (CUMIE Darat)|ค้นหาสถานที่และเส้นทาง (CUMIE Darat)|地点搜索和路线（CUMIE Darat）
+1780|Tempat di sepanjang rute, batas kecepatan (CUMIE Darat)|Tempat di sepanjang laluan, had laju (CUMIE Darat)|Mga lugar sa ruta, limitasyon sa bilis (CUMIE Darat)|Địa điểm dọc tuyến, giới hạn tốc độ (CUMIE Darat)|สถานที่ตามเส้นทาง ขีดจำกัดความเร็ว (CUMIE Darat)|沿途地点、限速（CUMIE Darat）
+1781|Hujan di rute (CUMIE Darat)|Hujan di laluan (CUMIE Darat)|Ulan sa ruta (CUMIE Darat)|Mưa trên tuyến đường (CUMIE Darat)|ฝนบนเส้นทาง (CUMIE Darat)|沿途降雨（CUMIE Darat）
