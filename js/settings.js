@@ -6,6 +6,7 @@
   var deviceTz = -new Date().getTimezoneOffset() / 60;
   var DEFAULTS = {
     theme: 'dark',            // dark (navy, default) | light ('system' from older versions = dark)
+    rainFx: 'on',             // rain in the 3D scenes when it rains here (forecast, js/core/weather.js)
     graphics3d: 'auto',       // 3D scene on the home: auto | on | off (js/hero3d.js)
     distUnit: 'nm',           // nm | km
     speedUnit: 'kn',          // kn | kmh | ms | mph

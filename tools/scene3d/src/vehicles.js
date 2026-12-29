@@ -98,7 +98,7 @@ export function createVehicle(kind) {
     }
   };
 }
-export function vehicleLights(night) { const m = materials(); m.lamp.emissiveIntensity = 0.2 + night * 1.2; m.tail.emissiveIntensity = 0.25 + night * 1.1; }
+export function vehicleLights(night) { const m = materials(); m.lamp.emissiveIntensity = 0.2 + night * 1.8; m.tail.emissiveIntensity = 0.25 + night * 1.1; }
 
 /** Destination: the red map pin of the CUMIE logo. */
 export function createPin() {

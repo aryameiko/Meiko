@@ -565,6 +565,16 @@ test('every script of index.html is in the offline list, and the optional 3D sce
   assert.ok(sw.indexOf("'meiko-v" + /MEIKO\.VERSION = '([^']+)'/.exec(read('js/app.js'))[1] + "'") !== -1, 'CACHE_VERSION and MEIKO.VERSION differ');
 });
 
+console.log('\nWeather (2.18.0)');
+test('rain here: the hour of now, rounded place, strength; nothing for an unknown or old position', function () {
+  var W = core('weather'), t = Date.parse('2026-12-29T09:20:00Z'), row = function (h, mm, w) { return { time: '2026-12-29T' + h + ':00:00Z', data: { instant: { details: { wind_speed: w } }, next_1_hours: { details: { precipitation_amount: mm } } } }; };
+  var j = { properties: { timeseries: [row('08', 9, 1), row('09', 2.5, 6), row('10', 0, 2)] } };
+  assert.deepStrictEqual(W.read(j, t), { mm: 2.5, wind: 6 }); assert.strictEqual(W.read(j, t + 5 * 3600000), null); assert.strictEqual(W.read({}, t), null); assert.strictEqual(W.read(null, t), null);
+  assert.ok(/lat=-6\.2&lon=106\.8$/.test(W.url('https://x', -6.1754, 106.823)), 'only 0.1 degree leaves the phone');
+  assert.strictEqual(W.strength(0), 0); assert.strictEqual(W.strength(0.2), 0); assert.strictEqual(W.strength(null), 0); assert.ok(W.strength(0.3) >= 0.4 && W.strength(3) > W.strength(1)); assert.strictEqual(W.strength(60), 1);
+  assert.ok(!W.usable(null, t) && !W.usable({ lat: null, lon: null, timestamp: t }, t) && !W.usable({ lat: 1, lon: 1, timestamp: t - 4 * 3600000 }, t) && W.usable({ lat: 0, lon: 1, timestamp: t }, t));
+});
+
 console.log('\nChat');
 require('./fleet-tests.js')(function (name, fn) {
   return Promise.resolve().then(fn).then(function () { passed++; console.log('  ✓ ' + name); }, function (e) { failed++; console.log('  ✗ ' + name + '\n      ' + e.message); });

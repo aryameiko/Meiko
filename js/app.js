@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  MEIKO.VERSION = '2.17.0';
+  MEIKO.VERSION = '2.18.0';
   var ui = MEIKO.ui, F = MEIKO.features, icon = ui.icon, C = window.MeikoCore;
   var view = ui.$('#view'), cleanup = null, clockTimer = null, deferredInstall = null;
 
@@ -100,6 +100,7 @@
     if (el && !el.classList.contains('has-3d')) h3.attach(el, { view: name, onGone: function () { if (el.className === 'scene-band') el.remove(); } });
   }
   // Some pages draw themselves again (account, settings): give the new head its scene back.
+  MEIKO.settings.onChange(function (k) { if (k === 'graphics3d') setTimeout(scenery, 0); }); // switched on in Settings: visible at once, also on this page
   if (window.MutationObserver) new MutationObserver(function () { var h = ui.$('.page-head', view); if (h && !h.classList.contains('has-3d')) scenery(); }).observe(view, { childList: true });
   ui.$('#backBtn').addEventListener('click', function () {
     var r = parse();

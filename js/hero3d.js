@@ -21,6 +21,18 @@
   /** Measured too slow in the last 30 days, or no graphics chip: a still picture. */
   function stillOnly() { var m = memo(); return !!m.still && Date.now() - (m.at || 0) < 30 * 86400000 || (mode() !== 'on' && DEV.mine() < 0); }
   DEV.lowBattery(function (on) { low = on; if (scene) scene.setSaver(on && mode() === 'auto'); });
+  /**
+   * Rain in the scene when it rains outside (js/core/weather.js). Only with a position CUMIE already has; it never asks for one.
+   */
+  var W = window.MeikoCore.weather, rainK = 0, rainWind = 0, opened = false;
+  function rainOn() { return MEIKO.settings.get('rainFx') !== 'off'; }
+  function setRain(k, wind) { rainK = k; rainWind = wind || 0; if (scene) { scene.setRain(rainK, rainWind); if (current) current.redraw(); } }
+  function weather() {
+    if (!rainOn()) { if (rainK) setRain(0); return; }
+    if (navigator.onLine === false) return;
+    W.here(MEIKO.gps && MEIKO.gps.last && MEIKO.gps.last(), 'https://api.met.no', function (u) { return fetch(u, { credentials: 'omit', referrerPolicy: 'origin' }).then(function (r) { if (!r.ok) throw new Error('weather ' + r.status); return r.json(); }); })
+      .then(function (r) { var k = r && rainOn() ? r.k : 0; if (k !== rainK || (r && k && r.wind !== rainWind)) setRain(k, r ? r.wind : 0); });
+  }
   function hour() { var d = new Date(); return d.getHours() + d.getMinutes() / 60; }
   function load() {
     if (scene) return Promise.resolve(scene);
@@ -36,7 +48,7 @@
         // slower phone: remember the lighter level; -1 = too slow to move, keep a still picture
         onSlow: function (tier) { MEIKO.storage.set(KEY, tier < 0 ? { tier: 3, still: true, at: Date.now() } : { tier: tier, at: Date.now() }); }
       });
-      var mine = scene; scene.setSaver(low && mode() === 'auto');
+      var mine = scene; scene.setSaver(low && mode() === 'auto'); scene.setRain(rainK, rainWind, true);
       scene.canvas.addEventListener('webglcontextlost', function () { 
         if (scene !== mine) return;
         // the phone took the graphics memory back (app in the background): plain page now, a new scene on the next page
@@ -87,7 +99,8 @@
       data = d; if (!live) return;
       live.setSail(d); if (idle || still()) live.redraw(1); // standing still: one new picture for each GPS fix
     };
-    var me = current = { fail: fail };
+    var me = current = { fail: fail, redraw: function () { if (live && (idle || still() || document.hidden)) live.redraw(); } };
+    stop.cheer = function () { if (live && !idle && !still()) live.cheer(); }; // reached a waypoint or the destination
 
     function start() {
       if (gone) return;
@@ -95,13 +108,15 @@
         if (gone) return;
         live = s; if (!nav) s.setHour(hour()); s.setView(view); if (nav && data) s.setSail(data);
         if (opts.onFrame) s.onFrame(function () { opts.onFrame(s); });
-        s.mount(box); s.redraw(); el.classList.add('ready-3d');
+        if (!opened && (view === 'home' || view === 'welcome') && !still()) { opened = true; s.intro(); } // the camera eases back once, when CUMIE opens
+        s.mount(box); s.redraw(); weather(); el.classList.add('ready-3d');
         el.addEventListener('pointermove', move, { passive: true }); el.addEventListener('pointerdown', move, { passive: true }); el.addEventListener('click', tap);
         window.addEventListener('scroll', wake, { passive: true }); window.addEventListener('resize', resize); document.addEventListener('visibilitychange', sync);
         // Phone tilt moves the view. iPhone would ask for permission first, so it is not used there.
         if (window.DeviceOrientationEvent && !DeviceOrientationEvent.requestPermission) window.addEventListener('deviceorientation', tilt);
         if (window.IntersectionObserver) { io = new IntersectionObserver(function (x) { seen = x[x.length - 1].isIntersecting; sync(); }); io.observe(el); }
-        if (!nav) clockTimer = setInterval(function () { s.setHour(hour()); if (idle || still()) s.redraw(); }, 300000);
+        if (nav) clockTimer = setInterval(weather, 300000);
+        if (!nav) clockTimer = setInterval(function () { weather(); s.setHour(hour()); if (idle || still()) s.redraw(); }, 300000);
         wake(); sync();
       }).catch(function (e) { console.warn('CUMIE 3D scene is off:', e && e.message); if (!gone) fail(); });
     }
@@ -111,9 +126,10 @@
   }
 
   MEIKO.settings.onChange(function (k) {
+    if (k === 'rainFx') weather();
     if (k !== 'graphics3d') return;
     MEIKO.storage.set(KEY, {}); broken = false; loading = null;
     release(); if (scene) { scene.unmount(); scene.dispose(); scene = null; } // created again with the new choice
   });
-  MEIKO.hero3d = { attach: attach, release: release, allowed: allowed, scene: function () { return scene; } };
+  MEIKO.hero3d = { attach: attach, release: release, allowed: allowed, rain: setRain, weather: weather, scene: function () { return scene; } };
 })();
