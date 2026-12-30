@@ -50,8 +50,17 @@
     var live = false, follow = true, lastFix = null, st = null, err = null, layer = null, wake = null, lastArrive = 0, gw = null;
     function gpsOff() { if (gw) MEIKO.gps.stop(gw); gw = null; }
 
+    var waking = false;
     function requestWake() {
-      try { if (navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request('screen').then(function (w) { wake = w; }, function () {}); } catch (e) {}
+      if (wake || waking) return;
+      try {
+        if (!navigator.wakeLock || !navigator.wakeLock.request) return; waking = true;
+        navigator.wakeLock.request('screen').then(function (w) {
+          waking = false; if (!live) { w.release().catch(function () {}); return; }
+          // the phone lets go when CUMIE goes to the background: forget it, so onVis asks again (2.18.1: the screen went off after switching apps)
+          wake = w; w.addEventListener('release', function () { if (wake === w) wake = null; });
+        }, function () { waking = false; });
+      } catch (e) { waking = false; }
     }
     function releaseWake() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
     function onVis() { if (live && document.visibilityState === 'visible' && !wake) requestWake(); }
@@ -241,7 +250,7 @@
 
     var api = {
       startRoute: startRoute,
-      destroy: function () { document.removeEventListener('visibilitychange', onVis); if (live) releaseWake(); gpsOff(); seaStop(); live = false; if (current === api) current = null; }
+      destroy: function () { document.removeEventListener('visibilitychange', onVis); live = false; releaseWake(); gpsOff(); seaStop(); if (current === api) current = null; }
     };
     current = api;
     return api;
@@ -255,5 +264,5 @@
     sessionLive = true; location.hash = '#/t/map';
   }
 
-  MEIKO.liveNav = { attach: attach, navigate: navigate, active: getNav };
+  MEIKO.liveNav = { attach: attach, navigate: navigate, active: getNav, running: function () { return sessionLive; } };
 })();

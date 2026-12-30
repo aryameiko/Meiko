@@ -1148,6 +1148,22 @@
   "กรอกช่อง \"ถึง\" ด้านบนเพื่อดูเส้นทาง",
   "请填写上方的“到”以查看路线。"
   ],
+  "Sinyal GPS hilang. Menunggu GPS…": [
+  "GPS signal lost. Waiting for GPS…",
+  "Isyarat GPS hilang. Menunggu GPS…",
+  "Nawala ang signal ng GPS. Hinihintay ang GPS…",
+  "Mất tín hiệu GPS. Đang chờ GPS…",
+  "สัญญาณ GPS หาย กำลังรอ GPS…",
+  "GPS 信号丢失，正在等待 GPS…"
+  ],
+  "Masih mencari lokasi Anda. Rute muncul sendiri begitu GPS ditemukan. Pastikan lokasi HP menyala, atau pilih titik awal lain.": [
+  "Still looking for your location. The route appears by itself once GPS is found. Make sure location is switched on, or choose another starting point.",
+  "Masih mencari lokasi anda. Laluan akan muncul sendiri apabila GPS ditemui. Pastikan lokasi telefon dihidupkan, atau pilih titik mula lain.",
+  "Hinahanap pa ang iyong lokasyon. Lalabas ang ruta kapag nahanap na ang GPS. Tiyaking naka-on ang lokasyon ng telepono, o pumili ng ibang panimulang punto.",
+  "Vẫn đang tìm vị trí của bạn. Tuyến đường sẽ tự hiện khi có GPS. Hãy bật vị trí trên điện thoại hoặc chọn điểm xuất phát khác.",
+  "ยังค้นหาตำแหน่งของคุณอยู่ เส้นทางจะแสดงเองเมื่อพบ GPS โปรดเปิดตำแหน่งในโทรศัพท์ หรือเลือกจุดเริ่มต้นอื่น",
+  "仍在查找您的位置。找到 GPS 后路线会自动显示。请确认手机已开启定位，或选择其他起点。"
+  ],
   "Menunggu lokasi Anda…": [
   "Waiting for your location…",
   "Menunggu lokasi anda…",

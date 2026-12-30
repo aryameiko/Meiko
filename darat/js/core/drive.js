@@ -16,12 +16,19 @@
   'use strict';
   function create(o, saved) {
     o = o || {};
-    var st = saved && typeof saved === 'object' ? saved : {}; // { start, slowSince, lastRestWarn }
+    var st = saved && typeof saved === 'object' ? saved : {}; // { start, slowSince, lastRestWarn, last (time of the last speed), at [lat, lon] }
     var over = false, armed = true, lastSpeedWarn = null;
     function cfg(k, d) { return o[k] == null ? d : o[k]; }
     function update(p) {
       var ev = [], t = p.t, v = p.spd, limit = cfg('speedLimit', 100), restMin = cfg('restAfterMin', 240), stopMs = cfg('stopMin', 15) * 60000;
       if (v == null || !isFinite(v)) return ev;
+      // CUMIE was closed or had no GPS for a while (2.18.1): that was a stop, unless the way made since then says you drove on.
+      // Without this, yesterday's trip went on counting ("24 jam") and gave a false rest warning.
+      if (st.start && (!st.last || t - st.last >= stopMs)) {
+        var h = st.last ? (t - st.last) / 3600000 : 99, km = st.at && p.lat != null ? kmBetween(st.at, [p.lat, p.lon]) : null;
+        if (h > 6 || (km == null ? h > 1 : km / h < 10)) { st.start = null; st.slowSince = null; st.lastRestWarn = null; ev.push({ type: 'rested' }); }
+      }
+      st.last = t; if (p.lat != null) st.at = [+p.lat.toFixed(3), +p.lon.toFixed(3)];
       // speed message with hysteresis (limit, then below limit - 5 to re-arm)
       if (limit > 0) {
         if (v > limit) {
@@ -49,6 +56,7 @@
     function drivingMin(t) { return st.start ? Math.floor(((st.slowSince || t) - st.start) / 60000) : 0; }
     return { update: update, state: function () { return st; }, drivingMin: drivingMin, set: function (k, v) { o[k] = v; } };
   }
+  function kmBetween(a, b) { var k = Math.cos((a[0] + b[0]) / 2 * Math.PI / 180) * 111.32, x = (a[1] - b[1]) * k, y = (a[0] - b[0]) * 110.54; return Math.sqrt(x * x + y * y); }
   /** Speed from two fixes when the device gives none (km/h), or null. */
   function speedFrom(a, b, distM) {
     var dt = (b.t - a.t) / 1000; if (!(dt >= 1) || dt > 30) return null;

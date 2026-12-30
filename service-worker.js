@@ -4,7 +4,7 @@
  * cache-first with a background refresh ("stale-while-revalidate") for same-origin GET requests.
  * Bump CACHE_VERSION whenever any file changes so clients pick up the new version.
  */
-var CACHE_VERSION = 'meiko-v2.18.0'; // the 'meiko-' prefix is kept so old caches are cleaned up
+var CACHE_VERSION = 'meiko-v2.18.1'; // the 'meiko-' prefix is kept so old caches are cleaned up
 var ASSETS = [
   './', 'index.html', 'js/theme-boot.js', 'manifest.json', 'css/style.css',
   'assets/icons/logo.webp', 'assets/icons/cumi-darat.webp', 'assets/icons/cumi-laut.webp', 'assets/icons/cumi-ibadah.webp', 'assets/icons/cumi-chat.webp', 'assets/icons/favicon-64.png', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/icon-maskable-512.png', 'assets/icons/apple-touch-icon.png', 'assets/icons/apple-touch-icon-152.png', 'assets/icons/apple-touch-icon-167.png', 'assets/bg-compass.svg',
@@ -80,10 +80,13 @@ self.addEventListener('fetch', function (event) {
     // Only a good copy of the app page itself replaces the offline copy: never an error page, a
     // redirect, or another page such as privacy.html (that would show the wrong page offline).
     var shell = url.pathname === scopePath || url.pathname === scopePath + 'index.html';
-    event.respondWith(fetch(req).then(function (res) {
+    var stored = function () { return caches.open(CACHE_VERSION).then(function (c) { return c.match(shell ? 'index.html' : req, { ignoreSearch: true }).then(function (r) { return r || c.match('index.html'); }); }); };
+    var net = fetch(req).then(function (res) {
       if (shell && res.ok && res.type === 'basic' && !res.redirected) { var copy = res.clone(); caches.open(CACHE_VERSION).then(function (c) { c.put('index.html', copy); }); }
       return res;
-    }).catch(function () { return caches.open(CACHE_VERSION).then(function (c) { return c.match(shell ? 'index.html' : req, { ignoreSearch: true }).then(function (r) { return r || c.match('index.html'); }); }); }));
+    }).catch(stored);
+    // On a weak signal CUMIE opens from the phone after 4 s instead of staying white (2.18.1).
+    event.respondWith(!shell ? net : Promise.race([net, new Promise(function (ok) { setTimeout(function () { stored().then(function (r) { if (r) ok(r); }); }, 4000); })]));
     return;
   }
 

@@ -105,7 +105,8 @@
 
     function save() { MEIKO.storage.set(DRAFT, d); }
     panel.addEventListener('click', function (e) { if (active) onListClick(e); });
-    function changed() { d.dirty = true; save(); draw(); render(); }
+    /** keepForm: a field of the form changed; building the form again would swallow the tap that left the field (Save, or the next field; 2.18.1). */
+    function changed(keepForm) { d.dirty = true; save(); draw(); render(keepForm === true); }
 
     function unwrap(pts) { // keep a continuous line across ±180°
       var out = [], prev = null;
@@ -153,11 +154,11 @@
       changed();
     }
 
-    function render() {
+    function render(keepForm) {
       if (!active) return;
       var c = compute(d), n = d.points.length, saved = d.id ? byId(d.id) : null, count = all().length;
-      var h = '<div class="card-title">' + icon('i-route') + 'Track' + (d.dirty && n ? ' <span class="badge warn">not saved</span>' : saved ? ' <span class="badge ok">saved</span>' : '') +
-        '</div><div class="flex track-head-btns"><button class="btn btn-ghost btn-sm" data-t-new>' + icon('i-plus') + 'New track</button>' +
+      var badge = d.dirty && n ? '<span class="badge warn">not saved</span>' : saved ? '<span class="badge ok">saved</span>' : '';
+      var form = '<div class="card-title">' + icon('i-route') + 'Track <span data-t-badge>' + badge + '</span></div><div class="flex track-head-btns"><button class="btn btn-ghost btn-sm" data-t-new>' + icon('i-plus') + 'New track</button>' +
         '<button class="btn btn-ghost btn-sm" data-t-open>' + icon('i-book') + 'My tracks' + (count ? ' (' + count + ')' : '') + '</button></div>' +
         '<div class="form-gap track-form">' +
         '<label class="field"><span>Track name</span><div class="flex nowrap"><input data-t-name maxlength="60" placeholder="e.g. Tanjung Priok – Merak" value="' + esc(d.name) + '">' +
@@ -172,7 +173,7 @@
         '</div>' +
         '<form class="flex nowrap" data-t-add novalidate><input data-t-add-in placeholder="Add waypoint: lat, lon" autocomplete="off" spellcheck="false" aria-label="Add waypoint by coordinates">' +
         '<button class="btn btn-ghost btn-sm">' + icon('i-plus') + 'Add</button><button type="button" class="btn btn-ghost btn-sm" data-t-gps>' + icon('i-gps') + 'GPS</button></form>' +
-        '</div>';
+        '</div>', h = '';
 
       if (!n) h += '<p class="small muted mt-12">Tap the map to add the first waypoint, then each turning point in order. You can also type coordinates, use your GPS position, or import a GPX file from <b>My tracks</b>.</p>';
       else {
@@ -208,8 +209,10 @@
           '<button class="btn btn-gold btn-sm" data-t-nav>' + icon('i-gps') + 'Navigate</button></div>';
         h += '<p class="small muted mt-12">' + esc(c.varSource) + ' ' + (d.type === 'gc' ? 'Great-circle legs: the course changes along the leg.' : 'Rhumb-line legs: constant true course along each leg.') + ' ' + esc(ui.NAV_DISCLAIMER) + '</p>';
       }
-      panel.innerHTML = h;
-      bind();
+      var res = keepForm && ui.$('[data-t-res]', panel);
+      if (res) { res.innerHTML = h; ui.$('[data-t-badge]', panel).innerHTML = badge; bindRes(); return; }
+      panel.innerHTML = form + '<div data-t-res>' + h + '</div>';
+      bind(); bindRes();
     }
 
     function bind() {
@@ -220,10 +223,10 @@
       $('[data-t-open]').addEventListener('click', openSheet);
       var seg = $('[data-t-type]');
       seg.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (!b || b.dataset.v === d.type) return; d.type = b.dataset.v; changed(); });
-      $('[data-t-speed]').addEventListener('change', function (e) { d.speed = e.target.value.trim(); changed(); });
-      $('[data-t-dep]').addEventListener('change', function (e) { d.depart = e.target.value; changed(); });
+      $('[data-t-speed]').addEventListener('change', function (e) { d.speed = e.target.value.trim(); changed(true); });
+      $('[data-t-dep]').addEventListener('change', function (e) { d.depart = e.target.value; changed(true); });
       $('[data-t-varmode]').addEventListener('change', function (e) { d.varMode = e.target.value; changed(); });
-      var vi = $('[data-t-var]'); if (vi) vi.addEventListener('change', function (e) { d.varVal = e.target.value.trim(); changed(); });
+      var vi = $('[data-t-var]'); if (vi) vi.addEventListener('change', function (e) { d.varVal = e.target.value.trim(); changed(true); });
       $('[data-t-add]').addEventListener('submit', function (e) {
         e.preventDefault();
         var r = MEIKO.map.parsePair($('[data-t-add-in]').value);
@@ -235,6 +238,9 @@
         MEIKO.gps.getPosition().then(function (f) { ctl.showFix(f, true); add(f.lat, f.lon, 'GPS'); }, function (err) { ui.toast(err.message); })
           .then(function () { b.disabled = false; });
       });
+    }
+    function bindRes() {
+      var $ = function (s) { return ui.$(s, panel); };
       ui.$$('[data-wp-name]', panel).forEach(function (inp) {
         inp.addEventListener('input', function () { d.points[+inp.dataset.wpName].name = inp.value; d.dirty = true; save(); });
         inp.addEventListener('change', function () { draw(); });

@@ -269,6 +269,7 @@
   map.on('touchend', function () { clearTimeout(lpT); });
   map.on('movestart', function (e) { if (e.originalEvent) clearTimeout(lpT); });
   function pickPoint(ll) {
+    if (nav) return; // a thumb resting on the map must not end the navigation (2.18.1); "Selesai" does that
     var p = { lat: ll.lat, lon: ll.lng, name: 'Titik yang dipilih', addr: ll.lat.toFixed(5) + ', ' + ll.lng.toFixed(5) };
     showPlace(p, false);
     whatIsAt(p).then(function (x) { if (!x || place !== p) return; p.name = x.name; p.addr = x.addr || p.addr; showPlace(p, false); }).catch(function () {});
@@ -282,7 +283,7 @@
   }
   renderMeMarker();
   var meMarker = new maplibregl.Marker({ element: meEl, anchor: 'top', offset: [0, -22] });
-  var watchId = null, firstFix = true;
+  var watchId = null, firstFix = true, fixAt = 0, hdgFrom = null, gpsGone = false;
   function startGPS() {
     if (!('geolocation' in navigator)) { toast('Perangkat ini tidak punya GPS/lokasi.'); return; }
     if (watchId != null) return;
@@ -290,12 +291,37 @@
       if (err.code === 1) { geoDenied = true; toast('Izin lokasi ditolak. Aktifkan lokasi untuk CUMIE di pengaturan browser.', 5000); watchId = null; }
     }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
   }
+  /**
+   * Driving, and no usable GPS for 12 s (tunnel, parking garage, GPS switched off): say so instead of showing the old speed
+   * and distance as if they were live (2.18.1). In the banner and the speedometer, so nothing covers the map.
+   */
+  function gpsCheck() {
+    var old = Date.now() - fixAt; if (!fixAt || !me.pos || gpsGone || old < 12000 || document.hidden || !(me.pos.spd > 5)) return;
+    gpsGone = true; $('spdV').textContent = '–'; $('spdWarn').hidden = true;
+    if (nav) $('nbLeft').textContent = '📡 ' + t('Sinyal GPS hilang. Menunggu GPS…');
+  }
+  setInterval(gpsCheck, 2000);
+  // Some phones stop sending positions after CUMIE was in the background: ask again, only while navigating.
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible' || !nav || watchId == null) return;
+    setTimeout(function () { if (!nav || watchId == null || Date.now() - fixAt < 15000) return; navigator.geolocation.clearWatch(watchId); watchId = null; startGPS(); }, 5000);
+  });
   function onPos(p) {
     var c = p.coords, prev = me.pos;
+    geoDenied = false;
+    // Navigating on GPS, and now a rough position from mobile masts (hundreds of metres off): not a move (2.18.1).
+    if (nav && prev && c.accuracy > 100 && !(prev.acc > 100)) return;
+    fixAt = Date.now(); gpsGone = false;
     me.pos = { lat: c.latitude, lon: c.longitude, acc: c.accuracy != null ? Math.round(c.accuracy) : null,
       spd: c.speed != null && c.speed >= 0 ? +(c.speed * 3.6).toFixed(1) : null,
       hdg: c.heading != null && !isNaN(c.heading) && c.speed > 0.7 ? Math.round(c.heading) : (me.pos && me.pos.hdg), t: p.timestamp || Date.now() };
     if (me.pos.spd == null && prev) { var sp = CD.drive.speedFrom(prev, me.pos, G.dist(prev, me.pos)); if (sp != null) me.pos.spd = sp; }
+    // No direction from the phone: take it from the way you moved, or the map and the vehicle never turn (2.18.1).
+    if ((c.heading == null || isNaN(c.heading)) && !(me.pos.acc > 60)) {
+      var moved = hdgFrom ? G.dist(hdgFrom, me.pos) : 0;
+      if (!hdgFrom || moved > 500) hdgFrom = me.pos;
+      else if (moved >= Math.max(12, Math.min(30, me.pos.acc || 0))) { me.pos.hdg = Math.round(G.bearing(hdgFrom, me.pos)) % 360; hdgFrom = me.pos; }
+    }
     if (nav && me.pos.spd != null) mySpeeds.push({ t: Date.now(), v: me.pos.spd });
     if (nav && tripRec) tripRec.add(me.pos);
     RX.onPos(me.pos);
@@ -314,9 +340,10 @@
     if (v != null && (v >= 3 || nav)) {
       b.hidden = false; $('spdV').textContent = Math.round(v);
       b.classList.toggle('over', sp.lim > 0 && v > sp.lim);
-      var dm = drive.drivingMin(me.pos.t); $('spdT').textContent = dm >= 1 ? '⏱ ' + CD.drive.fmtHM(dm) : '';
     } else b.hidden = true;
-    drive.update({ spd: v, t: me.pos.t }).forEach(function (e) {
+    var ev = drive.update({ spd: v, t: me.pos.t, lat: me.pos.lat, lon: me.pos.lon }), dm = drive.drivingMin(me.pos.t);
+    $('spdT').textContent = dm >= 1 ? '⏱ ' + CD.drive.fmtHM(dm) : '';
+    ev.forEach(function (e) {
       if (e.type === 'speed') speedWarn(sp.lim);
       if (e.type === 'speedok') $('spdWarn').hidden = true;
       if (e.type === 'rest') alertCard(t('😴 Anda sudah berkendara <b>{d}</b> tanpa istirahat. Berhentilah di tempat aman (rest area, SPBU) dan istirahat minimal <b>30 menit</b>.', { d: CD.drive.fmtHM(e.min) }), 'rest');
@@ -440,10 +467,11 @@
     else if (a === 'peer') { var pp = peers[li.dataset.k]; if (pp && pp.pos) setEnd(field, { lat: pp.pos.lat, lon: pp.pos.lon, name: pp.name, peer: li.dataset.k }); }
     else { results.hidden = true; inputOf(field).blur(); $('sheet').hidden = true; document.body.classList.remove('sheet-open'); mapPick = field; toast(field === 'from' ? 'Ketuk peta untuk memilih lokasi awal' : 'Ketuk peta untuk memilih tujuan', 6000); }
   });
-  $('qClear').onclick = function () { q.value = ''; $('qClear').hidden = true; results.hidden = true; found = []; lastQ = ''; rt.to = null; stopNav(); clearRoute(); clearPlace(); closeSheet(); syncOD(); };
+  $('qClear').onclick = function () { if (saveAs) { askFav(saveAs); return; } q.value = ''; $('qClear').hidden = true; results.hidden = true; found = []; lastQ = ''; rt.to = null; stopNav(); clearRoute(); clearPlace(); closeSheet(); syncOD(); };
   $('qFromClear').onclick = function () { setEnd('from', ME); };
   $('qSwap').onclick = function () { var t = rt.from; rt.from = rt.to || ME; rt.to = t && !t.me ? t : (rt.to ? ME : null); if (!rt.to) { syncOD(); return; } planRoute(); };
-  document.addEventListener('click', function (e) { if (!e.target.closest('.top')) results.hidden = true; });
+  // (a tapped choice that rebuilt the list is no longer on the page: that is not a tap outside, 2.18.1)
+  document.addEventListener('click', function (e) { if (!e.target.isConnected || e.target.closest('.top')) return; results.hidden = true; if (saveAs) endFav(); });
   function choose(i) { var r = found[i]; if (!r) return; setEnd(field, r); }
   /** Set Rumah or Kantor: the next place picked in the search is saved (not routed to). */
   function askFav(k) {
@@ -679,7 +707,13 @@
       startGPS(); if (!nav) plannerSheet('Menunggu lokasi Anda…');
       // one waiting timer at a time (2.12.1: each tap used to add another, and each one planned the route again)
       clearInterval(gpsWait);
-      var tries = 0, iv = gpsWait = setInterval(function () { if (me.pos) { clearInterval(iv); planRoute(keepChoice); } else if (++tries > 30) { clearInterval(iv); if (rt.to) plannerSheet('Lokasi Anda belum ditemukan. Pilih titik awal lain atau aktifkan GPS.'); } }, 500);
+      var tries = 0, iv = gpsWait = setInterval(function () { 
+        if (me.pos) { clearInterval(iv); planRoute(keepChoice); return; }
+        if (++tries !== 30 || !rt.to || nav) return;
+        // A first fix can take minutes: the wait goes on and the route comes by itself (2.18.1). Refused: it never comes.
+        if (geoDenied) clearInterval(iv);
+        plannerSheet(geoDenied ? 'Lokasi Anda belum ditemukan. Pilih titik awal lain atau aktifkan GPS.' : 'Masih mencari lokasi Anda. Rute muncul sendiri begitu GPS ditemukan. Pastikan lokasi HP menyala, atau pilih titik awal lain.');
+      }, 500);
       return Promise.resolve(null);
     }
     var from = ptPos(rt.from), dest = navPort ? { lat: navPort.lat, lon: navPort.lon } : ptPos(rt.to); dest.name = navPort ? navPort.name : rt.to.me ? t('Posisi saat ini') : rt.to.name;
@@ -759,6 +793,7 @@
     function planFailed() {
       if (noNet()) { plannerSheet('Tidak ada internet, jadi rute baru belum bisa dihitung.<div class="row"><button class="btn" id="rAgain">Coba lagi</button></div>'); $('rAgain').onclick = function () { planRoute(); }; return null; }
       if (seaNoRoad) { plannerSheet(t('Tidak ada jalan darat ke tujuan ini, juga tidak dari pelabuhan terdekat. Tujuan ini mungkin hanya bisa dicapai dengan pesawat atau kapal lokal.')); return null; }
+      if (route && route.to !== rt.to) { route = null; drawRoute(null); } // not the line to the place before this one
       plannerSheet('Rute tidak ditemukan atau server rute sedang sibuk. Coba lagi sebentar lagi.<div class="row"><button class="btn" id="rAgain">Coba lagi</button></div>');
       $('rAgain').onclick = function () { planRoute(); };
       return null;
@@ -905,10 +940,18 @@
     if (GUEST) { inviteSheet(); return; }
     voice.unlock();
     if (!client) { toast('Belum tersambung ke jaringan CUMIE. Laporan butuh internet.', 4000); return; }
-    if (!me.pos || Date.now() - me.pos.t > 60000) { startGPS(); toast('Menunggu lokasi Anda… coba lagi sebentar.'); return; }
+    // Standing still, many phones send no new position: ask for one now, and keep the last place when it is still true (2.18.1).
+    if (!me.pos || Date.now() - me.pos.t > 60000) { freshPos(); return; }
     openSheet(t('<h2>Laporkan di lokasi Anda</h2><div class="sub">Semua pengguna CUMIE di sekitar akan melihatnya. Jika sedang menyetir, minta penumpang yang melapor.</div><div class="rgrid">') +
       RP.ORDER.map(function (t) { var ty = RP.TYPES[t]; return '<button class="rbtn" data-t="' + t + '"><span>' + ty.icon + '</span><b>' + esc(CD.ui.t(ty.label)) + '</b></button>'; }).join('') + '</div>', 'report');
     Array.prototype.forEach.call(document.querySelectorAll('#sheetBody .rbtn'), function (b) { b.onclick = function () { sendReport(b.dataset.t); }; });
+  }
+  var asking = false;
+  function freshPos() {
+    if (asking) return; asking = true; startGPS(); toast('Menunggu lokasi Anda…');
+    function no() { asking = false; if (me.pos && Date.now() - me.pos.t < 10 * 60000 && !(me.pos.spd > 5)) { me.pos.t = Date.now(); reportSheet(); } else toast('Menunggu lokasi Anda… coba lagi sebentar.'); }
+    if (!('geolocation' in navigator)) { no(); return; }
+    navigator.geolocation.getCurrentPosition(function (p) { asking = false; onPos(p); if (me.pos && Date.now() - me.pos.t < 60000) reportSheet(); else no(); }, no, { enableHighAccuracy: true, maximumAge: 20000, timeout: 10000 });
   }
   function sendReport(type) {
     if (Date.now() - lastReportAt < 30000) { toast('Tunggu 30 detik sebelum melapor lagi.'); return; }
@@ -977,8 +1020,10 @@
     if (!fresh.length) return;
     if (nav) {
       if (Date.now() - nav.lastReroute < 20000) return;
-      nav.lastReroute = Date.now(); toast('⛔ Jalan ditutup di depan. Mencari rute lain…', 5000); sayNav(LG.phrase(LANG, 'closedReroute'));
-      planRoute(true).then(function (r) { if (nav && r) { nav.i = 0; nav.said = {}; keepTrip(); } });
+      if (Date.now() < (nav.closedNext || 0)) return;
+      var ids = fresh.map(function (o) { return o.r.id; }).join(); // the same closure is announced once; without an answer it is tried again quietly (2.18.1)
+      nav.lastReroute = Date.now(); if (nav.closedSaid !== ids) { nav.closedSaid = ids; toast('⛔ Jalan ditutup di depan. Mencari rute lain…', 5000); sayNav(LG.phrase(LANG, 'closedReroute')); }
+      planRoute(true).then(function (r) { if (!nav) return; if (r) { nav.i = 0; nav.said = {}; keepTrip(); } else nav.closedNext = Date.now() + 120000; });
     } else planRoute(true);
   }
 
@@ -1102,25 +1147,27 @@
   map.on('movestart', function (e) { if (nav && e.originalEvent && !nav.free) setFree(true); });
   $('btnRecenter').onclick = function () { setFree(false); };
   $('nbOverview').onclick = function () { setFree(true); fitRoute(); };
-  $('nbStop').onclick = function () { stopNav(); clearRoute(); clearPlace(); if (fromMarker) fromMarker.remove(); setFollow(false); rt = { from: ME, to: null }; syncOD(); };
+  function clearTrip() { clearRoute(); clearPlace(); if (fromMarker) fromMarker.remove(); rt = { from: ME, to: null }; syncOD(); }
+  $('nbStop').onclick = function () { stopNav(); clearTrip(); setFollow(false); };
   function destName() { var r = route; return r && r.to ? trT(ptName(r.to)).replace(/^📍 /, '') : ''; }
   /** Metres and seconds left, and the time of arrival, as shown in the banner. */
   function etaNow() { return nav && nav.eta ? nav.eta : null; }
   function navTick() {
     if (!nav || !route || !me.pos) return;
     var st = route.steps, p = me.pos;
+    var rough = p.acc > 100; // too rough to tell a turn, an arrival or a wrong road (2.18.1)
     if (nav.resume) { nav.resume = false; var at0 = CD.traffic.project(p, route.geometry.coordinates, routeCum()); if (G.distToLine(p, route.geometry.coordinates) < 60) passedS = Math.max(0, at0.s - 5); }
     // advance past maneuvers we have reached
-    while (nav.i < st.length - 1) {
+    while (!rough && nav.i < st.length - 1) {
       var loc = st[nav.i + 1].maneuver.location;
       if (G.dist(p, { lat: loc[1], lon: loc[0] }) < 25 || passedStep(nav.i + 1, p)) nav.i++; else break;
     }
-    var stopped = checkStops(p), dest = route.dest;
+    var stopped = rough ? null : checkStops(p), dest = route.dest;
     var endAt = route.geometry.coordinates[route.geometry.coordinates.length - 1]; // the road can end more than 30 m from the place (a park, a mall): the end of the route counts too
     var atEnd = G.dist(p, dest) < 30 || (nav.i >= st.length - 2 && G.dist(p, { lat: endAt[1], lon: endAt[0] }) < 30);
-    if (atEnd && (!stops().length || p.spd == null || p.spd < 5)) { // with a stop still open only when standing still: the road to the stop may pass here
-      if (navPort) { toast(t('⚓ Anda sudah tiba di pelabuhan {a}. Lanjutkan dengan kapal ke {b}. Setelah tiba, cari tujuan Anda lagi.', { a: navPort.name, b: navPort.to }), 9000); voice.say(LG.phrase(LANG, 'arrived')); stopNav(true); clearRoute(); return; }
-      toast('🏁 Anda sudah tiba di tujuan'); voice.say(LG.phrase(LANG, 'arrived')); stopNav(true); clearRoute(); return;
+    if (!rough && atEnd && (!stops().length || p.spd == null || p.spd < 5)) { // with a stop still open only when standing still: the road to the stop may pass here
+      if (navPort) { toast(t('⚓ Anda sudah tiba di pelabuhan {a}. Lanjutkan dengan kapal ke {b}. Setelah tiba, cari tujuan Anda lagi.', { a: navPort.name, b: navPort.to }), 9000); voice.say(LG.phrase(LANG, 'arrived')); stopNav(true); clearTrip(); return; }
+      toast('🏁 Anda sudah tiba di tujuan'); voice.say(LG.phrase(LANG, 'arrived')); stopNav(true); clearTrip(); return;
     }
     var next = st[Math.min(nav.i + 1, st.length - 1)], nl = next.maneuver.location;
     var dNext = G.dist(p, { lat: nl[1], lon: nl[0] });
@@ -1145,6 +1192,7 @@
       map.easeTo(camTo);
     }
     // off route → recalculate (at most every 20 s)
+    if (rough) return;
     if (G.distToLine(p, route.geometry.coordinates) > 60) nav.off++; else nav.off = 0;
     if (nav.off >= 2 && Date.now() - nav.lastReroute > 20000) { reroute(); }
   }
@@ -1227,7 +1275,7 @@
     if (!nav || !g3Allowed()) return;
     if (!g3Load) g3Load = new Promise(function (ok, fail) {
       if (window.CumieScene) return ok();
-      var el = document.createElement('script'); el.src = '../js/scene3d.js?v=2.18.0'; el.onload = ok; el.onerror = function () { el.remove(); fail(new Error('scene3d.js')); }; document.head.appendChild(el);
+      var el = document.createElement('script'); el.src = '../js/scene3d.js?v=2.18.1'; el.onload = ok; el.onerror = function () { el.remove(); fail(new Error('scene3d.js')); }; document.head.appendChild(el);
     });
     g3Load.then(function () {
       if (!nav || !map.isStyleLoaded || !map.getStyle()) return;
@@ -1355,7 +1403,7 @@
   window.addEventListener('resize', function () { var s = $('sheet'); if (!s.hidden) document.documentElement.style.setProperty('--sheet-h', s.offsetHeight + 'px'); });
   function hideSheet() { $('sheet').hidden = true; document.body.classList.remove('sheet-open'); document.documentElement.style.setProperty('--sheet-h', '0px'); sheetKind = null; RX.clearMarks(); }
   function closeSheet() {
-    if (/^(along|sos|share)$/.test(sheetKind)) { hideSheet(); if (route && !nav) renderRoute(); return; } // opened over the route: back to it
+    if (/^(along|sos|share|people|person|greet|report|rpt)$/.test(sheetKind)) { /* people and reports too (2.18.1: the route stayed on the map without its Mulai button) */ hideSheet(); if (route && !nav) renderRoute(); return; } // opened over the route: back to it
     $('sheet').hidden = true; document.body.classList.remove('sheet-open'); document.documentElement.style.setProperty('--sheet-h', '0px');
     if (sheetKind === 'place') clearPlace();
     if (sheetKind === 'route') routeMin = true;
@@ -1403,13 +1451,15 @@
       '<p class="note">' + t('ID perangkat: {id}', { id: '<span translate="no">' + esc(myPub ? FL.shortId(myPub) : '–') + '</span>' }) + '<br>' + t('Peta © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">kontributor OpenStreetMap</a>. Pencarian: Photon (komoot). Rute: Valhalla (FOSSGIS), cadangan OSRM. Cadangan peta dan pencarian: OpenStreetMap. Cuaca: <a href="https://api.met.no" target="_blank" rel="noopener">MET Norway</a> (CC BY 4.0). Posisi: relay Nostr publik, terenkripsi.') + '</p>');
     $('fSave').onclick = function () {
       var wasOff = !!fcfg().publicOff, off = $('fOff').checked;
+      var veh0 = vehOf(pr);
       profile = { spdLim: +$('fSpd').value, restMin: +$('fRest').value, roadLim: $('fRoadLim').checked, rain: $('fRain').checked, veh: $('fVeh').value, gol: /^g\d$/.test($('fVeh').value) ? +$('fVeh').value.slice(1) : (pr.gol || 1) };
       if ($('fOffMap').checked !== offMap) { offMap = !offMap; set('offMap', offMap); }
       var tr = $('fTrip').checked; if (tr !== (tripShare === true)) { tripShare = tr; set('tripShare', tr); if (!tr) CD.trips.clear(localStorage); }
       g3RainAt = 0; if (nav && g3On()) g3Weather();
       if ($('fG3').value !== g3Mode()) { mset('settings', Object.assign({}, mget('settings', null) || {}, { graphics3d: $('fG3').value })); set('g3slow', 0); set('g3tier', null); g3Off = false; if (nav) { if (g3Allowed()) g3Start(); else { g3Stop(); navTick(); } } }
       set('profile', profile); if (!GUEST) setFcfg({ share: $('fShare').checked, shareAsked: true, shareV: SHARE_V, publicOff: off, ns: $('fNs').value === '' ? null : +$('fNs').value }); closeModal();
-      mode = VEH_MODE[profile.veh] || 'car'; set('mode', mode); wireModes(); $('spdWarn').hidden = true; drive.set('restAfterMin', profile.restMin);
+      if (profile.veh !== veh0) { mode = VEH_MODE[profile.veh] || 'car'; set('mode', mode); wireModes(); if (rt.to && !nav) planRoute(); } // another setting must not change the vehicle picked for this route (2.18.1)
+      $('spdWarn').hidden = true; drive.set('restAfterMin', profile.restMin);
       if (GUEST) return;
       if (off && client) { sendBye(); client.stop(); client = null; peers = {}; renderPeers(); netNote('Mode tidak terlihat'); }
       else if (!off && (wasOff || !client)) startLive();
@@ -1460,7 +1510,7 @@
     if (!code) { netNote('Belum tersambung ke pengguna lain. Buka Chat di menu CUMIE sekali saat ada internet.'); return; }
     client = FL.createClient({
       relays: relays(), code: code, sk: deviceKey(), WebSocket: window.WebSocket, nc: nc, subtle: crypto.subtle,
-      greet: GR, onGuest: roomIsPublic(code) ? function (g) { if (Object.keys(guests).length < 300 || guests[g.id]) guests[g.id] = g; if (sheetKind === 'people') renderPeopleList(); } : null,
+      greet: GR, onGuest: roomIsPublic(code) ? function (g) { if (Object.keys(guests).length < 300 || guests[g.id]) guests[g.id] = g; if (sheetKind === 'people') renderPeopleList(true); } : null,
       onLive: onLive, onChat: function () {}, onDM: onDM, onStatus: updateNet, onReport: onReport
     });
     myPub = client.pubkey;
@@ -1600,14 +1650,14 @@
     });
     if (!GUEST) $('peopleN').textContent = n;
     if (route) updateTraffic();
-    if (sheetKind === 'people') renderPeopleList();
+    if (sheetKind === 'people') renderPeopleList(true);
     if (sheetKind === 'person' && personOpen && peers[personOpen]) openPerson(personOpen, true);
   }
   setInterval(renderPeers, 10000);
 
   /* ---------------- people ---------------- */
-  $('btnPeople').onclick = renderPeopleList;
-  function renderPeopleList() {
+  $('btnPeople').onclick = function () { renderPeopleList(); };
+  function renderPeopleList(refresh) { // refresh: every few seconds while it is open; it stays where you scrolled (2.18.1)
     if (GUEST) { inviteSheet(); return; }
     var ks = Object.keys(peers).sort(function (a, b) {
       var pa = peers[a], pb = peers[b];
@@ -1621,7 +1671,7 @@
     var gs = GR.present(guests);
     openSheet('<h2>' + t('Orang online ({n})', { n: ks.length }) + '</h2><div class="sub">Semua pengguna CUMIE yang sedang online, di darat dan di laut.</div>' +
       (ks.length ? '<ul class="people" id="pl">' + html + '</ul>' : '<div class="empty">Belum ada orang lain yang online. Ajak teman memasang CUMIE!</div>') +
-      (gs.length ? '<h2>Tamu yang boleh disapa</h2><ul class="people" id="gl">' + gs.map(function (g) { var d = Date.now() - (greeted[g.id] || 0) < GR.GAP_MS; return '<li>' + avHTML(GUEST_AV, 'gst') + '<div><div class="nm">' + t('Tamu {n}', { n: g.num || '' }) + '</div><div class="meta">Belum punya akun</div></div><div class="r"><button class="btn" data-g="' + g.id + '"' + (d ? ' disabled' : '') + '>' + (d ? 'Sudah disapa' : '👋 Sapa') + '</button></div></li>'; }).join('') + '</ul>' : ''), 'people');
+      (gs.length ? '<h2>Tamu yang boleh disapa</h2><ul class="people" id="gl">' + gs.map(function (g) { var d = Date.now() - (greeted[g.id] || 0) < GR.GAP_MS; return '<li>' + avHTML(GUEST_AV, 'gst') + '<div><div class="nm">' + t('Tamu {n}', { n: g.num || '' }) + '</div><div class="meta">Belum punya akun</div></div><div class="r"><button class="btn" data-g="' + g.id + '"' + (d ? ' disabled' : '') + '>' + (d ? 'Sudah disapa' : '👋 Sapa') + '</button></div></li>'; }).join('') + '</ul>' : ''), 'people', { keepScroll: refresh === true });
     if ($('gl')) $('gl').onclick = function (e) { var b = e.target.closest('[data-g]'); if (b) greetSheet(b.dataset.g); };
     if ($('pl')) $('pl').onclick = function (e) { var li = e.target.closest('li[data-k]'); if (li) openPerson(li.dataset.k); };
   }
@@ -1636,11 +1686,11 @@
       '<div class="sub">' + (nsText(p.ns) ? '<b>' + esc(nsText(p.ns)) + '</b> · ' : '') + esc(d) + (p.pos && p.pos.spd ? ' · ' + Math.round(p.pos.spd) + ' ' + t('km/j') : '') + '</div>' +
       '<div class="row"><button class="btn primary" id="psChat">💬 Chat</button>' + (p.pos ? '<button class="btn" id="psShow">📍 Lihat</button><button class="btn" id="psRoute">🧭 Rute ke sini</button>' : '') + '</div>' +
       '<div class="row"><button class="btn danger" id="psBlock">🚫 Blokir</button><button class="btn" id="psReport">🚩 Laporkan</button></div>' +
-      '<p class="note">Laporkan jika orang ini mengganggu, mengancam, menipu, atau mengirim konten tidak pantas. Tim CUMIE meninjau setiap laporan paling lambat 24 jam.</p>', 'person');
+      '<p class="note">Laporkan jika orang ini mengganggu, mengancam, menipu, atau mengirim konten tidak pantas. Tim CUMIE meninjau setiap laporan paling lambat 24 jam.</p>', 'person', { keepScroll: refresh === true });
     $('psChat').onclick = function () { goChat(k); };
     if (p.pos) {
       $('psShow').onclick = function () { map.flyTo({ center: [p.pos.lon, p.pos.lat], zoom: Math.max(map.getZoom(), 16) }); };
-      $('psRoute').onclick = function () { routeTo({ lat: p.pos.lat, lon: p.pos.lon, name: p.name, peer: k }); };
+      $('psRoute').onclick = function () { if (nav) { stopNav('quiet'); rt.from = ME; } routeTo({ lat: p.pos.lat, lon: p.pos.lon, name: p.name, peer: k }); };
       if (!refresh) map.easeTo({ center: [p.pos.lon, p.pos.lat] });
     }
     $('psReport').onclick = function () {
@@ -1703,8 +1753,9 @@
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('service-worker.js').catch(function () {});
-    var reloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', function () { if (reloaded || nav) return; reloaded = true; location.reload(); });
+    // Reload once for a new version, not on the first visit (then the start page's worker was in charge) and never while something is open (2.18.1).
+    var reloaded = false, had = /\/darat\/service-worker\.js/.test((navigator.serviceWorker.controller || {}).scriptURL || '');
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (!had) { had = true; return; } if (reloaded || nav || rt.to || q.value || !$('modal').hidden || !$('sheet').hidden) return; reloaded = true; location.reload(); });
   }
   window.CD.debug = { servers: servers, spare: function () { return spare; }, nav: function () { return nav; }, peers: function () { return peers; }, me: me, route: function () { return route; }, client: function () { return client; } };
 })();

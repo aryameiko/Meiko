@@ -170,6 +170,7 @@
     return MEIKO.auth.loadRegion().then(function () { signedIn(MEIKO.auth.profile() || p); });
   }
   function next() {
+    var nb = el && el.querySelector('[data-next]'); if (nb && nb.disabled) return; // Enter pressed again while signing in (2.18.1)
     var s = STEPS[step];
     if (s === 'account') {
       var em = el.querySelector('[data-email]').value.trim();

@@ -770,6 +770,8 @@
       function cleanup() {
         window.removeEventListener('popstate', onPop); window.removeEventListener('hashchange', onPop);
         if (window.visualViewport) { window.visualViewport.removeEventListener('resize', fitVV); window.visualViewport.removeEventListener('scroll', fitVV); }
+        if (fm) { try { fm.destroy(); } catch (e) {} fm = null; lay = null; } // a map stayed in memory after every visit (2.18.1)
+        VIEW_EV.forEach(function (x) { view.removeEventListener(x[0], x[1]); }); clearInterval(tick); unsub();
         st.chatOpen = false; document.body.classList.remove('chat-open'); chatEl.remove();
       }
       chatEl.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeChat(); });
@@ -796,16 +798,17 @@
           } });
       }
       function holdStart(e) {
-        var row = e.target.closest('[data-open]'); if (!row) return;
+        var row = e.target.closest('[data-open]'); if (!row || !page.isConnected) return; // not once more for every earlier visit (2.18.1)
         clearTimeout(holdT); held = false;
         holdT = setTimeout(function () { held = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) {} askDelete(row.dataset.open); }, 550);
       }
       function holdEnd() { clearTimeout(holdT); }
-      view.addEventListener('touchstart', holdStart, { passive: true });
-      view.addEventListener('mousedown', holdStart);
-      ['touchend', 'touchmove', 'touchcancel', 'mouseup', 'mouseleave', 'scroll'].forEach(function (ev) { view.addEventListener(ev, holdEnd, { passive: true }); });
-      view.addEventListener('contextmenu', function (e) { var row = e.target.closest('[data-open]'); if (!row || !page.isConnected) return; e.preventDefault(); clearTimeout(holdT); if (!held) askDelete(row.dataset.open); held = false; });
-      function onClick(fn) { [view, chatEl].forEach(function (el) { el.addEventListener('click', function (e) { if (page.isConnected) fn(e); }); }); }
+      var VIEW_EV = []; // #view stays: its listeners go when this page goes
+      function onView(ev, fn) { VIEW_EV.push([ev, fn]); view.addEventListener(ev, fn, { passive: ev !== 'contextmenu' && ev !== 'click' }); }
+      onView('touchstart', holdStart); onView('mousedown', holdStart);
+      ['touchend', 'touchmove', 'touchcancel', 'mouseup', 'mouseleave', 'scroll'].forEach(function (ev) { onView(ev, holdEnd); });
+      onView('contextmenu', function (e) { var row = e.target.closest('[data-open]'); if (!row || !page.isConnected) return; e.preventDefault(); clearTimeout(holdT); if (!held) askDelete(row.dataset.open); held = false; });
+      function onClick(fn) { var f = function (e) { if (page.isConnected) fn(e); }; onView('click', f); chatEl.addEventListener('click', f); }
       function paintMode() {
         var joined = !!st.client;
         var pub = isPublic();
@@ -965,13 +968,13 @@
       $('[data-pubjoin]').addEventListener('click', function () { saveCfg({ publicOff: false, joined: false }); joinPublic().catch(function (er) { ui.toast(er.message); }); });
       $('[data-new]').addEventListener('click', function () { $('[data-code]').value = C.fleet.newCode(window.MeikoNostrCrypto.randomBytes); });
       $('[data-name]').addEventListener('input', function (e) { saveCfg({ name: e.target.value.trim() }); });
-      $('[data-relays]').addEventListener('change', function (e) { saveCfg({ relays: e.target.value.trim() }); if (st.client) join(cfg().code).catch(function (er) { ui.toast(er.message); }); });
+      $('[data-relays]').addEventListener('change', function (e) { saveCfg({ relays: e.target.value.trim() }); if (st.client) join(isPublic() ? PUB : cfg().code).catch(function (er) { ui.toast(er.message); }); });
       $('[data-join]').addEventListener('click', function () {
         if (!supported()) { ui.toast('This browser cannot run Chat.'); return; }
         var btn = this; btn.disabled = true;
         join($('[data-code]').value).then(function () { btn.disabled = false; }, function (e) { btn.disabled = false; ui.toast(e.message); });
       });
-      $('[data-leave]').addEventListener('click', function () { if (fm) { try { fm.map.remove(); } catch (e) {} } fm = null; lay = null; leave(); });
+      $('[data-leave]').addEventListener('click', function () { if (fm) { try { fm.destroy(); } catch (e) {} } fm = null; lay = null; leave(); });
       $('[data-ns]').addEventListener('change', function (e) { setNS(e.target.value === '' ? null : +e.target.value); });
       onClick(function (e) { var b = e.target.closest('[data-setns]'); if (b) { setNS(+b.dataset.setns); st.slowSince = 0; st.lastMove = Date.now(); } });
       function setNS(v) { saveCfg({ ns: v }); beat(); paintStatus(); var x = v != null && C.fleet.navStatus(v); ui.toast(x ? 'Status: ' + x.label : 'Status cleared'); }
@@ -1066,6 +1069,7 @@
       }
       openPending();
       if (handover && typeof handover.text === 'string' && handover.text) setTimeout(function () { var m = alive() && $('[data-msg]'); if (m && !m.value) { m.value = handover.text.slice(0, 500); } }, 260);
+      return cleanup;
     }
   });
 })();
