@@ -405,6 +405,21 @@ t('2.17.0 guests open Darat only after agreeing; others go to the start page', (
     new Function('window', 'localStorage', 'location', 'document', 'sessionStorage', src)(w, { getItem: k => store[k] === undefined ? null : JSON.stringify(store[k]) }, loc, { documentElement: { style: {} } }, { getItem: () => null, setItem() {} }); return w.CUMIE_ACCOUNT; };
   assert.deepEqual(open({ 'meiko:v1:guest': { v: V, age18: true } }), { nickname: '', guest: true }); assert(!open({ 'meiko:v1:guest': { v: 'old', age18: true } })); assert(!open({ 'meiko:v1:guest': { v: V } })); assert(!open({}));
 });
+/* 2.18.1 */
+t('2.18.1 the driving time starts again after CUMIE was closed, unless you drove on', () => {
+  const H = 3600000, go = (d, t, lat) => d.update({ t, spd: 60, lat, lon: 106.8 });
+  let d = D.create({}, { start: 0, warned: 0 }); go(d, 24 * H, -6.2); assert.equal(d.drivingMin(24 * H), 0, 'saved by an older version, a day ago');
+  d = D.create({}); go(d, 1, -6.2); go(d, 10 * 60000, -6.2); assert.equal(d.drivingMin(10 * 60000), 9, 'a short gap goes on counting');
+  d = D.create({}); go(d, 1, -6.2); go(d, H, -6.7); assert.equal(d.drivingMin(H), 59, '55 km further in an hour: drove on');
+  d = D.create({}); go(d, 1, -6.2); go(d, H, -6.21); assert.equal(d.drivingMin(H), 0, '1 km further in an hour: a stop');
+  const s = JSON.parse(JSON.stringify(d.state())), e = D.create({}, s); go(e, 26 * H, -9); assert.equal(e.drivingMin(26 * H), 0, 'a day later, far away');
+});
+t('2.18.1 no "1000 m" and no "10,0 km"', () => { assert.equal(G.fmtDist(994), '990 m'); assert.equal(G.fmtDist(996), '1,0 km'); assert.equal(G.fmtDist(9940), '9,9 km'); assert.equal(G.fmtDist(9960), '10 km'); });
+{ /* 2.18.1 weak signal: the service worker answers from the phone */
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../service-worker.js'), 'utf8');
+  const html = require('fs').readFileSync(require('path').join(__dirname, '../index.html'), 'utf8'), app = require('fs').readFileSync(require('path').join(__dirname, '../js/app.js'), 'utf8');
+  t('2.18.1 every file of Darat is asked for by the version its service worker keeps', () => { const v = src.match(/'cd-v([\d.]+)'/)[1]; const all = (html + app).match(/\?v=[\d.]+/g); assert(all.length > 25); all.forEach(x => assert.equal(x, '?v=' + v)); });
+}
 /* Trip sharing over a small in-memory relay */
 (async () => {
   /* 2.17.0 spare servers */

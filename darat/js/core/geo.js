@@ -24,8 +24,8 @@
   }
   function fmtDist(m) {
     if (m == null || !isFinite(m)) return '–';
-    if (m < 1000) return Math.max(0, Math.round(m / 10) * 10) + ' m';
-    if (m < 10000) return (m / 1000).toFixed(1).replace('.', ',') + ' km';
+    if (m < 995) return Math.max(0, Math.round(m / 10) * 10) + ' m';
+    if (m < 9950) return (m / 1000).toFixed(1).replace('.', ',') + ' km';
     return Math.round(m / 1000) + ' km';
   }
   function fmtDur(s) {

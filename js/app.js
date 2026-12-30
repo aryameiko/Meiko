@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  MEIKO.VERSION = '2.18.0';
+  MEIKO.VERSION = '2.18.1';
   var ui = MEIKO.ui, F = MEIKO.features, icon = ui.icon, C = window.MeikoCore;
   var view = ui.$('#view'), cleanup = null, clockTimer = null, deferredInstall = null;
 
@@ -321,6 +321,9 @@
       var hadController = !!navigator.serviceWorker.controller, reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', function () {
         if (!hadController || reloading) return;
+        // Never wipe a half-written message, a sign-up form, an open window or live navigation: then the next opening shows the new version (2.18.1).
+        var typed = document.querySelector('[data-msg]');
+        if ((typed && typed.value.trim()) || document.querySelector('.onb, .sheet-backdrop') || (MEIKO.liveNav && MEIKO.liveNav.running && MEIKO.liveNav.running())) return;
         reloading = true;
         try { sessionStorage.setItem('meiko:updated', MEIKO.VERSION); } catch (e) {}
         location.reload();

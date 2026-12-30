@@ -201,6 +201,15 @@ Paste the Firebase web config into `js/firebase-config.js` (`MEIKO.FIREBASE_CONF
 
 - **Port positions (v1.16).** 36 of the 62 positions come from the NGA World Port Index (Pub. 150, public domain, 1′ precision; CSV supplied by the owner, an older 1,477-port edition). The other 22 still come from the Kemenhub/Dephub port point datasets (18) and the SMDG Terminal Code List (4), because that WPI file does not list them; Ranai, Teluk Ratai, Miangas and Dili remain CUMIE estimates (`source: null`). Each record's `source` names where its position came from. A test checks that no port lies more than 4 km inland of the Natural Earth 10 m coastline (river ports are exempt). After changing positions, regenerate the sea distances.
 
+## Bug check (v2.18.1)
+
+No new features. Darat: a long press no longer ends navigation, lost GPS is announced (after 12 s) instead of showing an old speed, the
+route comes by itself when GPS is late, positions rougher than 100 m do not cause a new route, and the driving time starts again after
+a stop with CUMIE closed. Weak signal: both service workers open the stored page after 4 s, and Darat takes the files of its own
+version from the phone. The number after `?v=` in `darat/index.html` must therefore equal `CACHE_VERSION` (a test checks it).
+Main app: Chat gives its maps back, the Track form keeps what you type, the screen lock is asked for again, and no reload while you
+write, sign up or navigate.
+
 ## Effects and rain (v2.18.0)
 
 The 3D scenes use effects from Meiko's list of 120 video effects, chosen for a navigation app: contact shading, sea mist, glow of

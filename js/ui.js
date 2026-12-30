@@ -48,7 +48,9 @@
     var prevFocus = document.activeElement;
     function close() { if (!bd.parentNode) return; bd.remove(); document.removeEventListener('keydown', onKey); if (opts.onClose) try { opts.onClose(); } catch (e) {} if (prevFocus && prevFocus.focus) prevFocus.focus(); }
     function onKey(e) { if (e.key === 'Escape') close(); }
-    bd.addEventListener('click', function (e) { if (e.target === bd || e.target.closest('[data-close]')) close(); });
+    // A tap beside the window closes it, but only one that also began there: letting go after a long press (which opened this window) does not (2.18.1).
+    var began = false; bd.addEventListener('pointerdown', function (e) { began = e.target === bd; });
+    bd.addEventListener('click', function (e) { if ((e.target === bd && (began || !e.isTrusted)) || e.target.closest('[data-close]')) close(); });
     document.addEventListener('keydown', onKey);
     if (opts.onMount) opts.onMount($('.sheet-body', bd), close);
     var f = $('input, button:not([data-close])', bd); if (f) setTimeout(function () { f.focus(); }, 50);

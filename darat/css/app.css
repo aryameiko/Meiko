@@ -173,7 +173,8 @@ body.navigating .nav-banner { top: calc(10px + var(--st)); }
 .search .odf input { flex: 1; min-width: 0; height: 40px; border: 0; background: transparent; outline: none; font-size: 15px; font-weight: 600; padding: 0 30px 0 0; }
 .search .odf input::placeholder { font-weight: 400; color: var(--mut); }
 .search .odf .icon { position: absolute; right: 2px; top: 3px; }
-.search .modes { margin: 8px 0 0; }
+.search .modes { margin: 8px 0 0; overflow-x: auto; scrollbar-width: none; } /* small phones: swipe, instead of sticking out of the card (2.18.1) */
+.search .modes::-webkit-scrollbar { display: none; }
 .search .results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); margin: 0; }
 .avatar-btn { margin-top: 2px; }
 .net { top: calc(var(--top-h, 160px) + 16px + var(--st)); }
